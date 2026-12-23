@@ -13,7 +13,7 @@
     g.m(.16, .16, .17, { me: .5, ro: .45 }); g.tube([[X + s * 6.65, Y + 4.72, z0 + .3], [X + s * 6.65, Y + 4.72, z1 - .3]], .07, 6).tube([[X + s * 6.5, Y + 4.95, z0 + .3], [X + s * 6.5, Y + 4.95, z1 - .3]], .04, 5);
     for (let z = Math.ceil(z0 / 7) * 7; z < z1; z += 7) { if (z < z0 + 1) continue; g.m(.30, .30, .31, { me: .6, ro: .4 }); g.box(X + s * 5.3 - .22, Y + 5.12, z - .62, X + s * 5.3 + .22, Y + 5.26, z + .62); g.m(1, .70, .34, { t: T_.neon, em: 5.5, seed: r.chance(.04) ? .92 : .3 }); g.box(X + s * 5.3 - .16, Y + 5.085, z - .55, X + s * 5.3 + .16, Y + 5.12, z + .55, 'bnsew'); }
     for (let z = z0 + 2; z < z1; z += 4) { g.m(1, .55, .12, { t: T_.neon, em: 1.1, seed: .3 }); g.box(X + s * (W - .99) - .03, Y + .24, z - .05, X + s * (W - .99) + .03, Y + .34, z + .05, 'nsewt'); }
-    World.add(X + s * W, Y - 1, z0, X + s * (W + 1.4), Y + 9, z1, 'stone'); World.add(X + s * (W - 1.02), Y - 1, z0, X + s * W, Y + .24, z1, 'stone');
+    World.add(X + s * W, Y - 1, z0, X + s * (W + 1.4), Y + 8.1, z1, 'stone'); World.add(X + s * (W - 1.02), Y - 1, z0, X + s * W, Y + .24, z1, 'stone');
   }
   World.add(X - W, Y + 6.9, z0, X + W, Y + 8.1, z1, 'grass');
   for (const z of [z0 + 26, z1 - 26]) for (const s of [-1.7, 1.7]) { g.m(.55, .56, .56, { me: .4, ro: .4 }); g.cyl(X + s, Y + 6.05, z - 1.5, .52, .52, 3, 18, false, 'z'); g.m(.05, .05, .055); g.cyl(X + s, Y + 6.05, z - 1.42, .47, .47, 2.84, 18, true, 'z'); g.m(.3, .3, .3, { me: .5 }); for (const q of [-1, 1]) g.box(X + s - .03, Y + 6.5, z + q - .03, X + s + .03, Y + 6.86, z + q + .03, 'nsew'); }
@@ -29,7 +29,7 @@
     for (const s of [-1, 1]) World.add(X + s * W, Y - 1, z - .8, X + s * (HW + .4), Y + top, z + .8, 'stone');
   }
   // the earth on top of it
-  const N = 10, M = 16, at = (i, j) => { const x = lerp(-13.2, 13.2, i / N), z = lerp(z0 + .2, z1 - .2, j / M), e = Math.min(1, Math.min(j, M - j) / 2); return [X + x, Y + 8.6 + e * (.5 + .9 * noise2(x * .15 + 3, z * .1)) - .9 * Math.pow(Math.abs(x) / 13.2, 4) + (Math.abs(x) > 12 ? -1.2 : 0), z]; };
+  const N = 14, M = 32, at = (i, j) => { const x = lerp(-13.2, 13.2, i / N), z = lerp(z0 + .2, z1 - .2, j / M), y = World.lid(X + x, z); return [X + x, y - (Math.abs(x) > 13 ? .12 : 0), z]; };
   g.m(.30, .34, .17, { t: T_.rock }); for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) g.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));
   addStatic(g);
 }

@@ -70,10 +70,13 @@ const mkRQ = () => ({ i: 0, s: 0, pos: V3(), up: V3(), right: V3(), tan: V3(), l
 
 const _tq = Tracks.mk(); const islands = []; // filled by the space module: {x,y,z,r,f(x,z)->top height}
 const ground = { y: 0, n: V3(0, 1, 0), surf: 'asphalt', glass: 0, road: false }; const _rq = mkRQ();
+// the earth over the tunnel: drawn from these heights and driven on at the same heights
+World.lid = (x, z) => { const d = x - TUN.x, a = TUN.z0 + .2, b = TUN.z1 - .2, j = clamp((z - a) / (b - a)) * 16, e = Math.min(1, Math.min(j, 16 - j) / 2); return lerp(12.62 + e * (.5 + .9 * noise2(d * .15 + 3, z * .1)), terrainY(TUN.x + Math.sign(d) * 13.2, z) + .02, sstep(7, 13, Math.abs(d))); };
 function groundAt(x, y, z, up = .5, o = ground) {
   o.road = false; o.glass = 0; o.surf = 'sand'; let best = -Infinity;
   if (y < 280) { best = terrainY(x, z); terrainN(x, z, o.n); o.surf = x < -101.5 && best < 4.1 ? 'asphalt' : best > 4.6 && x < -60 ? 'grass' : x - coast(z) < 0 ? (coast(z) - x > 40 && best > 2.6 ? 'grass' : 'sand') : 'sand'; }
-  for (const b of World.at(x, z)) if (b.on && !b.seg && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + up && b.y1 > best) { best = b.y1; o.n.set(0, 1, 0); o.surf = b.surf; }
+  if (y > 11 && y < 40 && z > TUN.z0 && z < TUN.z1 && Math.abs(x - TUN.x) < 13.2) { const h = World.lid(x, z); if (h > best && h <= y + up + .6) { best = h; const e = .6; o.n.set(World.lid(x - e, z) - World.lid(x + e, z), 2 * e, World.lid(x, z - e) - World.lid(x, z + e)).normalize(); o.surf = 'grass'; } }
+  for (const b of World.at(x, z)) if (b.on && !b.seg && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + up && b.y1 > best && !(o.car && (b.x1 - b.x0 < .35 || b.z1 - b.z0 < .35))) { best = b.y1; o.n.set(0, 1, 0); o.surf = b.surf; } // a car does not rest on the edge of a rail
   if (y > 300) for (const s of islands) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r) { const h = s.f(x, z); if (h <= y + up + .6 && h > best) { best = h; const e = .5; o.n.set(s.f(x - e, z) - s.f(x + e, z), 2 * e, s.f(x, z - e) - s.f(x, z + e)).normalize(); o.surf = s.surf || 'grass'; } } }
   o.track = null; if (x < -424 && y < 260) { const q = Tracks.query(x, y, z, _tq); if (q) { const e = Math.abs(q.lat) - q.hw, k = clamp((e - .8) / 2.6), Y = e < .8 ? q.y : lerp(q.y, best, k); if (Y <= y + up + .5 && Y > best - .02) { best = Y; o.n.copy(k > 0 ? o.n.lerp(q.up, 1 - k).normalize() : q.up); o.surf = e < .8 ? 'asphalt' : 'grass'; } if (e < 0) o.track = q; o.edge = e; }
     for (const p of Tracks.pads) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.s + dz * p.c) < p.hl && Math.abs(dx * p.c - dz * p.s) < p.hw && p.y - .03 <= y + up + .5 && p.y - .03 > best - .02) { best = p.y - .03; o.n.set(0, 1, 0); o.surf = 'asphalt'; } } }

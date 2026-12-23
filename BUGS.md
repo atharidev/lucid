@@ -18,3 +18,8 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 10 | The town could be heard in the hills, wind and insects could not | sound | fixed |
 | 11 | A turning car clipped a walker about once in 20 minutes | town crossings | fixed: cars look round the bend, walkers do not step in front of a rolling car |
 | 12 | Cars overlapped when one stopped inside a junction, and when one overtook you against oncoming traffic | town streets | fixed: 80 simulated minutes, none |
+| 13 | Side streets ended at a hidden pit up to 9 m deep behind the last houses (made by the new hills) | west edge of town | fixed: level grass |
+| 14 | The earth over the coast tunnel was only partly solid: a car sank into it | tunnel hill | fixed: driven on exactly as drawn |
+| 15 | A car that came down on a guard rail or low wall stayed on it for ever | everywhere | fixed: it can drive off; 1 in 1,000 reckless drives still wedges between two trees, C frees it |
+| 16 | The pause menu was taller than the screen | menu | fixed: two columns, all visible at 720p |
+| 17 | "Coast highway" put the car across a lane line and rolling | fast travel | fixed |
