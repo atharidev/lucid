@@ -38,6 +38,7 @@ const Dreamer = (() => {
 
   // cloth state in world space
   const X = [], O = []; for (let i = 0; i < CN; i++) { X.push(V3()); O.push(V3()); }
+  const out0 = rest.map(p => V3(p.x, 0, p.z).normalize()), outW = rest.map(() => V3()), axW = rest.map(() => V3()); let folded = 0, heal = 0; // which side of the body each bit of cloth belongs on
   const cons = []; const link = (a, b, k) => cons.push([a, b, rest[a].distanceTo(rest[b]), k]);
   for (let r = PIN - 1; r < M; r++) for (let c = 0; c < N; c++) { const i = r * N + c; if (r < M - 1) link(i, i + N, 1); if (c < N - 1 && r >= PIN) link(i, i + 1, 1); if (r < M - 1 && c < N - 1) { link(i, i + N + 1, .35); link(i + 1, i + N, .35); } if (r < M - 2) link(i, i + 2 * N, .22); if (c < N - 2 && r >= PIN) link(i, i + 2, .18); }
   for (let r = PIN; r < 7; r++) link(r * N, r * N + N - 1, .8);
@@ -74,7 +75,8 @@ const Dreamer = (() => {
       // coat; if the dream moves the sleeper, the cloth goes along
       if (!first) { const jx = p.x - lastP.x, jy = p.y - lastP.y, jz = p.z - lastP.z; if (jx * jx + jy * jy + jz * jz > 6) for (let i = 0; i < CN; i++) { X[i].x += jx; X[i].y += jy; X[i].z += jz; O[i].x += jx; O[i].y += jy; O[i].z += jz; } } lastP.copy(p);
       if (first) { for (let i = 0; i < CN; i++) { X[i].copy(rest[i]).applyMatrix4(B); O[i].copy(X[i]); } first = false; }
-      const steps = 2, h = dt / steps; const gA = st.under ? -.5 : lerp(-9.2, walk ? -5 : -1.2, U.uSpace.value), dr = st.under ? 5.5 : 1.9;
+      for (let i = PIN * N; i < CN; i++) { outW[i].copy(out0[i]).transformDirection(B); axW[i].set(0, rest[i].y, 0).applyMatrix4(B); }
+      const steps = heal > 0 ? 0 : 2, h = dt / 2; const gA = st.under ? -.5 : lerp(-9.2, walk ? -5 : -1.2, U.uSpace.value), dr = st.under ? 5.5 : 1.9;
       for (let n = 0; n < steps; n++) {
         for (let i = 0; i < CN; i++) { const r = (i / N) | 0; if (r < PIN) { O[i].copy(X[i]); X[i].copy(rest[i]).applyMatrix4(C); continue; }
           const x = X[i], o = O[i], vx = (x.x - o.x) / h, vy = (x.y - o.y) / h, vz = (x.z - o.z) / h, fl = r / M;
@@ -86,10 +88,15 @@ const Dreamer = (() => {
           for (let i = PIN * N; i < CN; i++) { const x = X[i];
             w.subVectors(x, pel); let d = w.length(); if (d < .195) x.addScaledVector(w, (.195 - d) / (d + 1e-6));
             for (const [a, b, r] of caps) { const bx = b.x - a.x, by = b.y - a.y, bz = b.z - a.z, tt = clamp(((x.x - a.x) * bx + (x.y - a.y) * by + (x.z - a.z) * bz) / (bx * bx + by * by + bz * bz)); const ex = x.x - a.x - bx * tt, ey = x.y - a.y - by * tt, ez = x.z - a.z - bz * tt, d2 = ex * ex + ey * ey + ez * ez; if (d2 < r * r) { const d = Math.sqrt(d2) || 1e-6, f = (r - d) / d; x.x += ex * f; x.y += ey * f; x.z += ez * f; } }
+            { const o = outW[i], A = axW[i], s = (x.x - A.x) * o.x + (x.y - A.y) * o.y + (x.z - A.z) * o.z; if (s < 0) { const f = Math.min(-s, .3) * .2; x.addScaledVector(o, f); O[i].addScaledVector(o, f * .9); } }
             if (st.mode === 'walk') { const top = p.y + rowY[(i / N) | 0] + (walk ? .20 : .42); if (x.y > top) { x.y = top; O[i].y = lerp(O[i].y, top, .5); } }
             if (x.y < st.groundY + .03) { x.y = st.groundY + .03; O[i].x = lerp(O[i].x, x.x, .3); O[i].z = lerp(O[i].z, x.z, .3); } }
         }
       }
+      // a coat that stays folded through itself slowly falls back into shape
+      { let bad = 0; for (let i = PIN * N; i < CN; i++) { const c = i % N, o = outW[i], x = X[i], A = axW[i]; if ((x.x - A.x) * o.x + (x.y - A.y) * o.y + (x.z - A.z) * o.z < -.03) bad++; else if (c > 0 && c < N - 1 && (X[i + 1].x - X[i - 1].x) * o.z - (X[i + 1].z - X[i - 1].z) * o.x < -.01) bad++; }
+        folded = walk && bad > 5 ? folded + dt : Math.max(0, folded - dt * 2); if (folded > .5 && heal <= 0) { heal = .6; folded = 0; }
+        if (heal > 0) { heal = walk ? heal - dt : 0; const k = 1 - Math.exp(-9 * dt); for (let i = 0; i < CN; i++) { const pin = i < PIN * N; w.copy(rest[i]).applyMatrix4(pin ? C : B); X[i].lerp(w, pin ? 1 : k); O[i].copy(X[i]); } } S.bad = bad; }
       // write out, relative to the feet for precision
       mesh.position.copy(p); const a = pa.array, b = na.array; for (let i = 0; i < CN; i++) { a[i * 3] = X[i].x - p.x; a[i * 3 + 1] = X[i].y - p.y; a[i * 3 + 2] = X[i].z - p.z; }
       for (let r = 0; r < M; r++) for (let c = 0; c < N; c++) { const i = r * N + c, l = X[r * N + Math.max(c - 1, 0)], rr = X[r * N + Math.min(c + 1, N - 1)], up = X[Math.max(r - 1, 0) * N + c], dn = X[Math.min(r + 1, M - 1) * N + c]; const ax = rr.x - l.x, ay = rr.y - l.y, az = rr.z - l.z, bx = dn.x - up.x, by = dn.y - up.y, bz = dn.z - up.z; eN.set(by * az - bz * ay, bz * ax - bx * az, bx * ay - by * ax).normalize(); b[i * 3] = eN.x; b[i * 3 + 1] = eN.y; b[i * 3 + 2] = eN.z; }

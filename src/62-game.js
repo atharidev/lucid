@@ -20,7 +20,7 @@ const Game = (() => {
     const gy = groundAt(p.x, p.y, p.z, .6, g).y; if (spaceAt(p.y) > .4 && p.y - gy > 3) return [p.x + sn * 3.6 - cs * 2.8, p.y + .6, p.z + cs * 3.6 + sn * 2.8, fy];
     const base = p.y - gy > 5 ? gy : p.y;
     for (const pass of [0, 1]) for (const r of pass ? [6, 9, 12, 15, 19, 24, 30] : [5, 6.5, 8]) for (const o of [.15, -.5, .7, -1.1, 1.3, -1.8, 2.1, 3.1]) {
-      const x = p.x + Math.sin(fy + o) * r, z = p.z + Math.cos(fy + o) * r, y = groundAt(x, base + 1.4, z, .8, g).y; if (Math.abs(y - base) > (pass ? 7 : 1.7) || konInside(a.set(x, y + .5, z)) || y < -1.2 && y < 200) continue;
+      const x = p.x + Math.sin(fy + o) * r, z = p.z + Math.cos(fy + o) * r, y = groundAt(x, base + 1.4, z, .8, g).y; if (Math.abs(y - base) > (pass ? 7 : 1.7) || konInside(a.set(x, y + .5, z)) >= 0 || y < -1.2 && y < 200) continue;
       if (!pass) { let ok = true; for (let k = 1; k < 6; k++) if (World.solid(lerp(p.x, x, k / 6), base + 1.1, lerp(p.z, z, k / 6), .05)) { ok = false; break; } if (!ok) continue; }
       const q = Road.query(a.set(x, y, z), rq, 9), al = q ? Math.atan2(rq.tan.x, rq.tan.z) : fy + Math.PI / 2; for (const yaw of q ? [al] : [al, fy, fy + .8, fy - .8, 0, Math.PI / 2]) if (clearFor(x, y, z, yaw)) { const yy = q && Math.cos(yaw - fy) < 0 ? yaw + Math.PI : yaw; return [x, y + CAR.cg + .02, z, yy]; }
     }
