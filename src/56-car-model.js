@@ -310,11 +310,14 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
         o.h.position.copy(a); o.h.quaternion.copy(qa); o.h.scale.set(1, o.s, 1); }
     };
     pose(0, 0, 2, false, false, 0);
-    return { mir, C, rpmMax: o.cab.rpm, kmhMax: o.cab.kmh, pop: !!lg, gls, root, hull, pit, live, lv, still, wheels, hubs, sw, needles, inside, cu, DX, lidUp, pose, hands, stick, hbk, eye: V3(DX, 1.062 + (o.pit ? o.pit[0] : 0), -.275 + (o.pit ? o.pit[1] : 0)) };
+    return { gen: !!o.gen, mir, C, rpmMax: o.cab.rpm, kmhMax: o.cab.kmh, pop: !!lg, gls, root, hull, pit, live, lv, still, wheels, hubs, sw, needles, inside, cu, DX, lidUp, pose, hands, stick, hbk, eye: V3(DX, 1.062 + (o.pit ? o.pit[0] : 0), -.275 + (o.pit ? o.pit[1] : 0)) };
   };
   // an emblem laid on the skin, following its curve
   const decal = (g, F, x, y, w, h, front, a, o = {}) => { const f = (X, Y) => front ? F.zF(Math.abs(X), Y) + .004 : F.zR(Math.abs(X), Y) - .004, n = 8, nn = V3(); g.m(1, 1, 1, { t: 19, me: .92, ro: .16, ...o }); const b = g.p.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const X = x + (i / n - .5) * w * (front ? 1 : -1), Y = y + (j / n - .5) * h, Z = f(X, Y); F.grad(X, Y, Z, nn); g.v(X + nn.x * .003, Y + nn.y * .003, Z + nn.z * .003, nn.x, nn.y, nn.z, lerp(a.u0, a.u1, i / n), lerp(a.v0, a.v1, j / n)); if (i && j) { const k = b + i * (n + 1) + j; g.i.push(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1); } } };
-  return { decal, DX, patch, rib, blob, mirror, skin, cabin, ring, rims, join, assemble };
+  // another car from the same mould: its own paint and lamps, the shapes shared
+  const twin = (m, over = {}) => { const cu = {}; for (const k in m.cu) { const v = m.cu[k].value; cu[k] = u(v && v.clone && !v.isTexture ? v.clone() : v); } cu.uMirK = u(0); cu.uRev = u(0); cu.uAct = u(0); cu.uDash = u(0); cu.uTurn = u(new THREE.Vector2()); Object.assign(cu, over); const [a, b] = mats(cu, m.gen), root = new THREE.Group(), hull = new THREE.Group(); hull.position.copy(m.hull.position); root.add(hull); scene.add(root);
+    const put = (g, mat, p, cast) => { const w = new THREE.Mesh(g, mat); w.layers.set(1); p.add(w); if (cast) caster(w); return w; }, body = put(m.still.children[0].geometry, a, hull, true), gls = put(m.gls.geometry, b, hull, false), pit = new THREE.Group(); pit.position.copy(m.pit.position); hull.add(pit); gls.renderOrder = 72; const inside = put(m.inside.geometry, a, pit, false); return { root, hull, body, gls, inside, cu }; };
+  return { twin, decal, DX, patch, rib, blob, mirror, skin, cabin, ring, rims, join, assemble };
 })();
 // ---------- the hero: the RX-7 ----------
 const CarModel = (() => {

@@ -171,7 +171,7 @@ vec3 volLight(vec3 P,vec3 N){
 vec3 volLightFog(vec3 P){
   vec3 q=(P-uLVmin)/uLVsize;
   if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
-  vec3 c=textureLod(uLV,q,0.).rgb*power(P); return c/(1.+.95*dot(c,vec3(.333))); // mist drinks light, but never whites out
+  vec3 c=textureLod(uLV,q,0.).rgb*power(P); return c/(1.+.95*dot(c,vec3(.333)))*(1.-.68*uWet.x*(1.-uWet.y)); // mist drinks light, but never whites out
 }
 vec3 konLight(vec3 P,vec3 N){
   vec3 s=vec3(0.);

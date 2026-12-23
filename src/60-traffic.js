@@ -20,7 +20,7 @@ const Traffic = (() => {
   float bx(vec2 p,vec4 b){vec2 c=(b.zw+b.xy)*.5,h=(b.zw-b.xy)*.5,q=abs(p-c)-h+.03;return min(max(q.x,q.y),0.)+length(max(q,0.))-.03;}
   float inn(float d){return clamp(.5-d/(fwidth(d)+1e-5),0.,1.);}
   void main(){ if(vI.w<.999&&h21(gl_FragCoord.xy)>vI.w)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=normalize(cameraPosition-P),N=normalize(vN),q=vL;float ax=abs(q.x),dist=distance(P,cameraPosition);
-    vec3 al=vC.rgb*vC.rgb,em=vec3(0.);float ro=vM.x,me=vM.y,ng=max(nightAt(P),tun(P)),lit=ss(.25,.7,ng),ao=1.,cl=0.;
+    vec3 al=vC.rgb*vC.rgb,em=vec3(0.);float ro=vM.x,me=vM.y,ng=max(nightAt(P),tun(P)),lit=ss(.25,.7,ng)*step(-.5,vB.x),ao=1.,cl=0.;
     if(ty==1.){ // the shell: glass, lamps, gaps drawn on it
       if(ax>uA.y*.72&&(length(vec2(q.z-uX.x,q.y-uX.y))<uX.y+.055||length(vec2(q.z+uX.x,q.y-uX.y))<uX.y+.055))discard;
       if(!gl_FrontFacing){gl_FragColor=vec4(atmos(vec3(.004),P),1.);return;}
@@ -33,7 +33,7 @@ const Traffic = (() => {
       if(gl>.01){ al=mix(al,vec3(.006,.007,.009),gl);ro=mix(ro,.05,gl);me*=1.-gl; em+=vec3(.10,.085,.06)*gl*lit*.10; }
       float bL=step(.5,vB.y),bR=step(.5,vB.z),blk=step(.5,fract(uTime*1.45)),bs=q.x>0.?bL:bR;
       if(hd>.01){ vec2 u=vec2(ax-(uF.z+uF.w)*.5,q.y-(uF.x+uF.y)*.5); float rr=length(u*vec2(.8,1.)); al=mix(al,vec3(.30,.31,.33),hd);me=mix(me,.9,hd);ro=mix(ro,.12,hd); em+=hd*vec3(1.,.90,.72)*(lit*9.*ss(.075,.0,rr)+lit*.8); em+=hd*vec3(1.,.42,.05)*4.*bs*blk*step(uF.w-.07,ax); }
-      if(tl>.01){ al=mix(al,vec3(.30,.012,.010),tl);ro=mix(ro,.18,tl);me*=1.-tl; float a=step(ax,uR.w-.035); em+=tl*vec3(1.,.035,.02)*(.55*lit+3.6*vB.x)*(.65+.35*sin(q.y*210.))*a; em+=tl*vec3(1.,.40,.05)*3.4*bs*blk*ss(uR.x+.10,uR.x+.04,q.y); }
+      if(tl>.01){ al=mix(al,vec3(.30,.012,.010),tl);ro=mix(ro,.18,tl);me*=1.-tl; float a=step(ax,uR.w-.035); em+=tl*vec3(1.,.035,.02)*(.55*lit+3.6*max(vB.x,0.))*(.65+.35*sin(q.y*210.))*a; em+=tl*vec3(1.,.40,.05)*3.4*bs*blk*ss(uR.x+.10,uR.x+.04,q.y); }
     } else if(ty==3.){ al=vI.rgb*vI.rgb;cl=1.;ro=.4; }
     else if(ty==4.){ vec3 t=texture(uAtlas_,vU).rgb;al=t*t;ro=.5; }
     else if(ty==5.){ em=al*(lit*3.+.35);al*=.4; }
@@ -43,7 +43,7 @@ const Traffic = (() => {
     if(cl>.5){ float f=.04+.96*pow(max(1.-max(dot(N,V),0.),0.),5.); vec3 R=reflect(-V,N); vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,1.2).rgb; float tn=tun(P); e*=1.-.8*tn; c=c*(1.-f)+e*f*ao; vec3 kd=normalize(mix(uSunDir,uMoonDir,nightAt(P))); c+=mix(uSunCol,uMoonCol*2.,nightAt(P))*pow(max(dot(N,normalize(kd+V)),0.),900.)*5.*shadowAt(P,N)*(1.-tn); }
     gl_FragColor=vec4(atmos(c,P),1.); }`;
   const inst = (g, mat, n, cast, extra) => { const m = new THREE.InstancedMesh(g, mat, n); m.frustumCulled = false; m.layers.set(1); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; for (const k of extra) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } scene.add(m); if (cast) caster(m); return m; };
-  const MAX = 22; for (const T of TYPES) {
+  const MAX = 40; for (const T of TYPES) {
     const g = new Geo(), top = lut(T.top.slice().reverse()), H = Math.max(...T.top.map(p => p[1])), { hl, hw, belt } = T, z1 = T.box ? .9 : -hl, z0 = hl; T.H = T.box ? 2.75 : H;
     g.m(1, 1, 1, { t: 1, ro: .4 });
     const i0 = g.p.length; Shop.patch(g, 96, 34, (u, v) => { u = 1 - u; const cap = .06, k = Math.min(1, u / cap, (1 - u) / cap), z = lerp(z0, z1, clamp((u - cap) / (1 - 2 * cap))), Tp = top(z), e = Math.abs(z) / hl, W = hw * (1 - .11 * Math.pow(e, 11) - .035 * e * e), yb = Math.min(belt, Tp - .05), hG = Math.max(.001, Tp - .055 - yb); let x, y;
@@ -79,6 +79,8 @@ const Traffic = (() => {
   let hA = 0, hB = 0; for (let i = 0; i < Road.N; i++) { if (Road.P[i].z < -455) hA = Math.max(hA, i < 60 ? i : 0); if (Road.P[i].z < 425 && Road.P[i].x < -70 && i < Road.N / 3) hB = i; } const hs = Road.P[1].distanceTo(Road.P[0]), hL = (hB - hA - 2) * hs;
   for (let n = 0; n < 16; n++) { const v = mk([2, 3, 1, 4, 0, 2, 3, 1][n % 8], { hw_: true, V0: r.range(15, 21), dir: n % 2 ? 1 : -1 }); v.s = (n + r() * .6) / 16 * hL; }
 
+  // standing cars: same shapes, lamps off, solid
+  const still = []; function park(x, z, yaw) { const k = [0, 2, 1, 3, 0, 2, 3, 2][still.length % 8], T = TYPES[k], v = { k, T, x, z, y: Y, yaw, pit: 0, a: 0, spin: 1, brake: -1, bl: 0, br: 0, fade: 1, asleep: true }; paint(v); const s = Math.sin(yaw), c = Math.cos(yaw), w = T.hw, hl = T.hl - w; for (const i of [-1, 0, 1]) World.add(x + s * hl * i - w * .92, Y + .1, z + c * hl * i - w * .92, x + s * hl * i + w * .92, Y + T.H - .1, z + c * hl * i + w * .92, 'metal'); still.push(v); return v; }
   const ob = []; let on = false, tmp = [0, 0, 0, 0];
   function solids() { // whatever stands in the way: you, your cars, people crossing
     ob.length = 0; const add = (x, z, vx, vz, rad, who) => ob.push({ x, z, vx, vz, rad, who });
@@ -143,9 +145,9 @@ const Traffic = (() => {
   function bump(v, jx, jz, cx, cz) { const M = v.k === 4 ? 2600 : v.k === 0 ? 900 : 1300, dx = cx - v.x, dz = cz - v.z; if (v.hit <= 0) { v.hx = v.vx; v.hz = v.vz; v.v = 0; } v.hx += jx / M; v.hz += jz / M; v.hw = clamp(v.hw + (dz * jx - dx * jz) / (M * 1.7), -3, 3); const s = Math.hypot(jx, jz) / M; if (s > .4) v.hit = Math.max(v.hit, 1.6 + s * .5); if (s > 1) hornAt(v); }
   const mt = new Matrix4(), qt = new Quaternion(), eu = new THREE.Euler(), sc = V3(1, 1, 1), pv = V3();
   function fill(dt) { for (const T of TYPES) T.n = 0; let nb = 0, nd = 0; const c = camera.position;
-    for (const v of V) { const d = Math.hypot(v.x - c.x, v.z - c.z); if (d > 420 || v.fade < .02) continue; const T = v.T, m = T.mesh, i = T.n; if (i >= MAX) continue; T.n++; v.tilt = damp(v.tilt || 0, clamp(-v.a * .0045, -.016, .03), 6, dt); eu.set(v.pit + v.tilt, v.yaw, 0, 'YXZ'); qt.setFromEuler(eu); mt.compose(pv.set(v.x, v.y, v.z), qt, sc); m.setMatrixAt(i, mt); const A = m.geometry.attributes.iC, B = m.geometry.attributes.iB; A.setXYZW(i, ...v.c, v.fade); B.setXYZW(i, v.brake, v.bl, v.br, v.spin);
+    for (const S_ of [V, still]) for (const v of S_) { const d = Math.hypot(v.x - c.x, v.z - c.z); if (d > 420 || v.fade < .02) continue; const T = v.T, m = T.mesh, i = T.n; if (i >= MAX) continue; T.n++; v.tilt = damp(v.tilt || 0, clamp(-v.a * .0045, -.016, .03), 6, dt); eu.set(v.pit + v.tilt, v.yaw, 0, 'YXZ'); qt.setFromEuler(eu); mt.compose(pv.set(v.x, v.y, v.z), qt, sc); m.setMatrixAt(i, mt); const A = m.geometry.attributes.iC, B = m.geometry.attributes.iB; A.setXYZW(i, ...v.c, v.fade); B.setXYZW(i, v.brake, v.bl, v.br, v.spin);
       if (nd < 96 && d < 160) { mt.compose(pv.set(v.x, v.y + .012, v.z), qt, sc.set(T.hw * 2.5, 1, T.hl * 2.3)); sc.set(1, 1, 1); dark.setMatrixAt(nd, mt); dark.geometry.attributes.iC.setXYZW(nd++, v.fade, 0, 0, 0); }
-      const lit = Math.max(nightAt(v.x, v.y), tunAt(v.x, v.y, v.z)); if (lit > .3 && nb < 96 && d < 260) { const s = Math.sin(v.yaw), k = Math.cos(v.yaw); eu.set(v.pit, v.yaw, 0, 'YXZ'); qt.setFromEuler(eu); mt.compose(pv.set(v.x + s * (T.hl + 5.6), v.y + .022 - Math.sin(v.pit) * (T.hl + 5.6), v.z + k * (T.hl + 5.6)), qt, sc.set(7.5, 1, 12)); sc.set(1, 1, 1); beam.setMatrixAt(nb, mt); beam.geometry.attributes.iC.setXYZW(nb++, lit * v.fade, 0, 0, 0); } }
+      const lit = Math.max(nightAt(v.x, v.y), tunAt(v.x, v.y, v.z)); if (lit > .3 && !v.asleep && nb < 96 && d < 260) { const s = Math.sin(v.yaw), k = Math.cos(v.yaw); eu.set(v.pit, v.yaw, 0, 'YXZ'); qt.setFromEuler(eu); mt.compose(pv.set(v.x + s * (T.hl + 5.6), v.y + .022 - Math.sin(v.pit) * (T.hl + 5.6), v.z + k * (T.hl + 5.6)), qt, sc.set(7.5, 1, 12)); sc.set(1, 1, 1); beam.setMatrixAt(nb, mt); beam.geometry.attributes.iC.setXYZW(nb++, lit * v.fade, 0, 0, 0); } }
     for (const T of TYPES) { T.mesh.count = T.n; T.mesh.instanceMatrix.needsUpdate = true; T.mesh.geometry.attributes.iC.needsUpdate = T.mesh.geometry.attributes.iB.needsUpdate = true; } for (const [m, n] of [[beam, nb], [dark, nd]]) { m.count = n; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.iC.needsUpdate = true; } }
-  return { step, bump, light, phase, SIG, V, TYPES, XS, ZS };
+  return { step, park, still, bump, light, phase, SIG, V, TYPES, XS, ZS };
 })();
