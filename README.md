@@ -16,7 +16,7 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 | Space | jump, rise, handbrake; twice to fly |
 | Shift | sprint, dive, clutch kick |
 | E | enter or leave the nearest car |
-| C | call the last car you drove |
+| C | on foot: call the last car you drove; driving: set a stuck car free |
 | V | your own eyes or the view from outside, on foot and in the car |
 | H | headlamps |
 | R / F | gear up / down, if you choose manual |
