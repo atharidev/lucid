@@ -28,3 +28,9 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 20 | Walkers went through a car that had stopped across a crossing | crowd | fixed: they walk round it |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
+
+## Last full pass
+
+Menus, travel, saving and loading, 3,470 reckless drives over the whole map, 96 clean laps (six cars, twelve roads), all six districts at four times of day and weathers, traffic for 80 simulated minutes, 54 trips with replays (memory flat at 80 MB), gamepad, photo mode, the opening, sea and space: nothing new found.
+
+1920x1080, High, frames in four seconds (60 a second is the ceiling of the test screen): town at night in rain 241, car meet 241, Meihan at night in rain 240, Haruna 239, Irohazaka 238.
