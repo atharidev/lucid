@@ -1,7 +1,8 @@
 // ---------- the loop ----------
 if (store.s.auto && store.s.res) resScale = clamp(store.s.res, .5, 1); applyDensity(); buildTargets(true);
-let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); }
+let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); Game.rest(); }
 addEventListener('resize', resize); resize();
+let lost = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = 1; }); canvas.addEventListener('webglcontextrestored', () => { if (lost) location.reload(); }); // the graphics card was taken away and given back: begin again rather than show black
 let warm = false, warmN = 0; let last = performance.now(), acc = 0, simT = 0; const H = 1 / 120, rp = V3(), keyDir = V3(), wind = V3();
 function atmosphere(dt) {
   const c = camera.position, n = nightAt(c.x, c.y), s = spaceAt(c.y); U.uNight.value = n; U.uSpace.value = s;

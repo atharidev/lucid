@@ -17,11 +17,13 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 | Shift | sprint, dive, clutch kick |
 | E | enter or leave the nearest car |
 | C | call the last car you drove |
-| V | in the car: driver's seat or outside view |
+| V | your own eyes or the view from outside, on foot and in the car |
+| H | headlamps |
+| R / F | gear up / down, if you choose manual |
 | P | photo mode (Enter saves a PNG) |
 | M | mute |
 | Esc | settings |
 
-Gamepads work too.
+Gamepads work too. The picture adjusts itself to the computer it runs on; Esc has the settings.
 
 Mazda, Nissan, Toyota, Honda, their model names and 7-Eleven are trademarks of their owners. This is a non-commercial fan project with no connection to them. The cars and the shop are modelled in code; no game or manufacturer files are used.

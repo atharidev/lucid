@@ -60,7 +60,7 @@ const Snd = (() => {
     noiseB = mk(5.3, (d, n) => { for (let i = 0; i < n; i++) d[i] = R() * 2 - 1; }); brownB = mk(7.7, (d, n) => { let l = 0, h = 0, h2 = 0, pk = 0; const k = 1 - Math.exp(-TAU * 42 / A.sampleRate); for (let i = 0; i < n; i++) { l = (l + (R() * 2 - 1) * .02) / 1.0025; h += (l - h) * k; const y = l - h; h2 += (y - h2) * k; d[i] = y - h2; pk = Math.max(pk, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] *= .95 / pk; });
     noiseB.loopEnd = noiseB.duration - .08;
     beds(); motor(); ready = true; t0 = A.currentTime; for (let i = 0; i < 40; i++) slots.push(null);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend(); else A.resume(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend(); else A.resume(); }); for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { if (A.state !== 'running' && !document.hidden) A.resume(); });
   }
   // ---- things that never stop, only fade
   function bed(buf, chain, d, rate) { const g = gain(0, d); let n = g; for (const [ty, f, q] of chain.slice().reverse()) { n = filt(ty, f, q, n); n.freq0 = f; } const s = loop(buf, n, rate); return { g: g.gain, f: n.frequency, s, q: n }; }

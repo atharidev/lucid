@@ -81,11 +81,12 @@ const Game = (() => {
   function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
   // the picture follows the frame rate: sharpness gives way first, and where that does not help, the planting and the shadows do. What this computer can carry is remembered.
   let fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, ceil = 1, hold = 45, tried = 0, msWas = 0, stuck = 0, settle = 0;
+  function rest() { settle = 2; fT = fN = fLate = 0; } // after a jolt that is not the scene's fault
   function pace(raw) {
     const early = G.state === 'title' && warm; if (!S.auto || !early && G.state !== 'play' || document.hidden || raw > .25) { fT = fN = fLate = 0; return; }
     fT += raw; fN++; if (raw > .0215) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment msWas it can be judged
     if (ms > (tried ? 17.3 : 17.9) || late > .12) {
-      good = 0; if (++slow < (early || G.t < 12 || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
+      good = 0; if (++slow < (ms > 21 && (early || G.t < 12) || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
       if (msWas && ms > msWas * .94) stuck++; else stuck = 0; msWas = ms; settle = 1;
       if (resScale > .62 && stuck < 2) setRes(resScale * clamp(Math.sqrt(15.6 / ms), .74, .94)); else if (S.q !== 'low') { stuck = 0; msWas = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(Math.max(resScale, .8)); } else if (resScale > .5) setRes(resScale * .9);
       ceil = resScale; S.res = resScale; store.save();
@@ -103,5 +104,5 @@ const Game = (() => {
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
   function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; Opening.begin(); canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
-  return Object.assign(G, { settings, keys, hint, pace, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();

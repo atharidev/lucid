@@ -41,6 +41,6 @@ const Hands = (() => {
   // soft black leather that comes undone past the wrist: q hand space, w metres past the wrist
   const glsl = `
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
-  float gloveK(vec3 q,float w){float n=texture(uNoise,q.xy*5.+vec2(q.z*3.,uTime*.05)).r*.6+texture(uNoise,q.yz*13.-vec2(uTime*.09,0.)).b*.4;return (.046-w)/.105+(n-.5)*.62;}`;
+  float gloveK(vec3 q,float w){float n=texture(uNoise,q.xy*2.6+vec2(q.z*1.6,uTime*.04)).r*.75+texture(uNoise,q.yz*6.-vec2(uTime*.06,0.)).r*.25;return (.040-w)/.105+(n-.5)*.34;}`;
   return { geo, into, grip, free, glsl };
 })();

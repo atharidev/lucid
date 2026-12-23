@@ -181,7 +181,7 @@ const Snd = (() => {
     noiseB = mk(5.3, (d, n) => { for (let i = 0; i < n; i++) d[i] = R() * 2 - 1; }); brownB = mk(7.7, (d, n) => { let l = 0, h = 0, h2 = 0, pk = 0; const k = 1 - Math.exp(-TAU * 42 / A.sampleRate); for (let i = 0; i < n; i++) { l = (l + (R() * 2 - 1) * .02) / 1.0025; h += (l - h) * k; const y = l - h; h2 += (y - h2) * k; d[i] = y - h2; pk = Math.max(pk, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] *= .95 / pk; });
     noiseB.loopEnd = noiseB.duration - .08;
     beds(); motor(); ready = true; t0 = A.currentTime; for (let i = 0; i < 40; i++) slots.push(null);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend(); else A.resume(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) A.suspend(); else A.resume(); }); for (const k of ['pointerdown', 'keydown']) addEventListener(k, () => { if (A.state !== 'running' && !document.hidden) A.resume(); });
   }
   // ---- things that never stop, only fade
   function bed(buf, chain, d, rate) { const g = gain(0, d); let n = g; for (const [ty, f, q] of chain.slice().reverse()) { n = filt(ty, f, q, n); n.freq0 = f; } const s = loop(buf, n, rate); return { g: g.gain, f: n.frequency, s, q: n }; }
@@ -1903,7 +1903,7 @@ const Hands = (() => {
   // soft black leather that comes undone past the wrist: q hand space, w metres past the wrist
   const glsl = `
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
-  float gloveK(vec3 q,float w){float n=texture(uNoise,q.xy*5.+vec2(q.z*3.,uTime*.05)).r*.6+texture(uNoise,q.yz*13.-vec2(uTime*.09,0.)).b*.4;return (.046-w)/.105+(n-.5)*.62;}`;
+  float gloveK(vec3 q,float w){float n=texture(uNoise,q.xy*2.6+vec2(q.z*1.6,uTime*.04)).r*.75+texture(uNoise,q.yz*6.-vec2(uTime*.06,0.)).r*.25;return (.040-w)/.105+(n-.5)*.34;}`;
   return { geo, into, grip, free, glsl };
 })();
 
@@ -1935,7 +1935,7 @@ const Dreamer = (() => {
   // ---- hands
   const mHand = mkMat({ side: THREE.DoubleSide, uniforms: { uShow: { value: 1 } }, vs: 'attribute vec2 aH;varying vec3 vP,vN,vQ;varying vec2 vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vQ=position;vN=mat3(modelMatrix)*normal;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}',
     fs: `varying vec3 vP,vN,vQ;varying vec2 vH;uniform float uShow;${Hands.glsl}void main(){if(uPass>.5)discard;float k=gloveK(vQ,vH.y)-(1.-uShow)*2.6;if(k<0.)discard;vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
-    vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x));float f=pow(1.-max(dot(N,V),0.),3.);c+=uGlowC*(f*.10+exp(-k*13.)*.9+exp(-k*3.2)*.07);if(!gl_FrontFacing)c=vec3(.0012,.0014,.003)+uGlowC*exp(-k*5.)*.16;gl_FragColor=vec4(atmos(c,vP),1.);}` });
+    vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x));float f=pow(1.-max(dot(N,V),0.),3.);c+=uGlowC*(f*.10+exp(-k*10.)*.42+exp(-k*3.2)*.09);if(!gl_FrontFacing)c=uGlowC*(.030+.30*exp(-k*4.5));gl_FragColor=vec4(atmos(c,vP),1.);}` });
   const gLoose = Hands.geo(Hands.free(.62, .05)), gOpen = Hands.geo(Hands.free(.10, .16)), rig = new THREE.Group(), hands = [-1, 1].map(s => { const m = new THREE.Mesh(gLoose, mHand); m.frustumCulled = false; m.layers.set(2); m.renderOrder = 2; rig.add(m); return { s, m, p: V3(), f: V3(0, 0, 1), u: V3(0, 1, 0) }; }); scene.add(rig); rig.visible = false;
   const E = { pos: V3(), r: V3(), u: V3(), f: V3() }, hp = V3(), hf = V3(), hu = V3(), hx = V3(), hm = new Matrix4(); let open = 0, show = 1;
   // where the hands are, in metres right / up / forward of the eyes; ground: turned with the body, air and water: with the view
@@ -2379,7 +2379,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
       if(ty>14.5&&ty<18.5){ float hd=max(uHeadOn*uAct,uLit),fl=sin(vU.x*6.2832*14.),nv0=max(dot(N,V),0.); if(me>.5)N=normalize(N+cross(N,V)*fl*.10); vec3 ec=textureLod(uCube,reflect(-V,N),me>.5?1.2:.3).rgb; float fr=.05+.95*pow(1.-nv0,5.);
         float pw=ty<15.5?hd:ty<16.5?hd*.42+uBrakeOn*uAct*2.6:ty<17.5?uRev*uAct:(q.x>0.?uTurn.x:uTurn.y)*1.4+(q.z>0.?hd*.10:0.); vec3 lc=al; float rib=ty>15.5&&me<.5?.72+.28*sin(vU.y*44.)*ss(6.,1.5,dist):1.;
         c=me>.5?ec*(al*.85+.08)*(.55+.45*nv0)+al*.02:al*rib*(ec*.35+textureLod(uCube,N,5.).rgb*.55+.015)+ec*fr; c+=lc*em*pw*rib*(ty>15.5?1.25:1.); gl_FragColor=vec4(atmos(c,P),1.);return; }
-      float hk=1.;if(ty==14.){hk=gloveK(q,vU.x);if(hk<0.)discard;vec3 bp;al=gloveA(q,N,vC.r,ro,bp);me=0.;Nb=normalize(N+bp*.5);emi=uGlowC*(pow(1.-max(dot(N,V),0.),3.)*.05+exp(-hk*16.)*.55+exp(-hk*4.)*.035);if(bk){al=vec3(.004);emi=uGlowC*.03;}}
+      float hk=1.;if(ty==14.){hk=gloveK(q,vU.x);if(hk<0.)discard;vec3 bp;al=gloveA(q,N,vC.r,ro,bp);me=0.;Nb=normalize(N+bp*.5);emi=uGlowC*(pow(1.-max(dot(N,V),0.),3.)*.05+exp(-hk*11.)*.34+exp(-hk*4.)*.035);if(bk){al=vec3(.004);emi=uGlowC*(.02+.22*exp(-hk*4.5));}}
       if(ty==12.){ vec2 g=dom(q*1.,N)*1.;vec2 s=vec2(0.);if(dist<1.6){vec2 gp=dom(q,N)*34.;float a=texture(uNoise,gp).b,b=texture(uNoise,gp.yx+.37).a;s=(vec2(a,b)-.5)*.30*ss(1.6,.5,dist);}Nb=normalize(N+vec3(s.x,s.y,-s.x)); }
       if(ty==13.){ float r=length(q.yz),a=atan(q.z,q.y);vec2 h=vec2(fract(a*36./6.2832+floor((r-.10)*60.)*.5)-.5,fract((r-.10)*60.)-.5);if(abs(q.x)<.03&&r>.10&&r<.16&&length(h*vec2(r*6.2832/36.,1./60.))<.0032)al*=.05; }
       bool in2=ax<.80&&abs(q.z)<1.12&&q.y>.2&&ty!=7.&&ty!=13.;
@@ -2416,9 +2416,9 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
       { const k1 = sstep(0, .45, fit), k2 = Math.pow(clamp((fit - .48) / .37), 2.2), tw = sstep(.86, .93, fit) * (1 - sstep(.93, 1, fit)); sw.position.lerpVectors(REST.p, HELD.p, k1).multiplyScalar(1 - k2); if (fit < .45) sw.position.y += .05 * Math.sin(k1 * Math.PI); sw.rotation.set(lerp(lerp(REST.r.x, HELD.r.x, k1), 0, k2), 0, lerp(lerp(REST.r.z, HELD.r.z, k1), 0, k2) + tw * .16 - turn, 'XYZ'); }
       const tz = gear === 0 || gear % 2 ? -1 : 1, tx = gear === 0 ? -1 : gear < 4 ? 1 : gear < 6 ? 0 : -1; gx = damp(gx, tx * .10, 14, dt); gz = damp(gz, tz * .16, 14, dt); stick.rotation.set(gz, 0, -gx); hbk.rotation.x = damp(hbk.rotation.x, hb ? -.72 : -.26, 16, dt);
       for (const o of hands) { const left = o.s > 0, want = fit < 1 ? 0 : left && shifting ? 1 : left && hb ? 2 : 0; o.w = want || o.w || 0; o.k = damp(o.k, want ? 1 : 0, want ? 15 : 9, dt); if (!want && o.k < .02) o.w = 0;
-        const base = left ? .22 : Math.PI - .22, lim = clamp(turn, -.95, .95); o.ang = base - lim; const ca = Math.cos(o.ang), sa = Math.sin(o.ang), loose = fit < 1;
+        const base = left ? .22 : Math.PI - .22, rise = left ? -turn : turn, room = rise > 0 ? .46 : .80, lim = room * Math.tanh(rise / room) * (left ? -1 : 1); o.ang = base - lim; /* past that the rim slides through the glove, and the wrist stays on the driver's side */ const ca = Math.cos(o.ang), sa = Math.sin(o.ang), loose = fit < 1;
         if (loose) { a.set(Math.cos(base) * RW, Math.sin(base) * RW, 0).applyEuler(sw.rotation).add(sw.position).applyEuler(col.rotation).add(col.position); qa.setFromEuler(col.rotation).multiply(sw.quaternion).multiply(qb.setFromEuler(e.set(0, 0, base))); const far = 1 - sstep(.02, .22, fit); a.y -= .30 * far; a.z -= .28 * far; a.x += o.s * .05 * far; }
-        else { a.set(ca * RW, sa * RW, 0).applyEuler(col.rotation).add(col.position); e.set(0, 0, o.ang); qa.setFromEuler(col.rotation).multiply(qb.setFromEuler(e)); }
+        else { a.set(ca * RW, sa * RW, 0).applyEuler(col.rotation).add(col.position); e.set(0, 0, base - lim * .62); qa.setFromEuler(col.rotation).multiply(qb.setFromEuler(e)); }
         if (o.k > .001) { if (o.w === 1) { b.set(0, .125, 0).applyEuler(stick.rotation).add(stick.position); X.set(.35, .55, -.75).normalize(); } else { b.set(0, .004, .12).applyEuler(hbk.rotation).add(hbk.position); X.set(.55, .80, -.2).normalize(); } Y.set(0, .2, 1); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); if (o.w === 1) { Y.set(-.9, .1, .3); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); } m4.makeBasis(X, Y, Z); qb.setFromRotationMatrix(m4); const k = o.k * o.k * (3 - 2 * o.k); a.lerp(b, k); a.y += .05 * Math.sin(k * Math.PI); qa.slerp(qb, k); }
         o.h.position.copy(a); o.h.quaternion.copy(qa); o.h.scale.set(1, o.s, 1); }
     };
@@ -3092,11 +3092,12 @@ const Game = (() => {
   function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
   // the picture follows the frame rate: sharpness gives way first, and where that does not help, the planting and the shadows do. What this computer can carry is remembered.
   let fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, ceil = 1, hold = 45, tried = 0, msWas = 0, stuck = 0, settle = 0;
+  function rest() { settle = 2; fT = fN = fLate = 0; } // after a jolt that is not the scene's fault
   function pace(raw) {
     const early = G.state === 'title' && warm; if (!S.auto || !early && G.state !== 'play' || document.hidden || raw > .25) { fT = fN = fLate = 0; return; }
     fT += raw; fN++; if (raw > .0215) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment msWas it can be judged
     if (ms > (tried ? 17.3 : 17.9) || late > .12) {
-      good = 0; if (++slow < (early || G.t < 12 || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
+      good = 0; if (++slow < (ms > 21 && (early || G.t < 12) || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
       if (msWas && ms > msWas * .94) stuck++; else stuck = 0; msWas = ms; settle = 1;
       if (resScale > .62 && stuck < 2) setRes(resScale * clamp(Math.sqrt(15.6 / ms), .74, .94)); else if (S.q !== 'low') { stuck = 0; msWas = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(Math.max(resScale, .8)); } else if (resScale > .5) setRes(resScale * .9);
       ceil = resScale; S.res = resScale; store.save();
@@ -3114,7 +3115,7 @@ const Game = (() => {
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
   function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; Opening.begin(); canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
-  return Object.assign(G, { settings, keys, hint, pace, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();
 
 // ======== dream ========
@@ -3255,8 +3256,9 @@ const Opening = (() => {
 // ======== main ========
 // ---------- the loop ----------
 if (store.s.auto && store.s.res) resScale = clamp(store.s.res, .5, 1); applyDensity(); buildTargets(true);
-let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); }
+let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); Game.rest(); }
 addEventListener('resize', resize); resize();
+let lost = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = 1; }); canvas.addEventListener('webglcontextrestored', () => { if (lost) location.reload(); }); // the graphics card was taken away and given back: begin again rather than show black
 let warm = false, warmN = 0; let last = performance.now(), acc = 0, simT = 0; const H = 1 / 120, rp = V3(), keyDir = V3(), wind = V3();
 function atmosphere(dt) {
   const c = camera.position, n = nightAt(c.x, c.y), s = spaceAt(c.y); U.uNight.value = n; U.uSpace.value = s;
