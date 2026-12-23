@@ -53,7 +53,7 @@ const terrainMat = mkMat({
         ro=mix(.44+.2*n2.a,.045,pud); vec3 Nb=bump(N,P.xz*3.1,.26*(1.-pud)*ss(22.,3.,dist)+.004); Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006);
         Nb=normalize(Nb+vec3(sin(P.x*9.+uTime*5.)*.004,0.,cos(P.z*8.+uTime*4.)*.004)*pud);
         vec3 env; if(uPlanarOn>.5&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); float sk=(1.-pud)*(.018+.05*n3.r)*ss(1.5,9.,dist); env=planar(P,off,lod)*.34+planar(P,off+vec2(0.,sk),lod+.7)*.27+planar(P,off-vec2(0.,sk),lod+.7)*.22+planar(P,off+vec2(0.,sk*2.6),lod+1.6)*.17;} else env=envAt(P,Nb,V,ro);
-        vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,env,mix(1.75,1.25,pud)); gl_FragColor=vec4(atmos(c,P),1.); return;
+        vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,env,mix(1.75,1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2)); float st=step(.72,n4.g)*n4.a*ss(30.,4.,dist); c+=hl*(1.-.72*pud)*(.050+.075*grain+.55*st)*(1.-.4*tr.g)+hl*pud*.030; } /* wet stones throw the beam back, puddles let it slide past */ gl_FragColor=vec4(atmos(c,P),1.); return;
       }
       // sand, darkened where the last waves reached
       float rip=ss(.35,.9,n2.r); vec3 sand=mix(vec3(.56,.415,.265),vec3(.66,.51,.35),n2.a)*(.86+.24*n3.b);

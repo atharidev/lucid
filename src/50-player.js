@@ -23,9 +23,7 @@ const Dreamer = (() => {
   const sg = new THREE.SphereGeometry(1, 10, 8), cast = new THREE.InstancedMesh(sg, shadowMat, NP); cast.frustumCulled = false; cast.layers.set(3); cast.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.add(cast); caster(cast); scene.add(mesh); mesh.visible = false;
 
   // ---- hands
-  const mHand = mkMat({ side: THREE.DoubleSide, uniforms: { uShow: { value: 1 } }, vs: 'attribute vec2 aH;varying vec3 vP,vN,vQ;varying vec2 vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vQ=position;vN=mat3(modelMatrix)*normal;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fs: `varying vec3 vP,vN,vQ;varying vec2 vH;uniform float uShow;${Hands.glsl}void main(){if(uPass>.5)discard;float k=gloveK(vQ,vH.y)-(1.-uShow)*2.6;if(k<0.)discard;vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
-    vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x));float f=pow(1.-max(dot(N,V),0.),3.);c+=uGlowC*(f*.10+exp(-k*10.)*.42+exp(-k*3.2)*.09);if(!gl_FrontFacing)c=uGlowC*(.030+.30*exp(-k*4.5));gl_FragColor=vec4(atmos(c,vP),1.);}` });
+  const mHand = Hands.mat();
   const gLoose = Hands.geo(Hands.free(.62, .05)), gOpen = Hands.geo(Hands.free(.10, .16)), rig = new THREE.Group(), hands = [-1, 1].map(s => { const m = new THREE.Mesh(gLoose, mHand); m.frustumCulled = false; m.layers.set(2); m.renderOrder = 2; rig.add(m); return { s, m, p: V3(), f: V3(0, 0, 1), u: V3(0, 1, 0) }; }); scene.add(rig); rig.visible = false;
   const E = { pos: V3(), r: V3(), u: V3(), f: V3() }, hp = V3(), hf = V3(), hu = V3(), hx = V3(), hm = new Matrix4(); let open = 0, show = 1;
   // where the hands are, in metres right / up / forward of the eyes; ground: turned with the body, air and water: with the view

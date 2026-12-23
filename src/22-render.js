@@ -21,9 +21,9 @@ const u = v => ({ value: v });
 const U = {
   uTime: u(0), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
-  uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
-  uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
-  uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null),
+  uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
+  uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
+  uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
   uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank),
 };
 function mkMat({ vs, fs, uniforms = {}, ...o }) {
@@ -89,7 +89,7 @@ const nebulaRT = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatTyp
 
 // ---------- render targets ----------
 const HF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-let rtMain, rtVol, rtVolB, rtBloom = [], rtShadow, rtPlanar, cubeA, cubeB;
+let rtMain, rtVol, rtVolB, rtBloom = [], rtShadow, rtShadowN, rtPlanar, cubeA, cubeB;
 let vw = 0, vh = 0, resScale = 1;
 function buildTargets(full) {
   const dpr = Math.min(window.devicePixelRatio || 1, Q.px);
@@ -104,9 +104,9 @@ function buildTargets(full) {
   rtVol = new THREE.WebGLRenderTarget(vwid, vhei, HF); rtVolB = new THREE.WebGLRenderTarget(vwid, vhei, HF);
   rtBloom = []; for (let i = 0, a = w >> 1, b = h >> 1; i < 6 && b > 4; i++, a >>= 1, b >>= 1) rtBloom.push(new THREE.WebGLRenderTarget(Math.max(a, 2), Math.max(b, 2), HF));
   if (full) {
-    rtShadow?.dispose(); rtPlanar?.dispose(); cubeA?.dispose(); cubeB?.dispose();
-    rtShadow = new THREE.WebGLRenderTarget(Q.shadow, Q.shadow, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    rtShadow.depthTexture = new THREE.DepthTexture(Q.shadow, Q.shadow, THREE.UnsignedIntType); rtShadow.depthTexture.compareFunction = THREE.LessEqualCompare; rtShadow.depthTexture.minFilter = rtShadow.depthTexture.magFilter = THREE.LinearFilter;
+    rtShadow?.dispose(); rtShadowN?.dispose(); rtPlanar?.dispose(); cubeA?.dispose(); cubeB?.dispose();
+    const sm = n => { const r = new THREE.WebGLRenderTarget(n, n, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), t = r.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = THREE.LinearFilter; renderer.setRenderTarget(r); renderer.clear(true, true, false); renderer.setRenderTarget(null); return r; }; /* cleared at once: a depth texture nobody has drawn into is refused by the graphics card, and every draw that reads it with it */
+    rtShadow = sm(Q.shadow); rtShadowN = sm(Q.taps > 5 ? 2048 : 2); U.uShadowF.value = rtShadowN.depthTexture;
     U.uShadow.value = rtShadow.depthTexture; U.uTaps.value = Q.taps;
     const cu = { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter };
     cubeA = new THREE.WebGLCubeRenderTarget(Q.cube, cu); cubeB = new THREE.WebGLCubeRenderTarget(Q.cube, cu);
@@ -139,23 +139,24 @@ const shadowMat = new THREE.ShaderMaterial({ vertexShader: VLIB + `void main(){m
   M=M*instanceMatrix;
   #endif
   vec3 n=vec3(0.);vec4 w=M*vec4(position,1.);w.xyz=foldP(w.xyz,n);gl_Position=projectionMatrix*viewMatrix*w;}`, fragmentShader: 'void main(){gl_FragColor=vec4(1.);}', uniforms: U, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 });
-const casters = [];
+const casters = [], NF = V3();
 const caster = (m, mat) => { m.userData.sm = mat || shadowMat; casters.push(m); return m; };
 const shScene = new THREE.Scene(); shScene.matrixWorldAutoUpdate = false;
 const bias = new Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1);
-function renderShadow(focus, dir, ext) {
+function renderShadow(focus, dir, ext, near = false) {
+  shCam.near = near ? 150 : 1; shCam.far = near ? 250 : 420;
   shCam.left = shCam.bottom = -ext; shCam.right = shCam.top = ext; shCam.updateProjectionMatrix();
   shCam.position.copy(focus).addScaledVector(dir, 200); shCam.up.set(0, 1, 0); shCam.lookAt(focus); shCam.updateMatrixWorld();
   // snap to whole texels so edges stay still while walking
-  const tx = 2 * ext / Q.shadow;
+  const tx = 2 * ext / (near ? 2048 : Q.shadow);
   TMP2.set(1, 0, 0).applyQuaternion(shCam.quaternion); TMP3.set(0, 1, 0).applyQuaternion(shCam.quaternion);
   TMP4.copy(shCam.position); const px = TMP4.dot(TMP2), py = TMP4.dot(TMP3);
   shCam.position.addScaledVector(TMP2, Math.round(px / tx) * tx - px).addScaledVector(TMP3, Math.round(py / tx) * tx - py); shCam.updateMatrixWorld();
-  U.uShadowM.value.copy(bias).multiply(shCam.projectionMatrix).multiply(shCam.matrixWorldInverse);
+  (near ? U.uShadowN : U.uShadowM).value.copy(bias).multiply(shCam.projectionMatrix).multiply(shCam.matrixWorldInverse);
   const keep = []; const vis = m => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
   for (const m of casters) { if (!vis(m)) continue; keep.push(m, m.material, m.parent); m.material = m.userData.sm; }
   const kids = shScene.children; kids.length = 0; for (let i = 0; i < keep.length; i += 3) kids.push(keep[i]);
-  renderer.setRenderTarget(rtShadow); renderer.clear(true, true, false); renderer.render(shScene, shCam);
+  renderer.setRenderTarget(near ? rtShadowN : rtShadow); renderer.clear(true, true, false); renderer.render(shScene, shCam);
   for (let i = 0; i < keep.length; i += 3) keep[i].material = keep[i + 1];
 }
 
@@ -214,7 +215,7 @@ void main(){
           acc+=(volLightFog(p)*2.1+vec3(.030,.040,.085))*den*ng*tr*dt*2.1;
           acc+=konLight(p,vec3(0.,0.,1.))*den*tr*dt*.10;}
       }
-      if(uHeadOn>.01){vec3 h=p-uHeadPos; float hd=length(h); float c=ss(.90,.985,dot(h/hd,uHeadDir)); acc+=vec3(1.,.88,.68)*uHeadOn*c*.017/(1.+hd*.16+hd*hd*.008)*tr*dt*(.35+.65*ng)*ss(60.,20.,hd);}
+      if(uHeadOn>.01){vec3 h=p-uHeadPos; float hd=length(h); float c=ss(.90,.985,dot(h/hd,uHeadDir)); acc+=vec3(1.,.88,.68)*uHeadOn*c*.026/(1.+hd*.16+hd*hd*.008)*tr*dt*(.35+.65*ng)*ss(60.,20.,hd);}
     }
   }
   if(!(dot(acc,acc)<1e6))acc=vec3(0.);gl_FragColor=vec4(min(acc,vec3(4.)),uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)));}`, { uNF: u(new THREE.Vector2()), tD: u(null), uIVP: u(new Matrix4()), uEye: u(V3()), uSteps: u(16), uFrame: u(0), uMist: u(1) }, true);
@@ -265,6 +266,7 @@ function renderFrame(focus, keyDir, planarY) {
   renderer.info.reset(); frameNo++;
   scene.updateMatrixWorld(); camera.updateMatrixWorld();
   renderShadow(focus, keyDir, U.uSpace.value > .5 ? 60 : 62);
+  if (Q.taps > 5) { camera.getWorldDirection(NF); renderShadow(NF.multiplyScalar(4.5).add(camera.position), keyDir, 9, true); }
   renderCube(TMP1.copy(focus).setY(focus.y + 1.2)); if (cubeFace < 0) while (cubeFace < 0) renderCube(TMP1.copy(focus).setY(focus.y + 1.2));
   let pl = false; if (rtPlanar && planarY !== null) { U.uPlanarY.value = planarY; pl = renderPlanar(planarY); } U.uPlanarOn.value = pl ? 1 : 0;
   renderer.setRenderTarget(rtMain); renderer.clear(true, true, false); renderer.render(scene, camera);

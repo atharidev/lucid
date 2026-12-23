@@ -36,11 +36,15 @@ const Hands = (() => {
   // free in the air, palm towards -y, fingers along +z, thumb at +x. curl 0 flat .. 1 half closed
   const free = (curl, fan) => { const F = [], xs = [.031, .0105, -.0105, -.030], L = [[.044, .026, .021], [.049, .030, .022], [.045, .028, .022], [.035, .021, .019]]; xs.forEach((x, k) => { let a = .10 + curl * (.42 + k * .10), p = [x, .002 - Math.abs(k - 1.2) * .0022, .088 - [.004, 0, .004, .013][k]]; const sp = (x / .03) * fan, q = [p]; for (let i = 0; i < 3; i++) { p = [p[0] + Math.sin(sp) * L[k][i] * Math.cos(a), p[1] - Math.sin(a) * L[k][i], p[2] + Math.cos(sp) * Math.cos(a) * L[k][i]]; q.push(p); a += curl * [.62, .44][Math.min(i, 1)] + .05; } F.push(q); }); return { w: [0, 0, 0], e: [0, .006, -.150], across: [1, 0, 0], F, T: [[.020, -.008, .018], [.043 + fan * .02, -.017 - curl * .008, .046], [.055 + fan * .045 - curl * .012, -.024 - curl * .016, .074], [.059 + fan * .070 - curl * .030, -.028 - curl * .022, .098]] }; };
   const geo = (J) => { const m = sculpt(J), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(m.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(m.N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(m.C.flatMap((c, i) => [c, m.W[i]]), 2)); g.setIndex(m.I); return g; };
-  // the same skin, added to a car's own geometry (type 14)
-  const into = (G, J) => { const m = sculpt(J), b = G.p.length / 3; for (let i = 0; i < m.C.length; i++) { G.m(m.C[i], m.C[i], m.C[i], { t: 14, ro: .5 }); G.v(m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2], m.N[i * 3], m.N[i * 3 + 1], m.N[i * 3 + 2], m.W[i], 0); } for (const i of m.I) G.i.push(b + i); return G; };
-  // soft black leather that comes undone past the wrist: q hand space, w metres past the wrist
-  const glsl = `
+  // soft black leather. The forearm is a closed shape that thins out into the dark: q hand space, w metres past the wrist
+  const vs = 'attribute vec2 aH;varying vec3 vP,vN,vQ;varying vec2 vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vQ=position;vN=mat3(modelMatrix)*normal;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}';
+  const fs = `varying vec3 vP,vN,vQ;varying vec2 vH;uniform float uShow,uCab;
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
-  float gloveK(vec3 q,float w){float n=texture(uNoise,q.xy*2.6+vec2(q.z*1.6,uTime*.04)).r*.75+texture(uNoise,q.yz*6.-vec2(uTime*.06,0.)).r*.25;return (.040-w)/.105+(n-.5)*.34;}`;
-  return { geo, into, grip, free, glsl };
+  void main(){ float k=1.-ss(-.005,.105,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
+    vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x)); float ng=nightAt(vP);
+    if(uCab>.01)c+=al*(ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))*mix(2.2,5.5,ng)*(.6+.4*max(M.y,0.))+vec3(.62,.40,.26)*uCab*.30);
+    c+=uGlowC*pow(1.-max(dot(N,V),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
+    gl_FragColor=vec4(atmos(c,vP),A);}`;
+  const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab } }, vs, fs });
+  return { geo, grip, free, mat };
 })();

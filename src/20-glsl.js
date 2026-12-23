@@ -4,13 +4,13 @@ const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
 uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden;uniform vec3 uGlowC;
-uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
+uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
-uniform mat4 uShadowM,uPlanarM;
+uniform mat4 uShadowM,uShadowN,uPlanarM;
 uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;
 uniform samplerCube uCube,uNebula;
 uniform sampler3D uLV,uLD;
-uniform sampler2DShadow uShadow;
+uniform sampler2DShadow uShadow,uShadowF;
 uniform vec3 uKon[3];
 uniform float uKonL[3];
 uniform float uMem[12],uTrain; uniform mat4 uCarM; uniform float uCarA;
@@ -181,24 +181,33 @@ vec3 konLight(vec3 P,vec3 N){
 }
 vec3 headLight(vec3 P,vec3 N){
   vec3 s=vec3(0.);
-  if(uHeadOn>.01){
-    vec3 v=P-uHeadPos; float d=length(v); vec3 l=v/d; float c=dot(l,uHeadDir);
-    float cone=ss(.80,.975,c)*.55+ss(.955,.995,c);
-    s+=vec3(1.,.90,.72)*uHeadOn*cone*9./(1.+d*d*.035)*(.15+.85*max(dot(N,-l),0.))*ss(75.,30.,d);
+  if(uHeadOn>.01){ // two lamps, worked out in the car's own space: a wide pool, a hot middle, a flat cutoff that climbs towards the kerb
+    vec3 cp=(uCarM*vec4(P,1.)).xyz;
+    if(cp.z>uHeadL.z&&cp.z<100.){
+      vec3 cn=mat3(uCarM)*N; float e=0.;
+      for(int i=0;i<2;i++){ vec3 v=cp-vec3(i==0?uHeadL.x:-uHeadL.x,uHeadL.yz); float z=max(v.z,.02),az=v.x/z,el=v.y/z,d2=dot(v,v);
+        float ct=-.006+clamp(az+.02,0.,.30)*.20,a2=az*az,h=(el-ct+.026)/.042,w=(el+.10)/.20,r2=a2+el*el;
+        float low=(1.25*exp(-a2/.075-h*h)+.62*exp(-a2/.85-w*w))*ss(ct+.014,ct-.010,el)+.105*exp(-a2/.70)*ss(.55,.0,el)*ss(-.02,.02,el-ct);
+        e+=mix(low,.95*exp(-r2/.05)+.35*exp(-r2/.34),uHeadL.w)/(1.+d2*.009)*mix(.25,1.,max(dot(cn,-v)*inversesqrt(d2),0.)); }
+      s+=vec3(1.,.90,.74)*uHeadOn*e*15.*ss(100.,45.,cp.z);
+    }
   }
   if(uBrakeOn>.01){vec3 v=uTailPos-P; float d2=dot(v,v); s+=vec3(1.,.07,.045)*uBrakeOn/(1.+d2*.9)*(.3+.7*max(dot(N,normalize(v)),0.));}
   return s;
 }
 float shadowAt(vec3 P,vec3 N){
   if(uTaps<.5)return 1.;
+  float nk=0.,ns=1.; // the fine layer, a few metres round the eye
+  if(uTaps>5.){ vec3 f=(uShadowN*vec4(P+N*.012,1.)).xyz; vec2 k=abs(f.xy-.5)*2.; nk=ss(1.,.82,max(k.x,k.y))*step(f.z,1.)*step(0.,f.z);
+    if(nk>0.){ ns=0.; f.z-=.00016; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ns+=texture(uShadowF,f+vec3(float(i),float(j),0.)*(1.5/2048.)); ns/=9.; if(nk>=1.)return ns; } }
   vec4 c=uShadowM*vec4(P+N*.05,1.); vec3 q=c.xyz/c.w;
   vec2 e=abs(q.xy-.5)*2.; float edge=ss(.84,1.,max(e.x,e.y));
-  if(edge>=1.||q.z>1.)return 1.;
+  if(edge>=1.||q.z>1.)return mix(1.,ns,nk);
   float s=0.,r=1.35/2048.; q.z-=.0007;
   if(uTaps<5.){
     s=texture(uShadow,q+vec3(-r,-r,0.))+texture(uShadow,q+vec3(r,-r,0.))+texture(uShadow,q+vec3(-r,r,0.))+texture(uShadow,q+vec3(r,r,0.)); s*=.25;
   } else { for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uShadow,q+vec3(float(i)*r*1.4,float(j)*r*1.4,0.)); s/=9.; }
-  return mix(s,1.,edge);
+  return mix(mix(s,1.,edge),ns,nk);
 }
 vec3 ambient(vec3 P,vec3 N,float ng,float sp){
   float u=N.y*.5+.5;
