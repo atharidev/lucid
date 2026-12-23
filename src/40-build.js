@@ -86,6 +86,7 @@ class Geo {
   // thin tube through points
   tube(pts, r, seg = 4) { const b = this.p.length / 3, A = V3(), B = V3(), T = V3(); pts.forEach((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], o = pts[Math.max(i - 1, 0)]; T.set(q[0] - o[0], q[1] - o[1], q[2] - o[2]).normalize(); A.set(T.y > .95 || T.y < -.95 ? 1 : 0, Math.abs(T.y) > .95 ? 0 : 1, 0).cross(T).normalize(); B.crossVectors(T, A); const R = Array.isArray(r) ? r[i] : r; for (let k = 0; k <= seg; k++) { const a = k / seg * TAU, c = Math.cos(a), s = Math.sin(a), nx = A.x * c + B.x * s, ny = A.y * c + B.y * s, nz = A.z * c + B.z * s; this.v(p[0] + nx * R, p[1] + ny * R, p[2] + nz * R, nx, ny, nz, k / seg, i / (pts.length - 1)); if (i && k < seg) { const m = b + (i - 1) * (seg + 1) + k, n = m + seg + 1; this.i.push(m, m + 1, n, m + 1, n + 1, n); } } }); return this; }
   cable(a, b, sag, r = .014) { const P = []; for (let i = 0; i <= 8; i++) { const t = i / 8; P.push([lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)]); } return this.tube(P, r, 3); }
+  free() { this.p = []; this.n = []; this.uv = []; this.c = []; this.a = []; this.i = []; } // the shape is made; let the lists go
   build(fine) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); const mx = fine ? 32767 : 127, n = new (fine ? Int16Array : Int8Array)(this.n.length / 3 * 4); for (let i = 0, k = 0; i < this.n.length; i += 3, k += 4) { n[k] = this.n[i] * mx; n[k + 1] = this.n[i + 1] * mx; n[k + 2] = this.n[i + 2] * mx; } g.setAttribute('normal', new THREE.BufferAttribute(n, 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(this.c), 4, true)); g.setAttribute('aM', new THREE.BufferAttribute(new Uint8Array(this.a), 4, true)); g.setIndex(this.i); g.computeBoundingSphere(); return g; }
 }
 
@@ -172,7 +173,7 @@ void main(){
   gl_FragColor=vec4(atmos(c,P),1.);}`;
 const builtMat = mkMat({ vs: builtVS, fs: builtFS });
 const builtMat2 = mkMat({ vs: builtVS, fs: builtFS, side: THREE.DoubleSide });
-function addStatic(geo, { cast = true, layer = 0, mat = builtMat, pad = 0, order = 0 } = {}) { const g = geo.isBufferGeometry ? geo : geo.build(); if (!g.index.count) return null; if (pad) g.boundingSphere.radius += pad; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.layers.set(layer); m.renderOrder = order; scene.add(m); if (cast) caster(m); return m; }
+function addStatic(geo, { cast = true, layer = 0, mat = builtMat, pad = 0, order = 0 } = {}) { const g = geo.isBufferGeometry ? geo : geo.build(); if (geo.free) geo.free(); if (!g.index.count) return null; if (pad) g.boundingSphere.radius += pad; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.layers.set(layer); m.renderOrder = order; scene.add(m); if (cast) caster(m); return m; }
 
 // glass: thin, mostly reflection
 const glassMat = mkMat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vs: builtVS, fs: `varying vec3 vP,vN;varying vec2 vU;varying vec4 vC,vM;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.90*pow(1.-max(dot(N,V),0.),4.);vec3 R=reflect(-V,N);vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,.6).rgb;

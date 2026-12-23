@@ -1,5 +1,5 @@
 // ---------- the loop ----------
-applyDensity(); buildTargets(true);
+if (store.s.auto && store.s.res) resScale = clamp(store.s.res, .5, 1); applyDensity(); buildTargets(true);
 let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); }
 addEventListener('resize', resize); resize();
 let warm = false, warmN = 0; let last = performance.now(), acc = 0, simT = 0; const H = 1 / 120, rp = V3(), keyDir = V3(), wind = V3();
@@ -7,7 +7,7 @@ function atmosphere(dt) {
   const c = camera.position, n = nightAt(c.x, c.y), s = spaceAt(c.y); U.uNight.value = n; U.uSpace.value = s;
   const w = waterAt(c, simT); U.uUnder.value = w > -1e8 && c.y < w ? 1 : 0; U.uDeepStar.value = s > .5 ? 0 : sstep(-150, -195, c.y);
   U.uCloudFog.value = Math.exp(-Math.pow((c.y - CLOUD_Y) / 11, 2)); cloudMesh.visible = c.y > 20 && !U.uUnder.value; cloudMesh.renderOrder = c.y > CLOUD_Y ? 75 : 60; farFloor.visible = c.y > 2; poolMesh.visible = s > .2;
-  waterU.uC.value.set(c.x, c.z); waterMesh.visible = s < .6;
+  waterU.uC.value.set(c.x, c.z); waterMesh.visible = s < .6; Scenic.cull(c, U.uUnder.value, s);
   keyDir.copy(U.uSunDir.value).lerp(U.uMoonDir.value, nightAt(P.pos.x, P.pos.y)).normalize();
   const f = finalMat.uniforms, un = U.uUnder.value; f.uExpo.value = damp(f.uExpo.value, un ? lerp(1.15, 1.5, sstep(-10, -120, c.y)) : lerp(lerp(.92, 1.55, n), 1.35, s), 2, dt); f.uUnderW.value = un; f.uNightW.value = n; f.uSpaceW.value = s;
   { const g = U.uGlowC.value, d = clamp(1 - n); if (un) g.set(.34, .95, 1.02); else { g.set(lerp(.50, 1.30, d), lerp(.68, .98, d), lerp(1.12, .66, d)); if (s > 0) { g.x = lerp(g.x, .82, s); g.y = lerp(g.y, .80, s); g.z = lerp(g.z, 1.3, s); } } g.multiplyScalar(1 / f.uExpo.value); }
@@ -33,4 +33,10 @@ renderer.setRenderTarget(rtMain); const compiled = renderer.compileAsync(scene, 
 $('title').addEventListener('click', Game.begin);
 const KEEP = new URLSearchParams(location.search).has('title');
 if (DEBUG && !KEEP) { $('title').style.display = 'none'; Game.state = 'play'; Opening.finish(true); }
-P.prev.copy(P.pos); compiled.then(() => { Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });
+// and send everything to the graphics card now, seen or not, so no corner of the dream has to be fetched the first time you look at it
+function fetchAll() {
+  const was = []; scene.traverse(o => { was.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; }); const m = camera.layers.mask; camera.layers.enableAll();
+  renderShadow(P.pos, U.uMoonDir.value, 62); renderer.setRenderTarget(rtMain); renderer.render(scene, camera); renderer.setRenderTarget(null); camera.layers.mask = m;
+  for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
+}
+P.prev.copy(P.pos); compiled.then(() => { fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });

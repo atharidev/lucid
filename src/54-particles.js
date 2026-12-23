@@ -4,13 +4,13 @@ const Fx = (() => {
   const mk = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const A = mk(4), B = mk(4), C = mk(4); g.setAttribute('aA', A); g.setAttribute('aB', B); g.setAttribute('aC', C);
   // aA: position, size | aB: colour, alpha | aC: kind, rotation, stretch direction (screen handled on the GPU), seed
   const m = new THREE.Mesh(g, mkMat({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    vs: 'attribute vec4 aA,aB,aC;varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;void main(){q=position.xy;vC=aB;vP=aA.xyz;vK=vec2(aC.x,aC.w);float s=sin(aC.y),c=cos(aC.y);vec2 o=vec2(position.x*c-position.y*s,position.x*s+position.y*c)*aA.w;vec4 v=viewMatrix*vec4(aA.xyz,1.);v.xy+=o;gl_Position=projectionMatrix*v;}',
-    fs: `varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;void main(){float r=length(q);if(r>1.)discard;float a;vec3 c;
+    vs: 'attribute vec4 aA,aB,aC;varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;varying vec4 vW;void main(){q=position.xy;vC=aB;vP=aA.xyz;vK=vec2(aC.x,aC.w);float s=sin(aC.y),c=cos(aC.y);vec2 o=vec2(position.x*c-position.y*s,position.x*s+position.y*c)*aA.w;vec4 v=viewMatrix*vec4(aA.xyz,1.);v.xy+=o;vW=vec4(aA.xyz+vec3(viewMatrix[0].x,viewMatrix[1].x,viewMatrix[2].x)*o.x+vec3(viewMatrix[0].y,viewMatrix[1].y,viewMatrix[2].y)*o.y,aA.w);gl_Position=projectionMatrix*v;}',
+    fs: HUV + `varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;varying vec4 vW;void main(){float r=length(q);if(r>1.)discard;float a;vec3 c;
       float near=ss(.25,1.6,distance(vP,cameraPosition));
       if(vK.x<.5){ // smoke, lit by whatever is near it
         float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*vC.a*near;
         float ng=nightAt(vP),sp=spaceAt(vP.y); vec3 N=normalize(vec3(q,.8)); vec3 L=mix(uSunCol*.42*(.45+.55*max(dot(normalize(uSunDir.xz),normalize(vP.xz-cameraPosition.xz)),0.)),uMoonCol*.7,ng)*(1.-sp*.5)+ambient(vP,vec3(0.,1.,0.),ng,sp)*mix(.9,.38,ng);
-        L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition)); c=atmos(c,vP);
+        L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition))*ss(0.,min(.6,vW.w*.6),vW.y-hmap(vW.xz)); /* thins out to nothing where it touches the road */ c=atmos(c,vP);
       } else if(vK.x<1.5){ float br=texture(uNoise,q*.16+vK.y*7.).a*.55+texture(uNoise,q*.47+vK.y*3.).b*.45; a=ss(1.,.35,r)*ss(.34,.62,br+.22*(1.-r))*vC.a*near*1.3; float ng=nightAt(vP); c=vC.rgb*(mix(uSunCol*.34,uMoonCol*1.2,ng)+ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))+volLightFog(vP)); if(uMem[7]>.01)c+=vec3(0.,.4,.6)*uMem[7]*.6; c=atmos(c,vP); }
       else if(vK.x<2.5){ float ring=ss(.62,.93,r)*ss(1.,.95,r);float sp=ss(.28,.0,length(q-vec2(-.35,.42))); a=(ring*.55+sp*.8+.05)*vC.a; c=vC.rgb*(uSpace>.5?vec3(.3,.35,.6):vec3(.30,.62,.62)*exp(min(vP.y,0.)*.018)+.04); c=atmos(c,vP); }
       else { a=0.; c=vC.rgb*vC.a*(ss(1.,.0,r)*.35+ss(.38,.0,r)*1.4); gl_FragColor=vec4(c,0.); return; }

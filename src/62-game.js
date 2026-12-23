@@ -75,16 +75,21 @@ const Game = (() => {
   function settings(on) { if (on) { if (G.state === 'photo') photo(false); if (G.state !== 'play') return; G.state = 'panel'; G.frozen = true; paintPanel(); $('panel').classList.add('on'); I.keys.clear(); lockWanted = false; document.exitPointerLock?.(); Snd.hush(true); $('bResume').focus(); } else { if (G.state !== 'panel') return; $('panel').classList.remove('on'); G.state = 'play'; G.frozen = false; I.ev.length = 0; I.lx = I.ly = 0; Snd.hush(false); canvas.focus(); wantLock(); } }
   const bind = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e); store.save(); paintPanel(); });
   bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) setRes(1); }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
-  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) quality(v); }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
+  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); S.res = 1; } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
   $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
-  function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; slow = 0; }
-  // resolution follows the frame rate: quick to give way, slow to return
-  let slow = 0, good = 0, ceil = 1, fT = 0, fN = 0, tries = 0;
+  function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
+  // the picture follows the frame rate: sharpness gives way first, and where that does not help, the planting and the shadows do. What this computer can carry is remembered.
+  let fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, ceil = 1, hold = 45, tried = 0, msWas = 0, stuck = 0, settle = 0;
   function pace(raw) {
-    if (!S.auto || G.state !== 'play' || document.hidden || raw > .25) { fT = fN = 0; return; } fT += raw; fN++; if (fT < 1) return; const ms = fT / fN * 1000; fT = fN = 0;
-    if (ms > 19.2) { good = 0; if (++slow >= 2) { slow = 0; if (resScale > .56) { ceil = Math.min(ceil, resScale); setRes(resScale * clamp(17 / ms, .78, .93)); } else if (S.q !== 'low' && ++tries >= 3) { tries = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(.8); } } }
-    else { slow = 0; if (ms < 17.4 && resScale < 1 && ++good > 9) { good = 0; if (resScale + .06 < ceil || Math.random() < .25) setRes(resScale + .06); } }
+    const early = G.state === 'title' && warm; if (!S.auto || !early && G.state !== 'play' || document.hidden || raw > .25) { fT = fN = fLate = 0; return; }
+    fT += raw; fN++; if (raw > .0215) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment msWas it can be judged
+    if (ms > (tried ? 17.3 : 17.9) || late > .12) {
+      good = 0; if (++slow < (early || G.t < 12 || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
+      if (msWas && ms > msWas * .94) stuck++; else stuck = 0; msWas = ms; settle = 1;
+      if (resScale > .62 && stuck < 2) setRes(resScale * clamp(Math.sqrt(15.6 / ms), .74, .94)); else if (S.q !== 'low') { stuck = 0; msWas = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(Math.max(resScale, .8)); } else if (resScale > .5) setRes(resScale * .9);
+      ceil = resScale; S.res = resScale; store.save();
+    } else { slow = 0; msWas = 0; stuck = 0; if (ms > 17.3 || late > .03 || resScale >= 1) { good = 0; return; } good += .6; if (good > (resScale + .06 <= ceil ? 8 : hold)) { good = 0; tried = 1; setRes(resScale + .06); S.res = resScale; store.save(); settle = 1; } else if (tried && good > 4) tried = 0; }
   }
   // ---- once a frame, before the physics
   function keys(dt) {
