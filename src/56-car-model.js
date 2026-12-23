@@ -1,7 +1,6 @@
 // ---------- the car: a Mazda RX-7 (FD3S), late nose, tuned. Built from measured outlines, 1 unit = 1 metre ----------
 const CAR = { L0: -2.23, L1: 2.02, ax: 1.2125, tr: .748, R: .32, cg: .44 };
 const lut = pts => { const P = pts.slice().sort((a, b) => a[0] - b[0]), f = curveOf(P), a = P[0][0], b = P[P.length - 1][0], n = 640, t = new Float32Array(n + 2); for (let i = 0; i <= n + 1; i++) t[i] = f(lerp(a, b, Math.min(1, i / n))); const k = n / (b - a); return x => { const q = x <= a ? 0 : x >= b ? n : (x - a) * k, i = q | 0; return t[i] + (t[i + 1] - t[i]) * (q - i); }; };
-const smax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; }, smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * .25; };
 // walking a skin that is only known as a function: from inside out, and along its slope
 const skinTools = (f, z0 = 1.2, z1 = -1.4) => {
   const hit = (ox, oy, oz, dx, dy, dz, max = 2) => { let a = 0, b = max; const g = t => f(Math.abs(ox + dx * t), oy + dy * t, oz + dz * t); let t = 0; for (let i = 1; i <= 24; i++) { t = max * i / 24; if (g(t) > 0) { b = t; break; } a = t; } let ga = g(a), gb = g(b); for (let i = 0; i < 9; i++) { t = i % 3 === 2 ? (a + b) / 2 : a + (b - a) * clamp(ga / (ga - gb), .05, .95); const v = g(t); if (v > 0) { b = t; gb = v; } else { a = t; ga = v; } } return (a + b) / 2; };
@@ -99,9 +98,8 @@ const Shop = (() => {
   const shiftG = new Geo(); shiftG.m(.75, .75, .78, { me: .95, ro: .18 }).cyl(0, .02, 0, .0065, .0055, .095, 10); shiftG.m(.09, .09, .10, { ro: .28 }); blob(shiftG, [0, .130, 0], [.0235, .026, .0235], .95, 20, 14); shiftG.m(1, 1, 1, { t: 4, ro: .3 }); { const a = Atlas.gate; shiftG.quad([.0115, .1564, -.0115], [-.0115, .1564, -.0115], [-.0115, .1564, .0115], [.0115, .1564, .0115], a); }
   const brakeG = new Geo(); brakeG.m(.12, .12, .125, { t: 12, ro: .8 }).cyl(0, 0, 0, .016, .0135, .19, 14, true, 'z'); brakeG.m(.7, .7, .73, { me: .9, ro: .2 }).cyl(0, 0, .19, .007, .007, .012, 10, true, 'z'); brakeG.m(.10, .10, .105, { t: 12, ro: .9 }).cyl(0, -.012, -.06, .030, .018, .07, 12, true, 'z');
 
-  // ---- the driver's own arms: gloves on the rim, coat sleeves behind them
-  const hand = new Geo(), GL = (a = 1) => hand.m(.19 * a, .145 * a, .125 * a, { t: 12, ro: .58 }); { GL(); for (let k = 0; k < 4; k++) { const y = (k - 1.5) * .0205, L = [1, 1.06, 1.02, .88][k], P = []; for (let i = 0; i <= 9; i++) { const a = lerp(-1.15, 2.75 * L, i / 9); P.push([Math.cos(a) * .0262, y * (1 - .1 * i / 9), Math.sin(a) * .0262]); } hand.tube(P, P.map((_, i) => [.0112, .0114, .0112, .0116, .0112, .0106, .0110, .0106, .0098, .005][i]), 9); } blob(hand, [.049, -.004, -.029], [.040, .043, .019], .92, 28, 18); GL(.92); hand.tube([[.056, .014, -.036], [.043, .036, -.036], [.030, .057, -.031], [.021, .076, -.0245], [.017, .088, -.021], [.016, .092, -.020]], [.0155, .0150, .0132, .0122, .0095, .003], 12); GL(1.15); hand.tube([[.066, -.012, -.034], [.095, -.022, -.044]], [.030, .029], 14); hand.m(.30, .21, .15, { t: 12, ro: .6 }).tube([[.088, -.020, -.041], [.096, -.0225, -.0445]], [.0312, .0312], 14); }
-  const slv = new Geo(); { slv.m(.175, .19, .27, { t: 12, ro: .9 }); const P = [], R = []; for (let i = 0; i <= 16; i++) { const t = i / 16; P.push([0, -.012 * Math.sin(t * Math.PI), t]); R.push(lerp(.041, .062, t) * (1 + .05 * Math.sin(t * 34) * (1 - t * .5)) + (i === 0 ? -.004 : 0)); } slv.tube(P, R, 18); slv.m(.14, .15, .21, { t: 12, ro: .9 }).tube([[0, 0, .004], [0, 0, -.004]], [.041, .034], 18); }
+  // ---- the hands on the rim
+  const hand = Hands.into(new Geo(), Hands.grip());
 
   // ---- wheels: forged bronze six-spokes, cross-drilled discs, red calipers that stay still
   const nR = 60, ring = (g, P, col) => { g.m(...col[0], col[1]); const b = g.p.length / 3, m = P.length; for (let j = 0; j < m; j++) { const a = P[Math.max(j - 1, 0)], c = P[Math.min(j + 1, m - 1)], dx = c[1] - a[1], dr = c[0] - a[0], l = Math.hypot(dx, dr) || 1; for (let i = 0; i <= nR; i++) { const t = i / nR * TAU, C = Math.cos(t), S = Math.sin(t); g.v(P[j][1], C * P[j][0], S * P[j][0], -dr / l, C * dx / l, S * dx / l, i / nR * 36, P[j][1] * 8); if (j && i < nR) { const q = b + (j - 1) * (nR + 1) + i, d = q + nR + 1; g.i.push(q, q + 1, d, q + 1, d + 1, d); } } } };
@@ -136,7 +134,7 @@ const Shop = (() => {
   float almond(vec3 q,float ax){float s=ax-.632,yc=.507+.12*s+.25*s*s;return q.z>1.5?(length(vec2(s/.150,(q.y-yc)/(.050-.03*s)))-1.)*.045:1.;}
   float tailD(vec3 q,float ax){if(q.z>-1.84||q.y<.60)return 1.;float s=ax-.545,l=rbx(vec2(s-.10*(q.y-.76),q.y-.765),vec2(.190,.067),.058);float b=rbx(vec2(ax,q.y-(.818-.03*ax*ax)),vec2(.44,.024),.012);return smin2(l,b);}
   `.replace('float tailD', 'float smin2(float a,float b){float h=max(.03-abs(a-b),0.)/.03;return min(a,b)-h*h*.0075;}\n  float tailD');
-  const cfs = (pass, gen) => `uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
+  const cfs = (pass, gen) => `${Hands.glsl}uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
   // Innocent Blue Mica: violet-blue with a cool flake, going to navy at the edges
   ${gen ? `vec3 paint(float c){vec3 a=mix(uPa,uPb,ss(.0,.75,c));return mix(a,uPc,ss(.70,1.,c)*.7);}
   // the drawn panels: side, top and the two ends, laid on the skin from the direction it faces
@@ -215,6 +213,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
       if(ty==7.){float g=step(.42,fract(vU.x))*step(abs(vU.y),.72);float s=step(.72,abs(vU.y));al*=1.-.4*g;al*=mix(1.,.85+.3*step(.5,fract(vU.x*1.5)),s*.4);ro=.86;}
       if(ty==9.){al*=.35;bool hl=q.z>1.4&&q.y>.45;float pat=1.;if(hl){vec2 u=vec2(ax-(ax<.592?.540:.642),q.y-.553);float r=length(u);pat=.22+1.6*ss(.034,.0,r)+.35*ln(r-.036,.002);pat*=.86+.14*step(.5,fract(u.x*130.));}emi=vC.rgb*vC.rgb*em*(hl?max(uHeadOn*uAct,uLit)*pat:.12+.18*max(uHeadOn*uAct,uLit));if(q.z<-1.9)emi+=al*2.*(uBrakeOn*uAct);}
       if(ty==11.){vec3 t=texture(uAtlas,vU).rgb;if(t.g<.35)discard;}
+      float hk=1.;if(ty==14.){hk=gloveK(q,vU.x);if(hk<0.)discard;vec3 bp;al=gloveA(q,N,vC.r,ro,bp);me=0.;Nb=normalize(N+bp*.5);emi=uGlowC*(pow(1.-max(dot(N,V),0.),3.)*.05+exp(-hk*16.)*.55+exp(-hk*4.)*.035);if(bk){al=vec3(.004);emi=uGlowC*.03;}}
       if(ty==12.){ vec2 g=dom(q*1.,N)*1.;vec2 s=vec2(0.);if(dist<1.6){vec2 gp=dom(q,N)*34.;float a=texture(uNoise,gp).b,b=texture(uNoise,gp.yx+.37).a;s=(vec2(a,b)-.5)*.30*ss(1.6,.5,dist);}Nb=normalize(N+vec3(s.x,s.y,-s.x)); }
       if(ty==13.){ float r=length(q.yz),a=atan(q.z,q.y);vec2 h=vec2(fract(a*36./6.2832+floor((r-.10)*60.)*.5)-.5,fract((r-.10)*60.)-.5);if(abs(q.x)<.03&&r>.10&&r<.16&&length(h*vec2(r*6.2832/36.,1./60.))<.0032)al*=.05; }
       bool in2=ax<.80&&abs(q.z)<1.12&&q.y>.2&&ty!=7.&&ty!=13.;
@@ -226,7 +225,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
   // quick release: a red locking collar on the wheel, a splined stub on the column
   { wheelS.m(.70, .10, .09, { t: 0, me: .9, ro: .24 }).cyl(0, 0, .050, .050, .050, .020, 36, true, 'z'); for (let k = 0; k < 18; k++) { const a = k / 18 * TAU; wheelS.cyl(Math.cos(a) * .050, Math.sin(a) * .050, .052, .0032, .0032, .016, 5, true, 'z'); } wheelS.m(.72, .72, .75, { t: 0, me: .95, ro: .2 }); for (const s of [-1, 1]) wheelS.box(s * .062 - .010, -.007, .055, s * .062 + .010, .007, .065, 'nsewtb'); }
   const stub = new Geo(); stub.m(.14, .14, .15, { t: 0, me: .6, ro: .35 }).cyl(0, 0, .074, .036, .042, .055, 28, true, 'z'); stub.m(.80, .80, .83, { t: 0, me: .95, ro: .18 }).cyl(0, 0, .040, .0125, .0125, .036, 20, true, 'z'); for (let k = 0; k < 14; k++) { const a = k / 14 * TAU; stub.cyl(Math.cos(a) * .0135, Math.sin(a) * .0135, .042, .0022, .0022, .032, 4, true, 'z'); } stub.m(.62, .50, .12, { t: 0, me: .9, ro: .25 }); for (const a of [.6, 2.7, 4.8]) stub.cyl(Math.cos(a) * .026, Math.sin(a) * .026, .068, .0035, .0035, .007, 8, true, 'z');
-  const TILT = .40, nG = needle.build(), wG = wheelS.build(true), stG = shiftG.build(true), bkG = brakeG.build(true), hG = hand.build(true), sG = slv.build(true);
+  const TILT = .40, nG = needle.build(), wG = wheelS.build(true), stG = shiftG.build(true), bkG = brakeG.build(true), hG = hand.build(true);
   // where the loose wheel lies when nobody drives: on the dash, up against the glass
   const REST = { p: V3(.015, .205, .175), r: V3(1.02, 0, .5) }, HELD = { p: V3(.02, -.015, -.150), r: V3(.16, 0, .10) };
   // ---- a whole car out of its pieces. o: C spec, body, kit, wh, hub, cab {cabn, dialAt}, pit [dy, dz], lids {g, y, z, up}, cu, gen
@@ -239,7 +238,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
     const col = new THREE.Group(); col.position.set(DX, .745, .108); col.rotation.x = TILT; pit.add(col); const sw = add(wG, mOp, col, false);
     const needles = [0, 1, 5].map(i => { const [x, y, z, R] = o.cab.dialAt[i], m = add(nG, mOp, pit, false); m.position.set(x, y, z); m.rotation.order = 'XZY'; m.rotation.x = i < 5 ? GA : 0; m.scale.set(R, R, R * .5); return m; });
     const stick = add(stG, mOp, pit, false); stick.position.set(.012, .515, .015); const hbk = add(bkG, mOp, pit, false); hbk.position.set(-.088, .505, -.20); hbk.rotation.x = -.30;
-    const hands = [1, -1].map(s => { const h = add(hG, mOp, pit, false), a = add(sG, mOp, pit, false); return { s, h, a, k: 0, ang: 0 }; });
+    const hands = [1, -1].map(s => { const h = add(hG, mOp, pit, false); return { s, h, k: 0, ang: 0 }; });
     const mkI = (g, cast) => { const w = new THREE.InstancedMesh(g, mOp, 4); w.layers.set(1); w.frustumCulled = false; live.add(w); if (cast) caster(w); w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); return w; }, wheels = mkI(o.wh.build(true), true), hubs = mkI(o.hub.build(true), false);
     // standing still it is one single piece, wheels, lids and all
     { const L = [[o.body], [o.kit]], I0 = new Matrix4(); void I0; for (const [x, z] of [[C.tr, C.ax], [-C.tr, C.ax], [C.tr, -C.ax], [-C.tr, -C.ax]]) for (const g of [o.wh, o.hub]) { const m = new Matrix4().makeTranslation(x * 1.012, C.R, z); if (x < 0) m.multiply(new Matrix4().makeRotationY(Math.PI)); L.push([g, m]); } const w = add(join(L).build(true), mOp, still); w.frustumCulled = true; }
@@ -255,7 +254,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
         if (loose) { a.set(Math.cos(base) * RW, Math.sin(base) * RW, 0).applyEuler(sw.rotation).add(sw.position).applyEuler(col.rotation).add(col.position); qa.setFromEuler(col.rotation).multiply(sw.quaternion).multiply(qb.setFromEuler(e.set(0, 0, base))); const far = 1 - sstep(.02, .22, fit); a.y -= .30 * far; a.z -= .28 * far; a.x += o.s * .05 * far; }
         else { a.set(ca * RW, sa * RW, 0).applyEuler(col.rotation).add(col.position); e.set(0, 0, o.ang); qa.setFromEuler(col.rotation).multiply(qb.setFromEuler(e)); }
         if (o.k > .001) { if (o.w === 1) { b.set(0, .125, 0).applyEuler(stick.rotation).add(stick.position); X.set(.35, .55, -.75).normalize(); } else { b.set(0, .004, .12).applyEuler(hbk.rotation).add(hbk.position); X.set(.55, .80, -.2).normalize(); } Y.set(0, .2, 1); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); if (o.w === 1) { Y.set(-.9, .1, .3); Y.addScaledVector(X, -Y.dot(X)).normalize(); Z.crossVectors(X, Y); } m4.makeBasis(X, Y, Z); qb.setFromRotationMatrix(m4); const k = o.k * o.k * (3 - 2 * o.k); a.lerp(b, k); a.y += .05 * Math.sin(k * Math.PI); qa.slerp(qb, k); }
-        o.h.position.copy(a); o.h.quaternion.copy(qa); o.h.scale.set(1, o.s, 1); c.set(.094, -.022 * o.s, -.0435).applyQuaternion(qa).add(a); b.set(DX + o.s * .245, .60, -.27); const L = c.distanceTo(b); o.a.position.copy(c); m4.lookAt(b, c, up); o.a.quaternion.setFromRotationMatrix(m4); o.a.scale.set(1, 1, L); }
+        o.h.position.copy(a); o.h.quaternion.copy(qa); o.h.scale.set(1, o.s, 1); }
     };
     pose(0, 0, 2, false, false, 0);
     return { C, pop: !!lg, gls, root, hull, pit, live, lv, still, wheels, hubs, sw, needles, inside, cu, DX, lidUp, pose, hands, stick, hbk, eye: V3(DX, 1.062 + (o.pit ? o.pit[0] : 0), -.275 + (o.pit ? o.pit[1] : 0)) };

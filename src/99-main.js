@@ -10,6 +10,7 @@ function atmosphere(dt) {
   waterU.uC.value.set(c.x, c.z); waterMesh.visible = s < .6;
   keyDir.copy(U.uSunDir.value).lerp(U.uMoonDir.value, nightAt(P.pos.x, P.pos.y)).normalize();
   const f = finalMat.uniforms, un = U.uUnder.value; f.uExpo.value = damp(f.uExpo.value, un ? lerp(1.15, 1.5, sstep(-10, -120, c.y)) : lerp(lerp(.92, 1.55, n), 1.35, s), 2, dt); f.uUnderW.value = un; f.uNightW.value = n; f.uSpaceW.value = s;
+  { const g = U.uGlowC.value, d = clamp(1 - n); if (un) g.set(.34, .95, 1.02); else { g.set(lerp(.50, 1.30, d), lerp(.68, .98, d), lerp(1.12, .66, d)); if (s > 0) { g.x = lerp(g.x, .82, s); g.y = lerp(g.y, .80, s); g.z = lerp(g.z, 1.3, s); } } g.multiplyScalar(1 / f.uExpo.value); }
   P.lens = damp(P.lens, 0, 1.4, dt); f.uFade.value = 0; f.uLens.value = un ? 0 : P.lens;
 }
 function tick(now) {
@@ -23,7 +24,7 @@ function frame(raw) {
   updateCamera(raw, rp, yaw); U.uFocus.value.copy(rp); atmosphere(dt);
   const under = P.mode === 'swim'; wind.set(under ? 0 : -1.1 + noise2(simT * .3, 3) * 1.6, 0, under ? 0 : .5 + noise2(simT * .27, 8) * 1.3); if (P.inKon >= 0) wind.set(0, 0, 0);
   if (P.mode !== 'drive' && dt > 0) Dreamer.update(dt, rp, { speed: P.speed, mode: P.mode, grounded: P.grounded, under, yaw, pitch: P.pitch, roll: P.roll, turn: P.turn, wind, groundY: P.gy, reach: clamp(P.speed / 2.2) });
-  Opening.update(dt); Dream.update(dt); Konbini.update(dt, rp); Fx.step(dt, camera.position); trail.flush(rp); Snd.update(raw, U.uTime.value); Game.hint(raw);
+  Dreamer.dress(); Opening.update(dt); Dream.update(dt); Konbini.update(dt, rp); Fx.step(dt, camera.position); trail.flush(rp); Snd.update(raw, U.uTime.value); Game.hint(raw);
   renderFrame(rp, keyDir, U.uSpace.value > .5 ? (Math.hypot(rp.x - POOL.x, rp.z - POOL.z) < 90 && camera.position.y > POOL.y ? POOL.y : null) : U.uUnder.value || U.uNight.value < .02 && P.inKon < 0 ? null : CITY_Y); if (Game.shot) Game.savePhoto(); if (DEBUG) { L.calls = renderer.info.render.calls; L.fps = L.fps * .95 + .05 / Math.max(dt, .001); L.ready = true; } if (!warm && ++warmN > 6) { warm = true; $('go').textContent = 'Click to fall asleep'; $('title').classList.add('live'); }
 }
 if (DEBUG) window.L = { fps: 60, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };

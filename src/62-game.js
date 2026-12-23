@@ -5,11 +5,11 @@ const Game = (() => {
   const G = { state: 'title', t: 0, intro: 0, flown: false, driven: 0, called: 0, walked: 0, flips: 0, frozen: false, modeT: 0, shot: false, stepFx: null };
   // ---- in and out of the car
   const nearCar = () => P.mode !== 'drive' && Garage.near();
-  function enter() { Garage.take(Garage.near() || Garage.cur); Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Dreamer.mesh.visible = false; Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = Math.max(Cam.arm, 3); Cam.view = store.s.inside === false ? 0 : 1; Cam.seatY = Cam.seatP = 0; }
+  function enter() { Garage.take(Garage.near() || Garage.cur); Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = Math.max(Cam.arm, 3); Cam.view = store.s.inside === false ? 0 : 1; Cam.seatY = Cam.seatP = 0; }
   function leave() {
     const p = Car.pos, X = a.set(1, 0, 0).applyQuaternion(Car.q); let best = null;
     for (const [s, d] of [[-1, 1.55], [1, 1.55], [-1, 2.2], [1, 2.2]]) { b.copy(p).addScaledVector(X, s * d); if (!World.solid(b.x, p.y + .4, b.z, .25) && !World.solid(b.x, p.y + 1, b.z, .25)) { best = b; break; } } if (!best) best = b.copy(p).setY(p.y + 1);
-    const t = U.uTime.value, h = groundAt(best.x, p.y + .8, best.z, .8, g).y, w = waterAt(best, t), deep = w - Math.max(h, p.y - .6) > 1.15; Cam.catch = true; Car.leave(); P.pos.copy(best); P.pos.y = deep || p.y - h > 1.6 ? p.y - .5 : Math.max(h, p.y - Car.C.cg); P.prev.copy(P.pos); P.vel.copy(Car.vel).multiplyScalar(.6); P.yaw = P.pyaw = Car.yaw; P.pitch = P.roll = 0; Dreamer.mesh.visible = true; Dreamer.snap();
+    const t = U.uTime.value, h = groundAt(best.x, p.y + .8, best.z, .8, g).y, w = waterAt(best, t), deep = w - Math.max(h, p.y - .6) > 1.15; Cam.catch = true; Car.leave(); P.pos.copy(best); P.pos.y = deep || p.y - h > 1.6 ? p.y - .5 : Math.max(h, p.y - Car.C.cg); P.prev.copy(P.pos); P.vel.copy(Car.vel).multiplyScalar(.6); P.yaw = P.pyaw = Car.yaw; P.pitch = P.roll = 0; Dreamer.snap();
     P.mode = 'none'; setMode(deep ? 'swim' : p.y - h > 1.6 ? 'fly' : 'walk'); Snd.carDoor(p);
   }
   const clearFor = (x, y, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); for (const l of [-2, -1, 0, 1, 2]) for (const w of [-.9, 0, .9]) { const X = x + s * l + c * w, Z = z + c * l - s * w; if (World.solid(X, y + .75, Z, .12) || World.solid(X, y + 1.3, Z, .12)) return false; const h = groundAt(X, y + .8, Z, .5, g).y; if (Math.abs(h - y) > .9) return false; } return true; };
@@ -93,7 +93,7 @@ const Game = (() => {
     if (G.state === 'photo') { if (took('shoot') || took('use')) G.shot = true; I.ev.length = 0; ph.yaw -= I.lx; ph.pitch = clamp(ph.pitch - I.ly, -1.5, 1.5); I.lx = I.ly = 0; return; }
     if (G.state !== 'play') return; G.t += dt;
     if (took('use')) { if (P.mode === 'drive') leave(); else if (nearCar()) enter(); else G.touch?.(); }
-    if (took('call')) call(); if (took('view') && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; store.s.inside = !!Cam.view; store.save(); G.viewed = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.lampK > .5);
+    if (took('call')) call(); const vw = took('view'); if (vw && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; store.s.inside = !!Cam.view; store.save(); G.viewed = true; } if (vw && P.mode !== 'drive') { Cam.out = !Cam.out; Cam.catch = true; Cam.arm = .35; Cam.focus.set(0, -9999, 0); store.s.out = Cam.out; store.save(); G.viewed2 = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.lampK > .5);
     if (P.mode === 'drive') G.driven += Car.S.speed > 2 ? dt : 0; if (P.mode === 'walk') G.walked += P.speed * dt; if (P.mode === 'fly') { G.flown = true; G.flyT = (G.flyT || 0) + dt; }
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }

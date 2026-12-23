@@ -93,7 +93,7 @@ function updateCamera(dt, pp, yaw) {
   { const w = P.mode === 'swim' ? waterAt(_b.copy(pp), U.uTime.value) : -1e9, up = w > -1e8 && pp.y + (Cam.up ? 2.1 : 1.38) > w; if (up && !Cam.up && Cam.pitch > .05) { Cam.level = 1.6; Cam.off.copy(camera.position); Cam.offT = 1; } Cam.up = up; if (Cam.level > 0) { Cam.level -= dt; if (I.moved) Cam.level = 0; else Cam.pitch = damp(Cam.pitch, .03, 2.6, dt); } }
   if (Cam.catch) { Cam.catch = false; Cam.off.copy(camera.position); Cam.offT = 1; }
   if (P.mode === 'drive') { Car.camera(dt); return catchUp(dt); }
-  const own = Game.state !== 'title'; Dreamer.own(own ? 1 + eye.lean : 0); if (own) { Dreamer.see(1); return eyes(dt, pp, yaw); }
+  const own = !Cam.out; Dreamer.own(own ? 1 : 0); if (own) { Dreamer.see(1); return eyes(dt, pp, yaw); }
   camAxes(); const m = P.mode, sp = P.speed, in1 = P.inKon >= 0;
   let D = m === 'fly' ? 4.6 + sp * .075 : m === 'swim' ? 4.1 : in1 ? 2.35 : 3.5 + sp * .06, H = m === 'walk' ? 1.52 : m === 'fly' ? 1.15 : 1.12, F = m === 'fly' ? 60 + Math.min(sp, 60) * .42 : m === 'swim' ? 62 + sp : 58 + sp * .75, side = m === 'walk' ? (in1 ? .30 : .42) : 0;
   D *= Cam.zoom; if (Cam.view === 1) { D *= .55; side *= 1.1; }
