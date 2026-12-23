@@ -22,11 +22,14 @@ canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 #hint.on{opacity:1}
 #hint span{color:var(--dim)}
 #hint b{font-weight:500;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin-right:8px;background:rgba(7,11,28,.34)}
-#panel{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:9vw;background:linear-gradient(90deg,rgba(4,7,20,.86),rgba(4,7,20,.42) 55%,rgba(4,7,20,.05))}
+#panel{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:7vw;background:linear-gradient(90deg,rgba(4,7,20,.88),rgba(4,7,20,.80) 60%,rgba(4,7,20,.45))}
 #panel.on{display:flex}
-#panel form{width:min(520px,84vw);max-height:92vh;overflow:auto;padding-right:8px}
-#panel h2{font-weight:200;font-size:40px;letter-spacing:.14em;margin:0 0 18px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px solid var(--line);min-height:46px}
+#panel form{width:min(1080px,86vw);max-height:94vh;overflow:auto;padding:4px 8px 4px 4px;display:grid;grid-template-columns:1fr 1fr;gap:0 54px;align-items:start}
+#panel header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:14px}#panel header .acts{margin:0}
+#panel h3{font-weight:400;font-size:14px;color:var(--dim);margin:0 0 4px}
+@media(max-width:980px){#panel form{grid-template-columns:1fr;width:min(520px,86vw)}#panel section+section{margin-top:22px}#panel header{flex-wrap:wrap}}
+#panel h2{font-weight:200;font-size:40px;letter-spacing:.14em;margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0;border-bottom:1px solid var(--line);min-height:44px}
 .row label{color:var(--dim)}
 .row input[type=range]{width:180px;accent-color:var(--warm)}
 .row input[type=checkbox]{width:20px;height:20px;accent-color:var(--warm)}
@@ -57,9 +60,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 <button id="title" type="button"><h1>LUCID</h1><p>A dream with a city, a sea and a sky in it.</p><p class="go" id="go">Falling asleep…</p></button>
 <div id="hint" aria-live="polite"></div>
 <div id="panel" role="dialog" aria-label="Settings"><form onsubmit="return false">
-<h2>Lucid</h2>
+<header><h2>Lucid</h2><div class="acts"><button type="button" class="main" id="bResume">Return to the dream</button><button type="button" id="bReset">Dream it anew</button></div></header>
+<section><h3>Drive somewhere</h3>
 <div class="go2" id="go2" aria-label="Drive somewhere"></div>
-<div class="acts" style="margin:4px 0 14px"><button type="button" id="bAgain">Start the run again</button><button type="button" id="bReplay">Watch the replay</button></div>
+<div class="acts"><button type="button" id="bAgain">Start the run again</button><button type="button" id="bReplay">Watch the replay</button></div>
+<p class="keys"><b>WASD</b> move, drive &nbsp; <b>Mouse</b> look &nbsp; <b>Space</b> jump, rise, handbrake &nbsp; <b>Space twice</b> fly &nbsp; <b>Shift</b> sprint, dive, clutch kick &nbsp; <b>E</b> enter, leave &nbsp; <b>C</b> call or free the car &nbsp; <b>R / F</b> gear up, down &nbsp; <b>V</b> camera &nbsp; <b>T</b> time of day &nbsp; <b>P</b> photo mode &nbsp; <b>X</b> start the run again &nbsp; <b>B</b> replay &nbsp; <b>M</b> mute</p></section>
+<section><h3>Settings</h3>
 <div class="row"><label for="sVol">Volume</label><input id="sVol" type="range" min="0" max="100"></div>
 <div class="row"><label for="sMute">Mute</label><input id="sMute" type="checkbox"></div>
 <div class="row"><label id="lq">Quality</label><div class="seg" id="sQ" role="group" aria-labelledby="lq"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div></div>
@@ -71,8 +77,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 <div class="row"><label id="lg">Gearbox</label><div class="seg" id="sG" role="group" aria-labelledby="lg"><button type="button" data-v="auto">Automatic</button><button type="button" data-v="manual">Manual</button></div></div>
 <div class="row"><label id="la">Driving help</label><div class="seg" id="sA" role="group" aria-labelledby="la"><button type="button" data-v="beginner">Beginner</button><button type="button" data-v="sport">Sport</button><button type="button" data-v="sim">Simulation</button></div></div>
 <div class="row"><label id="lh">Ghost of your best run</label><div class="seg" id="sH" role="group" aria-labelledby="lh"><button type="button" data-v="on">Shown</button><button type="button" data-v="off">Hidden</button></div></div>
-<div class="acts"><button type="button" class="main" id="bResume">Return to the dream</button><button type="button" id="bReset">Dream it anew</button></div>
-<p class="keys"><b>WASD</b> move, drive &nbsp; <b>Mouse</b> look &nbsp; <b>Space</b> jump, rise, handbrake &nbsp; <b>Space twice</b> fly &nbsp; <b>Shift</b> sprint, dive, clutch kick &nbsp; <b>E</b> enter, leave &nbsp; <b>C</b> call or free the car &nbsp; <b>R / F</b> gear up, down &nbsp; <b>V</b> camera &nbsp; <b>T</b> time of day &nbsp; <b>P</b> photo mode &nbsp; <b>X</b> start the run again &nbsp; <b>B</b> replay &nbsp; <b>M</b> mute</p>
+</section>
 </form></div>
 <div id="run"><span id="rName"></span><b id="rTime"></b><span id="rPts"></span></div>
 <div id="chain"><div><span id="cPts"></span><sup id="cMul"></sup></div><p id="cWhat"></p></div>
@@ -1047,7 +1052,7 @@ const Tracks = (() => {
     void Y; void H; F = { A, W, D, WN, YN, N_, KD }; }
   // the shaped height of a grid point whose wild height would be h
   function shape(x, z, h) { if (!F) field(); const i = Math.round((x - X0) / S), j = Math.round((z - Z0) / S); if (i < 0 || i >= NX || j < 0 || j >= NZ) return h; const k = j * NX + i; let b = h;
-    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e), h, sstep(70, 228, e)); }
+    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e) * sstep(-580, -800, x), h, sstep(70, 228, e)); }
     const g = F.N_[k]; if (g > 45) return b; const y = F.YN[k] / F.WN[k]; const r = clamp(Math.abs(b - y) * 1.5, 12, 41); return lerp(y - (g < 1.7 ? .5 : lerp(.42, .12, sstep(1.7, 5, g))), b, sstep(3.6, 3.6 + r, g)); }
   return { NX, NZ, clear: k => Math.min(F.N_[k], 46), kindAt: k => F.KD[k], L, by, courses, pads, pad, query, mk, shape, SPEC, X0, Z0 };
 })();
@@ -2213,7 +2218,7 @@ const Roads = (() => {
     void main(){ vec3 P=vP,N=normalize(vN),V=normalize(cameraPosition-P);if(N.y<0.)N=-N;float dist=distance(P,cameraPosition),x=vU.x,s=vU.y,hw=vT.x,kd=floor(vT.y+.5),K=vT.z,op=vT.w,ax=abs(x),e=ax-hw;
       vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=texture(uNoise,P.xz*.61),n4=vec4(.5,0.,.5,0.);{float px=max(fwidth(P.x),fwidth(P.z)),k=ss(.012,.003,px);if(k>0.){vec3 h=chip(P.xz*mat2(.8,.6,-.6,.8)*105.);n4=mix(n4,vec4(h.y,h.x,h.z*(.45+.75*h.x),h.z),k);}}float wt=wetAt(P);vec4 tr=trailAt(P);
       float pud=ss(.54,.64,n1.r*.62+n2.a*.38)*wt,grain=n4.b; bool pass_=kd>.5&&kd<1.5,lap=kd<.5;
-      vec3 alb=mix(vec3(.044,.045,.050),vec3(.064,.064,.069),n2.r)*(.75+.5*grain); float ro=mix(.86,.44+.2*n2.a,wt); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5);alb*=1.-.45*ss(.014,.004,ck)*ss(40.,14.,dist)*(lap?.4:1.);} alb+=.08*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud);
+      vec3 alb=mix(vec3(.044,.045,.050),vec3(.064,.064,.069),n2.r)*(.75+.5*grain); float ro=mix(.86,.44+.2*n2.a,wt); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5);alb*=1.-.45*ss(.014,.004,ck)*ss(40.,14.,dist)*(lap?.4:1.);} alb+=.05*step(.86,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud);
       // rubber: where everybody goes, darker and smoother towards the inside of a bend, in long streaks
       { float ln_=clamp(K*26.,-1.,1.)*-(hw-1.6),w=exp(-pow((x-ln_)/(hw*.42),2.)); float st=texture(uNoise,vec2(x*.43,s*.006)).r*.6+texture(uNoise,vec2(x*1.7,s*.013)).a*.4; float rb=(lap?1.:pass_?.75:.2)*w*ss(.004,.03,abs(K))+(lap?.35:.15)*w; alb*=1.-rb*(.30+.48*ss(.42,.62,st)); ro=mix(ro,.62,rb*.5*(1.-wt)); }
       float pt=0.;vec3 pc=vec3(.74,.74,.72); if(op<.5){ pt=bar(e+.30,.065); if(lap){} else if(pass_){ float o=bar(x,.06); pc=mix(pc,vec3(.80,.44,.05),step(.01,o)); pt=max(pt,o); // slow-down bars painted on both edges before and through a hairpin
@@ -2224,7 +2229,7 @@ const Roads = (() => {
       float sh=ss(.72,.95,e)*(1.-step(.5,op)); if(sh>0.){ vec3 dirt=mix(vec3(.13,.105,.075),vec3(.20,.17,.13),n3.r),gs=mix(vec3(.060,.085,.035),vec3(.13,.125,.050),n1.a)*(.6+.8*n3.r); vec3 g=mix(dirt,gs,ss(.9,2.6,e+n2.r*1.4-.4)); alb=mix(alb,g,sh);ro=mix(ro,.93,sh);pud*=1.-sh; }
       if(lap&&hw>4.5){} alb=mix(alb,alb*.55,pud);ro=mix(ro,.045,pud); vec3 Nb=normalize(N+vec3(n4.r-.5,0.,n4.g-.5)*.55*n4.a*(1.-pud));Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006); if(sh>0.)Nb=bump(Nb,P.xz*.52,.3*sh*ss(60.,10.,dist));
       if(pass_&&e<-.4&&abs(K)>.045){ float g=sin(s*20.)*ss(24.,6.,dist)*ss(.045,.06,abs(K)); alb*=1.-.16*step(.3,g); } // grooves that rumble in the hairpins
-      vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,envAt(P,Nb,V,ro),mix(mix(.55,1.75,wt),1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2));float st=step(.72,n4.g)*n4.a*ss(30.,4.,dist);c+=hl*(1.-.72*pud)*(.045+.07*grain+.45*st+pt*.35)*(1.-.4*tr.g); } gl_FragColor=vec4(atmos(c,P),1.); }` });
+      vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,envAt(P,Nb,V,ro),mix(mix(.55,1.75,wt),1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2));float st=step(.93,n4.g)*n4.a*ss(30.,4.,dist);c+=hl*(1.-.72*pud)*(.058+.045*grain+.08*st+pt*.35)*(1.-.4*tr.g); } gl_FragColor=vec4(atmos(c,P),1.); }` });
   const group = new THREE.Group(), pieces = [], stuff = new Map(), geo = (x, z) => { const k = Math.floor(x / 170) + ',' + Math.floor(z / 170); let g = stuff.get(k); if (!g) stuff.set(k, g = new Geo()); return g; }; scene.add(group); /* what stands by the road is built in squares of 170 m, and only the near ones are drawn */
   const other = (t, x, y, z, m) => { const o = Tracks.query(x, y, z, q, m, null); if (o && o.t !== t && Math.abs(o.pos.y - y) < 1.6) return true; for (const p of Tracks.pads) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.s + dz * p.c) < p.hl + m && Math.abs(dx * p.c - dz * p.s) < p.hw + m && Math.abs(p.y - y) < 3) return true; } return false; };
   const qn = Tracks.mk(), near = (t, x, y, z, m) => { for (const u of Tracks.L) { if (u === t) continue; const o = Tracks.query(x, y, z, qn, m, u); if (o && Math.abs(o.pos.y - y) < 2) return true; } for (const p of Tracks.pads) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.s + dz * p.c) < p.hl + m && Math.abs(dx * p.c - dz * p.s) < p.hw + m && Math.abs(p.y - y) < 4) return true; } return false; }; void other;
@@ -2560,7 +2565,7 @@ const Fx = (() => {
     fs: HUV + `varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;varying vec4 vW;varying float vF;void main(){float r=length(q);if(r>1.)discard;float a;vec3 c;
       float near=ss(.25,1.6,distance(vP,cameraPosition));
       if(vK.x<.5){ // smoke, lit by whatever is near it
-        float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*vC.a*near;
+        float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*ss(1.,.62,r)*vC.a*near;
         float ng=nightAt(vP),sp=spaceAt(vP.y); vec3 N=normalize(vec3(q,.8)); vec3 L=mix(uSunCol*.42*(.45+.55*max(dot(normalize(uSunDir.xz),normalize(vP.xz-cameraPosition.xz)),0.)),uMoonCol*.7,ng)*(1.-sp*.5)+ambient(vP,vec3(0.,1.,0.),ng,sp)*mix(.9,.38,ng);
         L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; if(uFlOn>.01)L+=flood(vP,vec3(0.,1.,0.))*.42; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition))*ss(0.,min(.6,vW.w*.6),vW.y-(vP.x<-430.?vF:max(hmap(vW.xz),vF))); /* thins out to nothing where it touches the road */ c=atmos(c,vP);
       } else if(vK.x<1.5){ float br=texture(uNoise,q*.16+vK.y*7.).a*.55+texture(uNoise,q*.47+vK.y*3.).b*.45; a=(ss(1.,0.,r)*ss(1.,0.,r)*.40+ss(.55,.80,br+.34*(1.-r))*ss(1.,.5,r)*.42)*vC.a*near; if(vP.x>-30.)a*=ss(-.30,.05,vW.y)*(1.-uUnder*step(vP.y,20.)); if(a<.003)discard; float ng=nightAt(vP); c=vC.rgb*(mix(uSunCol*.34,uMoonCol*1.2,ng)+ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))+volLightFog(vP)); if(uMem[7]>.01)c+=vec3(0.,.4,.6)*uMem[7]*.6; c=atmos(c,vP); }
@@ -4099,7 +4104,7 @@ const Courses = (() => {
   }
   let tP = 0; function paint(dt) { tP -= dt; const on = C.on && C.pts > 40 && Game.state === 'play' && !Replay.on; if (on !== !!C.show) { C.show = on; chain.classList.toggle('on', on); } if (tP > 0) return; tP = .07; if (on) { cPts.textContent = num(C.pts); cMul.textContent = '×' + (C.mult % 1 ? C.mult.toFixed(C.mult * 2 % 1 ? 2 : 1) : C.mult); cWhat.textContent = `${Math.round(C.ang * 57.3)}°` + (C.wall > .15 ? '   wall' : '') + (C.line > .3 ? '   line' : '') + (C.links ? `   ${C.links} linked` : ''); } if (run) { hTime.textContent = fmt(run.time); hPts.textContent = num(run.score); } }
   // ---- being somewhere else: the car goes with you
-  const PLACES = { city: ['7-Eleven', -150, CITY_Y + .1, 4.1, -Math.PI / 2], meet: ['Night meet', -126, CITY_Y + .1, -262, Math.PI], coast: ['Coast highway', -97.6, CITY_Y + .1, 150, 0] };
+  const PLACES = { city: ['7-Eleven', -150, CITY_Y + .1, 4.1, -Math.PI / 2], meet: ['Night meet', -126, CITY_Y + .1, -262, Math.PI], coast: ['Coast highway', -92.4, CITY_Y + .1, 150, 0] };
   function travel(id) { let s; Replay.stop(); if (PLACES[id]) { const [, x, y, z, yaw] = PLACES[id]; s = [x, y, z, yaw]; } else { const t = Tracks.by[id], i = t.at(t.closed ? -9 : 5), p = t.P[i], T = t.T[i]; s = [p.x, p.y, p.z, Math.atan2(T.x, T.z)]; }
     if (P.mode !== 'drive') { if (P.mode === 'swim') Snd.arrive(P.pos); Cam.catch = false; Garage.solid(Garage.cur, false); setMode('drive'); Car.S.here = true; Car.enter(); Cam.view = store.s.inside === false ? 0 : 1; Cam.seatY = Cam.seatP = 0; } Car.S.seq = 9; Car.S.fit = 1; if (!Car.S.run) { Car.S.run = 1; Car.S.we = 120; Snd.engineOn(true); }
     Car.place(s[0], s[1] + Car.C.cg + .03, s[2], s[3]); Car.S.gear = 2; Car.S.fade = 1; Car.good.length = 0; P.pos.copy(Car.pos).setY(Car.pos.y - Car.C.cg); P.prev.copy(P.pos); P.vel.set(0, 0, 0); Cam.yaw = s[3]; Cam.pitch = -.12; Cam.focus.set(0, -9999, 0); Cam.offT = 0; Cam.arm = 5; Cam.catch = false; Snd.arrive(Car.pos); reset(); drop(); prevI = -1; run = null; where = id; Game.rest(); return s; }

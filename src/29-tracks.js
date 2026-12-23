@@ -45,7 +45,7 @@ const Tracks = (() => {
     void Y; void H; F = { A, W, D, WN, YN, N_, KD }; }
   // the shaped height of a grid point whose wild height would be h
   function shape(x, z, h) { if (!F) field(); const i = Math.round((x - X0) / S), j = Math.round((z - Z0) / S); if (i < 0 || i >= NX || j < 0 || j >= NZ) return h; const k = j * NX + i; let b = h;
-    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e), h, sstep(70, 228, e)); }
+    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e) * sstep(-580, -800, x), h, sstep(70, 228, e)); }
     const g = F.N_[k]; if (g > 45) return b; const y = F.YN[k] / F.WN[k]; const r = clamp(Math.abs(b - y) * 1.5, 12, 41); return lerp(y - (g < 1.7 ? .5 : lerp(.42, .12, sstep(1.7, 5, g))), b, sstep(3.6, 3.6 + r, g)); }
   return { NX, NZ, clear: k => Math.min(F.N_[k], 46), kindAt: k => F.KD[k], L, by, courses, pads, pad, query, mk, shape, SPEC, X0, Z0 };
 })();

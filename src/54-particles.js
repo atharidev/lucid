@@ -8,7 +8,7 @@ const Fx = (() => {
     fs: HUV + `varying vec2 q;varying vec4 vC;varying vec3 vP;varying vec2 vK;varying vec4 vW;varying float vF;void main(){float r=length(q);if(r>1.)discard;float a;vec3 c;
       float near=ss(.25,1.6,distance(vP,cameraPosition));
       if(vK.x<.5){ // smoke, lit by whatever is near it
-        float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*vC.a*near;
+        float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*ss(1.,.62,r)*vC.a*near;
         float ng=nightAt(vP),sp=spaceAt(vP.y); vec3 N=normalize(vec3(q,.8)); vec3 L=mix(uSunCol*.42*(.45+.55*max(dot(normalize(uSunDir.xz),normalize(vP.xz-cameraPosition.xz)),0.)),uMoonCol*.7,ng)*(1.-sp*.5)+ambient(vP,vec3(0.,1.,0.),ng,sp)*mix(.9,.38,ng);
         L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; if(uFlOn>.01)L+=flood(vP,vec3(0.,1.,0.))*.42; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition))*ss(0.,min(.6,vW.w*.6),vW.y-(vP.x<-430.?vF:max(hmap(vW.xz),vF))); /* thins out to nothing where it touches the road */ c=atmos(c,vP);
       } else if(vK.x<1.5){ float br=texture(uNoise,q*.16+vK.y*7.).a*.55+texture(uNoise,q*.47+vK.y*3.).b*.45; a=(ss(1.,0.,r)*ss(1.,0.,r)*.40+ss(.55,.80,br+.34*(1.-r))*ss(1.,.5,r)*.42)*vC.a*near; if(vP.x>-30.)a*=ss(-.30,.05,vW.y)*(1.-uUnder*step(vP.y,20.)); if(a<.003)discard; float ng=nightAt(vP); c=vC.rgb*(mix(uSunCol*.34,uMoonCol*1.2,ng)+ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))+volLightFog(vP)); if(uMem[7]>.01)c+=vec3(0.,.4,.6)*uMem[7]*.6; c=atmos(c,vP); }
