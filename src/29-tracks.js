@@ -6,8 +6,14 @@ const Tracks = (() => {
     meihan: { name: 'Meihan Sportsland', jp: '名阪', hw: 4.1, kind: 0, closed: true }, nikko: { name: 'Nikko Circuit', jp: '日光', hw: 5.2, kind: 0, closed: true }, tsukuba: { name: 'Tsukuba Circuit', jp: '筑波', hw: 5.8, kind: 0, closed: true },
     hub: { name: 'Valley road', hw: 4.4, kind: 2 }, toEbisu: { hw: 3.6, kind: 2 }, toMeihan: { hw: 3.6, kind: 2 }, toTsukuba: { hw: 3.6, kind: 2 }, toNikko: { hw: 3.6, kind: 2 }, toIroha: { hw: 3.6, kind: 2 } };
   const L = [], ST = 2, up0 = V3(0, 1, 0), d = V3();
-  const make = (id, pts, o) => { if (id === 'ebisu') { let m = 0; pts.forEach((p, i) => { if (p.y > pts[m].y) m = i; }); o.crest = m; for (let i = -3; i <= 3; i++) pts[(m + i + pts.length) % pts.length].y += [.95, .72, .28, .03][Math.abs(i)]; }
+  const make = (id, pts, o) => { if (id === 'ebisu') { let m = 0; pts.forEach((p, i) => { if (p.y > pts[m].y) m = i; }); o.crest = m; }
     const cl = !!o.closed, curve = new THREE.CatmullRomCurve3(pts, cl, 'centripetal'); curve.arcLengthDivisions = pts.length * 12; const len = curve.getLength(), n = Math.max(3, Math.round(len / ST)), P = curve.getSpacedPoints(n), T = [], R = [], Up = [], K = new Float32Array(n + 1), bank = new Float32Array(n + 1); if (cl) P.length = n; const N = P.length, st = len / n, at = i => cl ? (i + N * 4) % N : clamp(i, 0, N - 1);
+    // the road to Ebisu runs level past the paddock and climbs before and after it
+    if (id === 'toEbisu') { const y = P[104].y; for (let i = 0; i < N; i++) P[i].y += (y - P[i].y) * sstep(48, 90, i) * (1 - sstep(119, 154, i)); }
+    // the passes leave their turning places level
+    if (o.kind === 1) { const y0 = P[0].y, y1 = P[N - 1].y; for (let i = 0; i < 44; i++) { const w = 1 - sstep(13, 43, i); P[i].y += (y0 - P[i].y) * w; P[N - 1 - i].y += (y1 - P[N - 1 - i].y) * w; } }
+    // the jump at Ebisu: the long climb ends in a lip, and the road falls away from under the car just before the bend
+    if (id === 'ebisu') { let m = 0; for (let i = 0; i < N; i++) if (P[i].y > P[m].y) m = i; o.lip = m = at(m - 11); for (let i = -14; i <= 9; i++) { const x = i * st; P[at(m + i)].y += x <= 0 ? 1.05 * Math.pow(1 + x / 28, 2) : 1.05 * (1 - sstep(0, 15, x)); } }
     for (let i = 0; i < N; i++) T.push(P[at(i + 1)].clone().sub(P[at(i - 1)]).normalize());
     for (let i = 0; i < N; i++) { const a = T[at(i - 2)], b = T[at(i + 2)]; K[i] = wrapPi(Math.atan2(b.x, b.z) - Math.atan2(a.x, a.z)) / (4 * st); }
     const bk = o.kind === 1 ? 1.1 : o.kind === 0 ? .9 : .8; for (let i = 0; i < N; i++) bank[i] = clamp(K[i] * bk, -.075, .075); for (let k = 0; k < 14; k++) { const c = bank.slice(); for (let i = 0; i < N; i++) bank[i] = (c[at(i - 1)] + 2 * c[i] + c[at(i + 1)]) / 4; }

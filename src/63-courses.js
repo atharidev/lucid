@@ -11,7 +11,7 @@ const Courses = (() => {
   // ---- the ideal places to be: the inside edge at the middle of each bend, the outside edge on the way out of it
   for (const t of Tracks.courses) { t.zones = []; const n = t.N, K = t.K; for (let i = 4; i < n - 4; i++) { const k = Math.abs(K[i]); if (k < .013) continue; let top = true; for (let j = -7; j <= 7; j++) if (Math.abs(K[t.at(i + j)]) > k) top = false; if (!top) continue; if (t.zones.length && i - t.zones[t.zones.length - 1].i < 6) continue; t.zones.push({ i, s: Math.sign(K[i]) }); } }
   // ---- one slide after another
-  const C = { pts: 0, mult: 1, t: 0, gap: 0, on: false, sign: 0, links: 0, wall: 0, line: 0, ang: 0, held: 0, show: 0, last: 0 };
+  const C = { pts: 0, mult: 1, t: 0, gap: 0, on: false, sign: 0, links: 0, wall: 0, line: 0, ang: 0, held: 0, hit: 9, show: 0, last: 0 };
   let run = null, prevI = -1, prevT = null, off = 0, note = 0, total = 0;
   function lose(why) { if (C.pts > 150) say(why, `${num(C.pts * C.mult)} points gone`, 1.8); reset(); }
   function reset() { C.pts = 0; C.mult = 1; C.t = C.gap = C.links = C.held = 0; C.on = false; C.sign = 0; }
@@ -20,7 +20,7 @@ const Courses = (() => {
   function wallGap() { X.set(1, 0, 0).applyQuaternion(Car.q); Z.set(0, 0, 1).applyQuaternion(Car.q); const s = -Math.sign(Car.S.beta) || 1; let best = 9; for (const l of [-2.05, -.6]) { a.copy(Car.pos).addScaledVector(Z, l).addScaledVector(X, -s * .84); for (let i = -1; i <= 1; i++) { const w = World.at(a.x + X.x * -s * (i + 1) * .9, a.z + X.z * -s * (i + 1) * .9); if (!w) continue; for (const o of w) if (o.on && o.seg && Math.abs(o.y1 - Car.pos.y) < 2.4) { const r = World.foot(o, a.x, a.z); best = Math.min(best, Math.hypot(a.x - World.cx, a.z - World.cz) - r); } } } return Math.max(0, best); }
   function slide(dt, t) {
     const S = Car.S, v = S.speed, ba = Math.abs(S.beta), road = t || S.surf === 'asphalt', ok = road && v > 6 && ba > .17 && ba < 1.45 && S.fwd > 0 && S.grounded > .3;
-    if (S.hitT < .05 && C.on && v > 3 && Cam.shake > .22) { lose('Touched the wall'); return; } if (ba > 1.7 && v > 3 && C.pts) { lose('Spun round'); return; }
+    if (S.hitT < C.hit && S.hitT < .05 && C.on && v > 3) { if (Cam.shake > .42) { lose('Into the wall'); C.hit = 0; return; } C.mult = Math.max(1, C.mult - 1); /* a brush costs some of what was built up, not all of it */ } C.hit = S.hitT; if (ba > 1.7 && v > 3 && C.pts) { lose('Spun round'); return; }
     C.wall = 0; C.line = 0; C.ang = ba; if (ok) {
       if (t) { if (t.kind < 2) { const d = wallGap(); C.wall = d < 1.7 ? 1 - d / 1.7 : 0; }
         if (t.zones) for (const z of t.zones) { let d = q.i - z.i; if (t.closed) { if (d > t.N / 2) d -= t.N; if (d < -t.N / 2) d += t.N; } const inner = -z.s * q.lat; /* a left bend has its inside where lat is negative */ if (Math.abs(d) < 6) C.line = Math.max(C.line, sstep(q.hw - 3.2, q.hw - 1.1, inner)); else if (d > 7 && d < 18) C.line = Math.max(C.line, .7 * sstep(q.hw - 2.6, q.hw - .9, -inner)); } }
