@@ -1,0 +1,20 @@
+# Bugs
+
+Found while testing; each one was seen, fixed and seen again. Newest pass at the bottom.
+
+## Test pass 1
+
+| # | What was wrong | Where | State |
+|---|---|---|---|
+| 1 | Road beside the Ebisu paddock climbed 2.4 m past a level yard: a car was thrown 1.7 s through the air | toEbisu | fixed: the road runs level past the yard |
+| 2 | The same step at the top of both passes (1.45 m, 0.87 m) | Haruna, Irohazaka | fixed: the turning places are level |
+| 3 | The jump at Ebisu never lifted a car | Ebisu Minami | fixed: a lip after the long climb, 0.2 s in the air at 63 km/h |
+| 4 | Cars drove through trees | the hills | fixed: every drawn trunk stops a car |
+| 5 | Asphalt looked like reptile skin close up and shimmered in rows further off | all new roads | fixed: stones that never repeat |
+| 6 | Leaf trees looked like crumpled paper near the camera | the hills | fixed: single leaves |
+| 7 | Replay camera could stand behind a wall | replay | fixed: it needs a clear view of the car |
+| 8 | A light touch of a wall cost the whole chain of points | drift score | fixed: it costs part of the multiplier |
+| 9 | The hills rendered a mirror image of the town street in rain, never visible | renderer | fixed: about 180 draw calls saved |
+| 10 | The town could be heard in the hills, wind and insects could not | sound | fixed |
+| 11 | A turning car clipped a walker about once in 20 minutes | town crossings | fixed: cars look round the bend, walkers do not step in front of a rolling car |
+| 12 | Cars overlapped when one stopped inside a junction, and when one overtook you against oncoming traffic | town streets | fixed: 80 simulated minutes, none |
