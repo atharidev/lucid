@@ -9,10 +9,12 @@ const World = {
     return b;
   },
   at(x, z) { return this.cells.get(this.key(Math.floor(x / this.C), Math.floor(z / this.C))) || World.none; }, none: [],
+  // the same, with whatever drives around nearby
+  dyn: [], tmp: [], all(x, z) { const a = this.at(x, z); if (!this.dyn.length) return a; const t = this.tmp; t.length = 0; for (const b of a) t.push(b); for (const b of this.dyn) if (Math.abs(b.x0 + b.x1 - 2 * x) < 12 && Math.abs(b.z0 + b.z1 - 2 * z) < 12) t.push(b); return t; },
   // push a vertical capsule out of walls; returns true if it touched one
   push(p, r, h, step, vel) {
     let hit = false;
-    for (let it = 0; it < 2; it++) for (const b of this.at(p.x, p.z)) {
+    for (let it = 0; it < 2; it++) for (const b of this.all(p.x, p.z)) {
       if (!b.on || b.y1 <= p.y + step || b.y0 >= p.y + h) continue;
       const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
