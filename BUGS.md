@@ -23,3 +23,8 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 15 | A car that came down on a guard rail or low wall stayed on it for ever | everywhere | fixed: it can drive off; 1 in 1,000 reckless drives still wedges between two trees, C frees it |
 | 16 | The pause menu was taller than the screen | menu | fixed: two columns, all visible at 720p |
 | 17 | "Coast highway" put the car across a lane line and rolling | fast travel | fixed |
+| 18 | Lamp light in wet air turned one street into orange milk | town at night in rain | fixed: it glows and stays clear |
+| 19 | A walker who changed their mind at a crossing could crash the frame, about once in ten minutes | crowd | fixed |
+| 20 | Walkers went through a car that had stopped across a crossing | crowd | fixed: they walk round it |
+
+Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
