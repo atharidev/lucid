@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LUCID</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1030'/%3E%3Cpath d='M20 6a10.5 10.5 0 1 0 6 17A9 9 0 0 1 20 6z' fill='%23f3b27a'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#070b1c;--fg:#f4ede2;--dim:rgba(244,237,226,.62);--line:rgba(244,237,226,.18);--warm:#f3b27a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#01060b;overflow:hidden;color:var(--fg);font:15px/1.5 "Hiragino Sans","Yu Gothic","Avenir Next",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none;touch-action:none}
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 0 11vh 9vw;background:radial-gradient(120% 90% at 62% 8%,#0f4a5a 0%,#06222f 38%,#010910 78%);transition:opacity 2.6s ease;cursor:pointer;border:0;color:inherit;font:inherit;text-align:left;width:100%}
+#title.gone{opacity:0;pointer-events:none}
+#title h1{font-weight:200;font-size:clamp(64px,13vw,190px);letter-spacing:.2em;line-height:.9;margin:0 0 .22em -.04em}
+#title p{margin:0;color:var(--dim);max-width:34em}
+#title .go{color:var(--fg);margin-top:2.2em;padding-bottom:.35em;border-bottom:1px solid var(--line)}
+#hint{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);display:flex;gap:22px;opacity:0;transition:opacity 1.1s ease;pointer-events:none;white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.65)}
+#hint.on{opacity:1}
+#hint span{color:var(--dim)}
+#hint b{font-weight:500;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin-right:8px;background:rgba(7,11,28,.34)}
+#panel{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:9vw;background:linear-gradient(90deg,rgba(4,7,20,.86),rgba(4,7,20,.42) 55%,rgba(4,7,20,.05))}
+#panel.on{display:flex}
+#panel form{width:min(400px,84vw);max-height:92vh;overflow:auto;padding-right:8px}
+#panel h2{font-weight:200;font-size:40px;letter-spacing:.14em;margin:0 0 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px solid var(--line);min-height:46px}
+.row label{color:var(--dim)}
+.row input[type=range]{width:180px;accent-color:var(--warm)}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--warm)}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--dim);font:inherit;padding:5px 13px;cursor:pointer}
+.seg button[aria-pressed=true]{background:rgba(243,178,122,.2);color:var(--fg)}
+.acts{display:flex;gap:12px;margin-top:22px}
+.acts button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:7px;padding:9px 18px;cursor:pointer}
+.acts button.main{background:var(--warm);border-color:var(--warm);color:#1b1010}
+.keys{color:var(--dim);font-size:13px;line-height:1.75;margin:20px 0 0}
+.keys b{font-weight:500;color:var(--fg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+#fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10vw;background:#01060b;font-size:18px}
+#stats{position:fixed;top:10px;left:12px;font:12px/1.4 ui-monospace,monospace;color:var(--dim);white-space:pre;pointer-events:none;display:none}
+@media (prefers-reduced-motion:reduce){#title,#hint{transition-duration:.01s}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="LUCID, a dream to wander through"></canvas>
+<button id="title" type="button"><h1>LUCID</h1><p>A dream with a city, a sea and a sky in it.</p><p class="go" id="go">Falling asleep…</p></button>
+<div id="hint" aria-live="polite"></div>
+<div id="panel" role="dialog" aria-label="Settings"><form onsubmit="return false">
+<h2>Lucid</h2>
+<div class="row"><label for="sVol">Volume</label><input id="sVol" type="range" min="0" max="100"></div>
+<div class="row"><label for="sMute">Mute</label><input id="sMute" type="checkbox"></div>
+<div class="row"><label id="lq">Quality</label><div class="seg" id="sQ" role="group" aria-labelledby="lq"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div></div>
+<div class="row"><label for="sAuto">Lower resolution when slow</label><input id="sAuto" type="checkbox"></div>
+<div class="row"><label for="sSens">Look speed</label><input id="sSens" type="range" min="20" max="250"></div>
+<div class="row"><label for="sInv">Invert look up and down</label><input id="sInv" type="checkbox"></div>
+<div class="row"><label id="lg">Gearbox</label><div class="seg" id="sG" role="group" aria-labelledby="lg"><button type="button" data-v="auto">Automatic</button><button type="button" data-v="manual">Manual</button></div></div>
+<div class="row"><label for="sAssist">Steering assist</label><input id="sAssist" type="checkbox"></div>
+<div class="acts"><button type="button" class="main" id="bResume">Return to the dream</button><button type="button" id="bReset">Dream it anew</button></div>
+<p class="keys"><b>WASD</b> move, drive &nbsp; <b>Mouse</b> look &nbsp; <b>Space</b> jump, rise, handbrake &nbsp; <b>Space twice</b> fly &nbsp; <b>Shift</b> sprint, dive, clutch kick &nbsp; <b>E</b> enter, leave &nbsp; <b>C</b> call the car &nbsp; <b>R / F</b> gear up, down &nbsp; <b>V</b> camera &nbsp; <b>P</b> photo mode &nbsp; <b>M</b> mute</p>
+</form></div>
+<div id="stats"></div>
+<div id="fatal"></div>
+<script>/* the picture engine comes from a CDN: say so if it cannot be reached */addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT'||/module|import|fetch/i.test(e.message||'')){var g=document.getElementById('go');if(g)g.textContent='Could not load Three.js. Check your internet connection, then reload.';}},true);</script>
+<script type="module">
+/*__GAME__*/
+</script>
+</body>
+</html>

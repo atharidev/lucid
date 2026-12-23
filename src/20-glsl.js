@@ -1,0 +1,299 @@
+// Shared shader library. Every material in the world is lit and fogged by the same functions,
+// so the places blend into one another by position instead of by switching scenes.
+const LIB = /* glsl */`
+precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
+#define PI 3.14159265
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden;
+uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
+uniform mat3 uStarRot;
+uniform mat4 uShadowM,uPlanarM;
+uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;
+uniform samplerCube uCube,uNebula;
+uniform sampler3D uLV,uLD;
+uniform sampler2DShadow uShadow;
+uniform vec3 uKon[3];
+uniform float uKonL[3];
+uniform float uMem[12],uTrain; uniform mat4 uCarM; uniform float uCarA;
+
+float sat(float x){return clamp(x,0.,1.);}
+float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+vec3 ss(vec3 a,vec3 b,vec3 x){vec3 t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
+float spaceAt(float y){return smoothstep(210.,360.,y);}
+float nightAt(vec3 p){return (1.-smoothstep(-150.,-78.,p.x))*(1.-spaceAt(p.y));}
+
+// ---------- sky ----------
+vec3 skyGold(vec3 d){
+  float y=max(d.y,0.),sd=max(dot(d,uSunDir),0.);
+  float side=dot(normalize(d.xz+1e-4),normalize(uSunDir.xz))*.5+.5;
+  vec3 hor=mix(vec3(.66,.36,.34),vec3(1.02,.50,.23),side*side);
+  vec3 mid=mix(vec3(.44,.31,.40),vec3(.62,.38,.33),side);
+  vec3 zen=vec3(.150,.300,.365);
+  vec3 c=mix(hor,mid,ss(0.,.24,y)); c=mix(c,zen,ss(.10,.72,y));
+  c+=vec3(1.,.46,.17)*pow(sd,7.)*.34+vec3(1.,.68,.36)*pow(sd,60.)*.55;
+  return c;
+}
+vec3 skyNight(vec3 d){
+  float y=max(d.y,0.);
+  vec3 c=mix(vec3(.030,.038,.095),vec3(.0055,.0105,.032),ss(0.,.5,y));
+  c+=vec3(.036,.024,.052)*exp(-y*7.);
+  float sea=ss(.15,1.,d.x);
+  c+=(vec3(.78,.29,.13)*exp(-y*9.)+vec3(.10,.05,.10)*exp(-y*3.))*sea*sea*.62;
+  return c;
+}
+float nightSky(vec3 d){return sat(uNight+(1.-uNight)*.34*ss(.05,.95,-d.x));}
+vec3 skyLo(vec3 d){
+  vec3 c=mix(skyGold(d),skyNight(d),nightSky(d));
+  vec3 s=vec3(.012,.010,.034)+vec3(.05,.022,.075)*exp(-abs(d.y)*2.4);
+  return mix(c,s,uSpace);
+}
+float starLayer(vec3 d,float sc,float dens){
+  vec3 q=d*sc,c=floor(q),h=h33(c+7.);
+  float r=length(fract(q)-.2-.6*h33(c+31.));
+  float on=step(1.-dens,h.x);
+  float tw=.7+.3*sin(uTime*(1.+3.*h.y)+h.z*40.);
+  return on*ss(.13,.0,r)*pow(h.z,2.)*tw;
+}
+vec3 stars(vec3 d){
+  float a=starLayer(d,90.,.09)*2.6+starLayer(d.zxy,210.,.10)*1.3;
+  return a*mix(vec3(1.,.82,.62),vec3(.72,.80,1.),h21(floor(d.xy*70.)));
+}
+vec3 cosmos(vec3 d){
+  vec3 q=uStarRot*d;
+  return textureLod(uNebula,q,0.).rgb+stars(q);
+}
+vec3 aurora(vec3 d,float amt){
+  if(d.y<.03||amt<.001)return vec3(0.);
+  vec3 c=vec3(0.);
+  for(int i=0;i<7;i++){
+    float h=.9+float(i)*.16; vec2 p=d.xz/d.y*h;
+    float w=texture(uNoise,p*.021+vec2(uTime*.0011,0.)).r;
+    float b=texture(uNoise,vec2(p.x*.045+w*.55,p.y*.012+uTime*.0021)).r;
+    float v=pow(1.-abs(b*2.-1.),13.);
+    c+=v*mix(vec3(.10,.95,.62),vec3(.50,.20,.95),float(i)/6.)*exp(-float(i)*.28);
+  }
+  return c*.34*amt*ss(.03,.22,d.y);
+}
+vec3 skyFull(vec3 d){
+  float n=nightSky(d);
+  vec3 g=skyGold(d);
+  vec3 col=g*(1.-n)+skyNight(d)*n;
+  float space=max(uSpace,uDeepStar);
+  if(d.y>.005&&space<.995){
+    vec2 p=d.xz/(d.y+.13);
+    float w=texture(uNoise,p*.018+uTime*.0005).a;
+    float c=texture(uNoise,p*vec2(.035,.085)+vec2(uTime*.0012,w*.35)).r*.66+texture(uNoise,p*vec2(.13,.27)+uTime*.002).a*.34;
+    float a=ss(.50,.80,c)*ss(.0,.14,d.y);
+    float sd=max(dot(d,uSunDir),0.);
+    vec3 lit=mix(vec3(.62,.30,.30),vec3(1.22,.66,.38),ss(.2,1.,sd));
+    lit=mix(lit,vec3(.030,.034,.070),n);
+    col=mix(col,lit,a*.72);
+    col+=stars(d)*n*(1.-a)*.55*ss(.02,.35,d.y);
+    float disc=ss(.99930,.99962,dot(d,uSunDir));
+    col+=vec3(3.2,1.75,.80)*disc*(1.-n)*(1.-a*.6);
+    vec3 md=uMoonDir; float mc=dot(d,md);
+    float mdisc=ss(.99955,.99966,mc);
+    col+=n*(vec3(.80,.86,1.)*mdisc*(.75+.35*texture(uNoise,d.xy*3.).r)+vec3(.10,.13,.22)*pow(max(mc,0.),340.));
+    // the second moon, a memory
+    float m2=dot(d,normalize(vec3(-.22,.42,-.88)));
+    col+=uMem[2]*(vec3(1.,.72,.60)*ss(.9982,.99835,m2)*(.55+.4*texture(uNoise,d.zy*2.).r)*(1.-a)+vec3(.16,.08,.08)*pow(max(m2,0.),180.));
+  }
+  col+=aurora(d,uMem[0]*(1.-uSpace)*(.45+.55*n));
+  if(space>.001)col=mix(col,cosmos(d),space);
+  if(uMem[8]>.5){ // shooting stars, a memory
+    for(int i=0;i<3;i++){
+      float k=floor(uTime*.23+float(i)*.37),f=fract(uTime*.23+float(i)*.37)*3.2;
+      vec3 a=normalize(vec3(h11(k+float(i)*9.)*2.-1.,.25+.6*h11(k*1.7+4.),h11(k*2.3+float(i))*2.-1.));
+      vec3 t=normalize(cross(a,vec3(.3,1.,.2)));
+      vec3 q=d-dot(d,a)*a; float al=dot(d,t)-f*.5+.25,ac=length(d-a*dot(d,a)-t*dot(d,t));
+      float s=ss(.0022,.0,ac)*ss(-.22,0.,al)*ss(.004,.0,al)*step(0.,dot(d,a))*ss(1.1,.6,f);
+      col+=vec3(1.,.9,.78)*s*1.5*max(n,uSpace);
+    }
+  }
+  return col;
+}
+
+// ---------- water ----------
+float coast(float z){return 14.*sin(z*.0083)+6.*sin(z*.0213+1.3);}
+float swBase(float z,float t){return t*.72-z*.012+1.1*sin(z*.023);}
+float swash(float z,float t){return .08+.25*sin(swBase(z,t))+.07*sin(t*.31+z*.05);}
+float brAmp(float s,float z,float t){return ss(2.,20.,s)*(1.-ss(45.,150.,s))*(.72+.34*sin(z*.017+t*.05));}
+float waveH(vec2 p,float t){
+  float s=p.x-coast(p.y),deep=ss(15.,140.,s);
+  float h=.34*sin(dot(p,vec2(.055,.021))+t*.72)+.20*sin(dot(p,vec2(.083,-.061))+t*.95)+.10*sin(dot(p,vec2(.17,.11))+t*1.35);
+  h*=.25+.75*deep;
+  float th=swBase(p.y,t)+.9+.30*s; float c=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s)));
+  h+=brAmp(s,p.y,t)*.95*(c*c*c-.2);
+  return mix(swash(p.y,t),h,ss(0.,24.,s));
+}
+bool inKon(vec3 p){
+  for(int i=0;i<3;i++){vec3 q=p-uKon[i]; if(abs(q.x)<9.&&abs(q.z)<6.&&q.y>-.4&&q.y<3.7)return true;}
+  return false;
+}
+float caustic(vec3 P){
+  vec2 p=P.xz-uSunDir.xz*(P.y*.6);
+  float a=texture(uNoise,p*.052+vec2(uTime*.013,uTime*.007)).g,b=texture(uNoise,p*.069-vec2(uTime*.011,uTime*.014)).g;
+  float c=min(a,b); return c*c*c*3.4;
+}
+// colour scattered back by water at depth y (<=0)
+vec3 deepCol(float y,vec3 d){
+  float k=max(-y,0.);
+  vec3 c=vec3(.018,.215,.235)*exp(-k*.040)+vec3(.004,.050,.092)*exp(-k*.0165);
+  c*=.72+.5*max(d.y,0.)+.55*pow(max(dot(d,normalize(uSunDir+vec3(0.,.8,0.))),0.),5.);
+  return c*(1.-uDeepStar);
+}
+
+// ---------- light ----------
+vec3 volLight(vec3 P,vec3 N){
+  vec3 q=(P+N*.6-uLVmin)/uLVsize;
+  if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
+  vec3 c=texture(uLV,q).rgb,d=texture(uLD,q).rgb*2.-1.;
+  vec3 e=ss(vec3(0.),vec3(.02),q)*ss(vec3(1.),vec3(.97),q);
+  return c*e.x*e.z*e.y*(.34+.9*max(dot(N,d),0.));
+}
+vec3 volLightFog(vec3 P){
+  vec3 q=(P-uLVmin)/uLVsize;
+  if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
+  return textureLod(uLV,q,0.).rgb;
+}
+vec3 konLight(vec3 P,vec3 N){
+  vec3 s=vec3(0.);
+  for(int i=0;i<3;i++){
+    if(uKonL[i]<.01)continue;
+    vec3 q=P-uKon[i];
+    if(abs(q.x)<9.02&&abs(q.z)<6.02&&q.y>-.4&&q.y<3.75){
+      float e=.62+.38*N.y; float cor=ss(0.,1.4,9.-abs(q.x))*.25+.75;
+      float occ=ss(-.1,1.1,q.y)*.35+.65; s+=vec3(1.,.985,.95)*(.10+.52*e*e)*cor*occ*uKonL[i];
+    } else if(dot(q,q)<2600.){
+      vec3 src=vec3(clamp(q.x,-8.,8.),1.9,6.1); vec3 v=src-q; float d2=dot(v,v);
+      float f=ss(-1.,2.5,q.z-5.5)/(1.+d2*.055);
+      s+=vec3(.95,.93,1.)*f*(.35+.65*max(dot(N,v/sqrt(d2+.01)),0.))*.62*uKonL[i];
+    }
+  }
+  return s;
+}
+vec3 headLight(vec3 P,vec3 N){
+  vec3 s=vec3(0.);
+  if(uHeadOn>.01){
+    vec3 v=P-uHeadPos; float d=length(v); vec3 l=v/d; float c=dot(l,uHeadDir);
+    float cone=ss(.80,.975,c)*.55+ss(.955,.995,c);
+    s+=vec3(1.,.90,.72)*uHeadOn*cone*9./(1.+d*d*.035)*(.15+.85*max(dot(N,-l),0.))*ss(75.,30.,d);
+  }
+  if(uBrakeOn>.01){vec3 v=uTailPos-P; float d2=dot(v,v); s+=vec3(1.,.07,.045)*uBrakeOn/(1.+d2*.9)*(.3+.7*max(dot(N,normalize(v)),0.));}
+  return s;
+}
+float shadowAt(vec3 P,vec3 N){
+  if(uTaps<.5)return 1.;
+  vec4 c=uShadowM*vec4(P+N*.05,1.); vec3 q=c.xyz/c.w;
+  vec2 e=abs(q.xy-.5)*2.; float edge=ss(.84,1.,max(e.x,e.y));
+  if(edge>=1.||q.z>1.)return 1.;
+  float s=0.,r=1.35/2048.; q.z-=.0007;
+  if(uTaps<5.){
+    s=texture(uShadow,q+vec3(-r,-r,0.))+texture(uShadow,q+vec3(r,-r,0.))+texture(uShadow,q+vec3(-r,r,0.))+texture(uShadow,q+vec3(r,r,0.)); s*=.25;
+  } else { for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uShadow,q+vec3(float(i)*r*1.4,float(j)*r*1.4,0.)); s/=9.; }
+  return mix(s,1.,edge);
+}
+vec3 ambient(vec3 P,vec3 N,float ng,float sp){
+  float u=N.y*.5+.5;
+  vec3 g=mix(vec3(.30,.185,.125),vec3(.30,.33,.42),u)+vec3(.30,.13,.06)*max(dot(N,normalize(vec3(uSunDir.x,.05,uSunDir.z))),0.);
+  vec3 n=mix(vec3(.018,.016,.030),vec3(.026,.036,.078),u);
+  vec3 s=mix(vec3(.050,.034,.092),vec3(.115,.098,.195),u)+vec3(.17,.075,.17)*max(-N.x,0.)+vec3(.05,.07,.15)*max(N.x,0.);
+  return mix(mix(g,n,ng),s,sp);
+}
+float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d+1e-5);}
+vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,float envW){
+  float sp=spaceAt(P.y),ng=nightAt(P);
+  vec3 kd=normalize(mix(uSunDir,uMoonDir,ng)),kc=mix(uSunCol,uMoonCol,ng);
+  kc=mix(kc,vec3(1.45,1.12,.80),sp);
+  vec3 amb=ambient(P,N,ng,sp);
+  vec3 cq=(uCarM*vec4(P,1.)).xyz; if(uCarA>.01&&abs(cq.z)<3.&&abs(cq.x)<1.8&&cq.y<-.16&&cq.y>-1.3){vec2 cd=max(abs(cq.xz)-vec2(.62,1.72),0.);float cs=1.-uCarA*.88*ss(.62,0.,length(cd))*ss(-1.3,-.5,cq.y)*ss(-.16,-.34,cq.y);ao*=cs;kc*=mix(1.,cs,.8);}
+  bool ik=inKon(P);
+  float uw=(sp<.01&&P.y<waveH(P.xz,uTime)-.02&&P.x>-30.&&!ik)?1.:0.;
+  float sh=ik?0.:shadowAt(P,N);
+  if(uw>.5){
+    float k=max(-P.y,0.); vec3 ex=exp(-k*vec3(.125,.040,.032));
+    kd=normalize(kd+vec3(0.,.95,0.));
+    kc*=ex*(.45+caustic(P)*exp(-k*.022)*ss(.1,2.2,k))*ss(.0,.35,k+.12);
+    amb=vec3(.05,.20,.235)*(.35+.65*(N.y*.5+.5))*exp(-k*.031)+vec3(.0,.011,.021)*exp(-k*.004);
+    amb+=vec3(.0,.020,.034)*ss(50.,90.,k); amb+=vec3(.03,.24,.30)*ss(30.,0.,distance(P,uFocus))*ss(50.,110.,k)*(.4+.6*max(dot(N,normalize(uFocus-P)),0.));
+  }
+  float nl=max(dot(N,kd),0.);
+  vec3 H=normalize(kd+V); float nh=max(dot(N,H),0.),nv=max(dot(N,V),.02),vh=max(dot(V,H),0.);
+  float a=max(ro*ro,.012);
+  vec3 F0=mix(vec3(.04),alb,me);
+  vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
+  float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
+  vec3 direct=kc*sh*nl;
+  vec3 diffC=alb*(1.-me);
+  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N);
+  vec3 o=diffC*(direct*.95+(amb+pl)*ao);
+  o+=direct*F*min(D_ggx(nh,a)*vis,14.);
+  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
+  o+=env*Fe*ao*envW;
+  o+=pl*F0*(1.-ro)*.6*ao;
+  return o;
+}
+vec3 envAt(vec3 P,vec3 N,vec3 V,float ro){
+  vec3 R=reflect(-V,N);
+  return uPass>.5?skyLo(R):textureLod(uCube,R,ro*5.5).rgb;
+}
+vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shadeP(P,N,V,alb,ro,me,ao,envAt(P,N,V,ro),1.);}
+
+// ---------- air and water between the eye and a point ----------
+vec3 hazeCol(vec3 rd){return skyLo(normalize(vec3(rd.x,abs(rd.y)*.35+.025,rd.z)));}
+vec3 atmos(vec3 col,vec3 P){
+  vec3 ro=cameraPosition,v=P-ro; float d=length(v); vec3 rd=v/max(d,1e-4);
+  if(uUnder>.5){
+    if(inKon(P)&&inKon(ro))return col;
+    vec3 ext=mix(mix(vec3(.095,.031,.026),vec3(.060,.021,.017),ss(-30.,-90.,ro.y)),vec3(.05,.022,.018),uDeepStar);
+    vec3 T=exp(-ext*d);
+    vec3 ins=uSpace>.5?vec3(.006,.008,.022):deepCol(ro.y*.75+P.y*.25+rd.y*7.,rd);
+    return col*T+ins*(1.-exp(-ext*vec3(.55,.9,.95)*d));
+  }
+  float dw=d;
+  if(P.y<-.02&&uSpace<.5&&P.x>-30.&&!inKon(P)){
+    float w=d*(-P.y)/max(ro.y-P.y,.001); dw=d-w; w=min(w,-P.y*2.4);
+    vec3 T=exp(-vec3(.30,.085,.062)*w);
+    col=col*T+vec3(.014,.115,.120)*(1.-T)*mix(1.,.05,nightAt(P));
+  }
+  float n=.5*(uNight+nightAt(P)),sp=.5*(uSpace+spaceAt(P.y));
+  float den=mix(.00052,.0021,n)*(1.-.94*sp);
+  float hf=exp(-max(min(P.y,ro.y)-4.,0.)*.011);
+  float f=1.-exp(-dw*den*mix(.55,1.,hf));
+  f=max(f,(1.-exp(-dw*dw*2.2e-7))*(1.-sp));
+  vec3 hz=hazeCol(rd);
+  hz+=vec3(.010,.009,.020)*n*hf;
+  // the far ends of the land dissolve into sea mist, and from the stars the world below is only a glow
+  if(P.y<200.){ f=max(f,ss(590.,735.,abs(P.z))*ss(coast(P.z)+200.,coast(P.z)+10.,P.x)); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
+  col=mix(col,hz,sat(f));
+  if(uCloudFog>.001){
+    vec3 cc=mix(vec3(.62,.42,.42),vec3(.10,.085,.19),max(ss(200.,250.,ro.y),nightSky(rd)));
+    col=mix(col,cc,(1.-exp(-min(d,89.)*.045*uCloudFog)));
+  }
+  return col;
+}
+// normal from the shared normal map projected on the dominant axis
+vec3 bump(vec3 N,vec2 uv,float k){vec2 t=(texture(uNorm,uv).rg*2.-1.)*k; vec3 a=abs(N);
+  if(a.y>a.x&&a.y>a.z)return normalize(N+vec3(t.x,0.,t.y)); if(a.x>a.z)return normalize(N+vec3(0.,t.y,t.x)); return normalize(N+vec3(t.x,t.y,0.));}
+vec2 dom(vec3 P,vec3 N){vec3 a=abs(N);return a.y>a.x&&a.y>a.z?P.xz:(a.x>a.z?P.zy:P.xy);}
+vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.w+off;return textureLod(uPlanar,q,lod).rgb;}
+`;
+
+// Vertex side: the dream can fold the western streets upward.
+const VLIB = /* glsl */`
+precision highp float; precision highp int;
+uniform float uTime,uFold; uniform vec3 uFocus; uniform float uMem[12];
+const float FX=-262.;
+vec3 foldP(vec3 p,inout vec3 n){
+  float a=FX-p.x; if(uFold<.002||a<=0.||p.y>150.)return p;
+  float k=uFold*.0105,th=a*k,tm=2.15,ex=0.; if(th>tm){ex=(th-tm)/k;th=tm;}
+  float c=cos(th),s=sin(th),h=p.y-4.,r=1./k-h;
+  vec3 q=vec3(FX-s*r-c*ex,4.+1./k-c*r+s*ex,p.z);
+  n=vec3(n.x*c+n.y*s,-n.x*s+n.y*c,n.z);
+  return q;
+}
+`;

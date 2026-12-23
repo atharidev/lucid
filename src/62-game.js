@@ -1,0 +1,98 @@
+// ---------- the rules of the dream: modes, the car's comings and goings, hints, photographs ----------
+const $ = id => document.getElementById(id);
+const Game = (() => {
+  const hintEl = $('hint'), a = V3(), b = V3(), rq = mkRQ(), g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
+  const G = { state: 'title', t: 0, intro: 0, flown: false, driven: 0, called: 0, walked: 0, flips: 0, frozen: false, modeT: 0, shot: false, stepFx: null };
+  // ---- in and out of the car
+  const nearCar = () => Car.S.here && P.mode !== 'drive' && a.copy(P.pos).setY(P.pos.y + .6).distanceToSquared(Car.pos) < 13;
+  function enter() { Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Dreamer.mesh.visible = false; Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.arm = Math.max(Cam.arm, 3); }
+  function leave() {
+    const p = Car.pos, X = a.set(1, 0, 0).applyQuaternion(Car.q); let best = null;
+    for (const [s, d] of [[-1, 1.55], [1, 1.55], [-1, 2.2], [1, 2.2]]) { b.copy(p).addScaledVector(X, s * d); if (!World.solid(b.x, p.y + .4, b.z, .25) && !World.solid(b.x, p.y + 1, b.z, .25)) { best = b; break; } } if (!best) best = b.copy(p).setY(p.y + 1);
+    const t = U.uTime.value, h = groundAt(best.x, p.y + .8, best.z, .8, g).y, w = waterAt(best, t), deep = w - Math.max(h, p.y - .6) > 1.15; Cam.catch = true; Car.leave(); P.pos.copy(best); P.pos.y = deep || p.y - h > 1.6 ? p.y - .5 : Math.max(h, p.y - CAR.cg); P.prev.copy(P.pos); P.vel.copy(Car.vel).multiplyScalar(.6); P.yaw = P.pyaw = Car.yaw; P.pitch = P.roll = 0; Dreamer.mesh.visible = true; Dreamer.snap();
+    P.mode = 'none'; setMode(deep ? 'swim' : p.y - h > 1.6 ? 'fly' : 'walk'); Cam.view = 0; Snd.carDoor(p);
+  }
+  const clearFor = (x, y, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); for (const l of [-2, -1, 0, 1, 2]) for (const w of [-.9, 0, .9]) { const X = x + s * l + c * w, Z = z + c * l - s * w; if (World.solid(X, y + .75, Z, .12) || World.solid(X, y + 1.3, Z, .12)) return false; const h = groundAt(X, y + .8, Z, .5, g).y; if (Math.abs(h - y) > .9) return false; } return true; };
+  function spot() {
+    const p = P.pos, t = U.uTime.value, w = waterAt(p, t), fy = Cam.yaw, sn = Math.sin(fy), cs = Math.cos(fy); const on = Road.query(p, rq, 16);
+    if (on && rq.glass > .4 && Math.abs(rq.h) < 12 && spaceAt(p.y) > .02) { const i = (rq.i + 3) % Road.N, d = Road.T[i]; return [Road.P[i].x, Road.P[i].y + .5, Road.P[i].z, Math.atan2(d.x, d.z)]; }
+    if (w - p.y > .8 && w - terrainY(p.x, p.z) > 2.4 || w > 400) return [p.x + sn * 3.4 - cs * 2.6, Math.min(w - 1.3, p.y + .6), p.z + cs * 3.4 + sn * 2.6, fy];
+    const gy = groundAt(p.x, p.y, p.z, .6, g).y; if (spaceAt(p.y) > .4 && p.y - gy > 3) return [p.x + sn * 3.6 - cs * 2.8, p.y + .6, p.z + cs * 3.6 + sn * 2.8, fy];
+    const base = p.y - gy > 5 ? gy : p.y;
+    for (const pass of [0, 1]) for (const r of pass ? [6, 9, 12, 15, 19, 24, 30] : [5, 6.5, 8]) for (const o of [.15, -.5, .7, -1.1, 1.3, -1.8, 2.1, 3.1]) {
+      const x = p.x + Math.sin(fy + o) * r, z = p.z + Math.cos(fy + o) * r, y = groundAt(x, base + 1.4, z, .8, g).y; if (Math.abs(y - base) > (pass ? 7 : 1.7) || konInside(a.set(x, y + .5, z)) || y < -1.2 && y < 200) continue;
+      if (!pass) { let ok = true; for (let k = 1; k < 6; k++) if (World.solid(lerp(p.x, x, k / 6), base + 1.1, lerp(p.z, z, k / 6), .05)) { ok = false; break; } if (!ok) continue; }
+      const q = Road.query(a.set(x, y, z), rq, 9), al = q ? Math.atan2(rq.tan.x, rq.tan.z) : fy + Math.PI / 2; for (const yaw of q ? [al] : [al, fy, fy + .8, fy - .8, 0, Math.PI / 2]) if (clearFor(x, y, z, yaw)) { const yy = q && Math.cos(yaw - fy) < 0 ? yaw + Math.PI : yaw; return [x, y + CAR.cg + .02, z, yy]; }
+    }
+    return null;
+  }
+  function call() {
+    if (P.mode === 'drive') return; const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; G.called++; Snd.arrive(Car.pos);
+    for (let i = 0; i < 60; i++) { const an = Math.random() * TAU, r = 1.2 + Math.random() * 1.6; Fx.spark(s[0] + Math.cos(an) * r, s[1] - .3 + Math.random() * 1.2, s[2] + Math.sin(an) * r, Math.cos(an) * .4, .3 + Math.random() * .8, Math.sin(an) * .4, .014, 1 + Math.random(), 1, .78, .52, 1.3, .8, -.2); }
+  }
+  // ---- hints: each is offered only when it means something, then never again
+  const K = (...x) => x.map(([k, pad, d]) => `<span><b>${I.pad ? pad : k}</b>${d}</span>`).join('');
+  const hints = [
+    { id: 'swim', max: 1, when: () => P.mode === 'swim' && G.t > 3.5, done: () => P.pos.y > -4, html: () => K(['W', 'Left stick', 'swim'], ['Space', 'A', 'rise']) },
+    { id: 'walk', max: 1, when: () => P.mode === 'walk' && P.grounded, done: () => G.walked > 12, html: () => K(['WASD', 'Left stick', 'walk'], ['Shift', 'B', 'run'], ['Space', 'A', 'jump']) },
+    { id: 'car', max: 3, when: () => nearCar() && G.driven < 6, done: () => P.mode === 'drive', html: () => K(['E', 'X', 'take the wheel']) },
+    { id: 'drive', max: 1, when: () => P.mode === 'drive' && Car.S.wet < .5, done: () => G.driven > 9, html: () => K(['W S', 'RT LT', 'go, slow'], ['Space', 'A', 'handbrake'], ['Shift', 'B', 'kick the clutch']) },
+    { id: 'gears', max: 1, when: () => P.mode === 'drive' && store.s.gear === 'manual' && G.driven > 9.5, done: () => false, html: () => K(['R', 'RB', 'gear up'], ['F', 'LB', 'gear down']) },
+    { id: 'view', max: 1, when: () => P.mode === 'drive' && G.driven > 34 && Car.S.speed > 5, done: () => Cam.view === 1, html: () => K(['V', 'Right stick press', 'sit inside'], ['E', 'X', 'step out']) },
+    { id: 'glide', max: 1, when: () => P.mode === 'drive' && Car.S.wet > .9 && P.pos.y < -2, done: () => false, html: () => K(['Space', 'A', 'rise'], ['Shift', 'B', 'sink']) },
+    { id: 'fly', max: 2, when: () => P.mode === 'walk' && !G.flown && G.walked > 45, done: () => P.mode === 'fly', html: () => K(['Space, twice', 'A, twice', 'fly']) },
+    { id: 'air', max: 1, when: () => P.mode === 'fly', done: () => G.flyT > 7, html: () => K(['W', 'Left stick', 'glide where you look'], ['Shift', 'B', 'faster'], ['Space', 'A', 'climb']) },
+    { id: 'call', max: 1, when: () => P.mode !== 'drive' && !G.called && G.driven > 5 && P.pos.distanceTo(Car.pos) > 45, done: () => G.called > 0, html: () => K(['C', 'Y', 'call the car']) },
+    { id: 'photo', max: 1, when: () => G.t > 240 && P.mode !== 'drive', done: () => false, html: () => K(['P', 'View button', 'take a photograph']) },
+  ];
+  let cur = null, hT = 0, wait = 0; for (const h of hints) h.n = 0;
+  const show = html => { hintEl.innerHTML = html; hintEl.classList.add('on'); }, hide = () => hintEl.classList.remove('on');
+  function hint(dt) {
+    if (G.state !== 'play') { if (cur) { hide(); cur = null; } return; }
+    if (cur) { hT += dt; if (hT > 6.5 || hT > 1.4 && cur.done() || hT > 1 && !cur.when()) { hide(); if (hT > 2 || cur.done()) cur.n++; cur = null; wait = 1.6; } return; }
+    if ((wait -= dt) > 0) return; for (const h of hints) if (h.n < h.max && h.when() && !h.done()) { cur = h; hT = 0; show(h.html()); break; }
+  }
+  // ---- photographs: time holds its breath, the lens floats free
+  const ph = { yaw: 0, pitch: 0, roll: 0, fov: 50, v: V3(), t: 0 };
+  function photo(on) {
+    if (on) { G.state = 'photo'; G.frozen = true; ph.yaw = Cam.yaw; ph.pitch = Cam.pitch; if (P.mode === 'drive' && Cam.view === 1) { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); ph.yaw = e.y - Math.PI; ph.pitch = e.x; } ph.roll = 0; ph.fov = camera.fov; ph.v.set(0, 0, 0); ph.t = 0; ph.res = resScale; setRes(1); show(K(['Enter', 'X', 'save'], ['WASD', 'Left stick', 'float'], ['Wheel', 'LT RT', 'zoom'], ['R F', 'RB LB', 'tilt'], ['P', 'View button', 'leave'])); }
+    else { G.state = 'play'; G.frozen = false; hide(); setRes(ph.res); camera.near = 0; }
+  }
+  function photoCam(dt) {
+    ph.t += dt; if (ph.t > 5) hide(); ph.yaw = wrapPi(ph.yaw); const c = Math.cos(ph.pitch), f = a.set(Math.sin(ph.yaw) * c, Math.sin(ph.pitch), Math.cos(ph.yaw) * c), sp = I.shift && !I.mx && !I.my ? 0 : 5; ph.v.x = damp(ph.v.x, (f.x * I.my - Math.cos(ph.yaw) * I.mx) * sp, 5, dt); ph.v.z = damp(ph.v.z, (f.z * I.my + Math.sin(ph.yaw) * I.mx) * sp, 5, dt); ph.v.y = damp(ph.v.y, f.y * I.my * sp + (I.jump ? 3.4 : 0) - (I.shift ? 3.4 : 0), 5, dt);
+    b.copy(camera.position).addScaledVector(ph.v, dt); if (b.distanceTo(P.pos) < 60 && !World.solid(b.x, b.y, b.z, .15) && (b.y > 280 || b.y > terrainY(b.x, b.z) + .2)) camera.position.copy(b); else ph.v.set(0, 0, 0);
+    if (I.keys.has('KeyR')) ph.roll += dt * .5; if (I.keys.has('KeyF')) ph.roll -= dt * .5; if (I.pad) ph.fov = clamp(ph.fov + (I.brk - I.thr) * 30 * dt, 12, 100); _e.set(ph.pitch, ph.yaw + Math.PI, ph.roll, 'YXZ'); camera.quaternion.setFromEuler(_e); camera.fov = damp(camera.fov, ph.fov, 9, dt); camera.near = .08; camera.updateProjectionMatrix(); Cam.fov = camera.fov;
+  }
+  function savePhoto() { // called straight after drawing, while the picture is still in the buffer
+    G.shot = false; Snd.shutter(); canvas.toBlob(bl => { if (!bl) return; const l = document.createElement('a'), d = new Date(), n = x => String(x).padStart(2, '0'); l.href = URL.createObjectURL(bl); l.download = `lucid-${d.getFullYear()}${n(d.getMonth() + 1)}${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}.png`; if (G.onPhoto) G.onPhoto(bl, l.download); else l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 9000); }, 'image/png'); canvas.animate?.([{ opacity: .25 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+  }
+  // ---- settings
+  const S = store.s; function paintPanel() { $('sVol').value = S.vol; $('sMute').checked = S.mute; $('sAuto').checked = S.auto; $('sSens').value = S.sens; $('sInv').checked = S.inv; $('sAssist').checked = S.assist; for (const [id, v] of [['sQ', S.q], ['sG', S.gear]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v); }
+  function settings(on) { if (on) { if (G.state === 'photo') photo(false); if (G.state !== 'play') return; G.state = 'panel'; G.frozen = true; paintPanel(); $('panel').classList.add('on'); I.keys.clear(); lockWanted = false; document.exitPointerLock?.(); Snd.hush(true); $('bResume').focus(); } else { if (G.state !== 'panel') return; $('panel').classList.remove('on'); G.state = 'play'; G.frozen = false; I.ev.length = 0; I.lx = I.ly = 0; Snd.hush(false); canvas.focus(); wantLock(); } }
+  const bind = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e); store.save(); paintPanel(); });
+  bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) setRes(1); }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
+  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) quality(v); }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
+  $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
+  function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
+  function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; slow = 0; }
+  // resolution follows the frame rate: quick to give way, slow to return
+  let slow = 0, good = 0, ceil = 1, fT = 0, fN = 0, tries = 0;
+  function pace(raw) {
+    if (!S.auto || G.state !== 'play' || document.hidden || raw > .25) { fT = fN = 0; return; } fT += raw; fN++; if (fT < 1) return; const ms = fT / fN * 1000; fT = fN = 0;
+    if (ms > 19.2) { good = 0; if (++slow >= 2) { slow = 0; if (resScale > .56) { ceil = Math.min(ceil, resScale); setRes(resScale * clamp(17 / ms, .78, .93)); } else if (S.q !== 'low' && ++tries >= 3) { tries = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(.8); } } }
+    else { slow = 0; if (ms < 17.4 && resScale < 1 && ++good > 9) { good = 0; if (resScale + .06 < ceil || Math.random() < .25) setRes(resScale + .06); } }
+  }
+  // ---- once a frame, before the physics
+  function keys(dt) {
+    G.modeT += dt; if (took('mute')) { S.mute = !S.mute; store.save(); Snd.volume(); }
+    if (took('photo')) photo(G.state !== 'photo');
+    if (G.state === 'photo') { if (took('shoot') || took('use')) G.shot = true; I.ev.length = 0; ph.yaw -= I.lx; ph.pitch = clamp(ph.pitch - I.ly, -1.5, 1.5); I.lx = I.ly = 0; return; }
+    if (G.state !== 'play') return; G.t += dt;
+    if (took('use')) { if (P.mode === 'drive') leave(); else if (nearCar()) enter(); else G.touch?.(); }
+    if (took('call')) call(); if (took('view')) { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.lampK > .5);
+    if (P.mode === 'drive') G.driven += Car.S.speed > 2 ? dt : 0; if (P.mode === 'walk') G.walked += P.speed * dt; if (P.mode === 'fly') { G.flown = true; G.flyT = (G.flyT || 0) + dt; }
+    if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
+  }
+  function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.state = 'play'; G.t = 0; G.intro = 1; canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
+  return Object.assign(G, { settings, keys, hint, pace, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+})();
