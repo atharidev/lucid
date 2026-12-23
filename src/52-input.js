@@ -2,9 +2,9 @@
 const I = { mx: 0, my: 0, lx: 0, ly: 0, thr: 0, brk: 0, steer: 0, jump: false, shift: false, analog: false, pad: false, ev: [], keys: new Set(), locked: false, drag: false, idle: 0, photoRoll: 0 };
 const press = n => I.ev.push(n);
 const took = n => { const i = I.ev.indexOf(n); if (i < 0) return false; I.ev.splice(i, 1); return true; };
-const KEYEV = { KeyE: 'use', KeyC: 'call', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', KeyR: 'up', KeyF: 'down', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyH: 'lamps', KeyT: 'time' };
+const KEYEV = { KeyE: 'use', KeyC: 'call', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', KeyR: 'up', KeyF: 'down', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyH: 'lamps', KeyT: 'time', KeyX: 'again', KeyB: 'replay' };
 let lockWanted = false, lockBlocked = false;
-const playing = () => Game.state === 'play' || Game.state === 'photo';
+const playing = () => Game.state === 'play' || Game.state === 'replay' || Game.state === 'photo';
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && playing() && !document.pointerLockElement) { Game.settings(true); e.preventDefault(); return; }
   if (e.code === 'Escape' && Game.state === 'panel') { Game.settings(false); return; }
@@ -38,7 +38,7 @@ function readInput(dt) {
     if (b(7) > .03) I.thr = b(7); if (b(6) > .03) I.brk = b(6);
     const s = store.s.sens / 100 * 2.7 * dt; I.lx += ax[2] * Math.abs(ax[2]) * s; I.ly += ax[3] * Math.abs(ax[3]) * s * .8 * (store.s.inv ? -1 : 1);
     I.jump ||= !!b(0); I.shift ||= !!(b(1) || b(10));
-    const map = { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 9: 'panel', 11: 'view', 12: 'lamps' };
+    const map = { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 9: 'panel', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' };
     for (const i in map) { const on = !!b(i); if (on && !padWas[i]) { if (map[i] === 'panel') Game.settings(Game.state !== 'panel'); else if (playing()) press(map[i]); } padWas[i] = on; }
   }
   if (I.ev.length > 12) I.ev.length = 0; I.idle += dt; I.idleLook = I.lx || I.ly ? 0 : (I.idleLook || 0) + dt; if (x || y || I.jump) I.idle = 0;

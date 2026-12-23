@@ -8,15 +8,19 @@ const World = {
     for (let i = Math.floor((x0 - 1) / C); i <= Math.floor((x1 + 1) / C); i++) for (let j = Math.floor((z0 - 1) / C); j <= Math.floor((z1 + 1) / C); j++) { const k = this.key(i, j); let a = this.cells.get(k); if (!a) this.cells.set(k, a = []); a.push(b); }
     return b;
   },
+  // a straight piece of wall that may stand at any angle: two feet, how thick, from where to where
+  seg(ax, az, bx, bz, r, y0, y1, surf = 'stone') { const b = this.add(Math.min(ax, bx) - r, y0, Math.min(az, bz) - r, Math.max(ax, bx) + r, y1, Math.max(az, bz) + r, surf), dx = bx - ax, dz = bz - az; b.seg = { ax, az, dx, dz, l2: dx * dx + dz * dz || 1e-6, r }; return b; },
+  // the nearest point of a box or a wall piece in plan, and how thick it is there
+  cx: 0, cz: 0, foot(b, x, z) { const s = b.seg; if (s) { const t = clamp(((x - s.ax) * s.dx + (z - s.az) * s.dz) / s.l2); this.cx = s.ax + s.dx * t; this.cz = s.az + s.dz * t; return s.r; } this.cx = clamp(x, b.x0, b.x1); this.cz = clamp(z, b.z0, b.z1); return 0; },
   at(x, z) { return this.cells.get(this.key(Math.floor(x / this.C), Math.floor(z / this.C))) || World.none; }, none: [],
   // the same, with whatever drives around nearby
   dyn: [], tmp: [], all(x, z) { const a = this.at(x, z); if (!this.dyn.length) return a; const t = this.tmp; t.length = 0; for (const b of a) t.push(b); for (const b of this.dyn) if (Math.abs(b.x0 + b.x1 - 2 * x) < 12 && Math.abs(b.z0 + b.z1 - 2 * z) < 12) t.push(b); return t; },
   // push a vertical capsule out of walls; returns true if it touched one
-  push(p, r, h, step, vel) {
+  push(p, r0, h, step, vel) {
     let hit = false;
     for (let it = 0; it < 2; it++) for (const b of this.all(p.x, p.z)) {
       if (!b.on || b.y1 <= p.y + step || b.y0 >= p.y + h) continue;
-      const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1); let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
+      const r_ = this.foot(b, p.x, p.z), r = r0 + r_, cx = this.cx, cz = this.cz; let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
       if (d2 >= r * r) continue;
       if (d2 > 1e-9) { const d = Math.sqrt(d2); dx /= d; dz /= d; p.x = cx + dx * r; p.z = cz + dz * r; }
       else { const e = [p.x - b.x0, b.x1 - p.x, p.z - b.z0, b.z1 - p.z], m = Math.min(...e), i = e.indexOf(m); dx = dz = 0; if (i === 0) { p.x = b.x0 - r; dx = -1; } else if (i === 1) { p.x = b.x1 + r; dx = 1; } else if (i === 2) { p.z = b.z0 - r; dz = -1; } else { p.z = b.z1 + r; dz = 1; } }
@@ -24,8 +28,8 @@ const World = {
     }
     return hit;
   },
-  ceiling(p, r, h) { let c = Infinity; for (const b of this.at(p.x, p.z)) if (b.on && b.y0 > p.y + h * .6 && b.y0 < c && p.x > b.x0 - r * .5 && p.x < b.x1 + r * .5 && p.z > b.z0 - r * .5 && p.z < b.z1 + r * .5) c = b.y0; return c; },
-  solid(x, y, z, m = .12) { for (const b of this.at(x, z)) if (b.on && x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m && z > b.z0 - m && z < b.z1 + m) return true; return false; },
+  ceiling(p, r, h) { let c = Infinity; for (const b of this.at(p.x, p.z)) if (b.on && !b.seg && b.y0 > p.y + h * .6 && b.y0 < c && p.x > b.x0 - r * .5 && p.x < b.x1 + r * .5 && p.z > b.z0 - r * .5 && p.z < b.z1 + r * .5) c = b.y0; return c; },
+  solid(x, y, z, m = .12) { for (const b of this.at(x, z)) if (b.on && x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m && z > b.z0 - m && z < b.z1 + m) { if (!b.seg) return true; const r = this.foot(b, x, z); if (Math.hypot(x - this.cx, z - this.cz) < r + m) return true; } return false; },
 };
 
 // ---------- the one road: coast highway, climb, stars, and back down to the start ----------
@@ -64,13 +68,15 @@ const Road = (() => {
 })();
 const mkRQ = () => ({ i: 0, s: 0, pos: V3(), up: V3(), right: V3(), tan: V3(), lat: 0, h: 0, glass: 0, y: 0 });
 
-const islands = []; // filled by the space module: {x,y,z,r,f(x,z)->top height}
+const _tq = Tracks.mk(); const islands = []; // filled by the space module: {x,y,z,r,f(x,z)->top height}
 const ground = { y: 0, n: V3(0, 1, 0), surf: 'asphalt', glass: 0, road: false }; const _rq = mkRQ();
 function groundAt(x, y, z, up = .5, o = ground) {
   o.road = false; o.glass = 0; o.surf = 'sand'; let best = -Infinity;
   if (y < 280) { best = terrainY(x, z); terrainN(x, z, o.n); o.surf = x < -101.5 && best < 4.1 ? 'asphalt' : best > 4.6 && x < -60 ? 'grass' : x - coast(z) < 0 ? (coast(z) - x > 40 && best > 2.6 ? 'grass' : 'sand') : 'sand'; }
-  for (const b of World.at(x, z)) if (b.on && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + up && b.y1 > best) { best = b.y1; o.n.set(0, 1, 0); o.surf = b.surf; }
+  for (const b of World.at(x, z)) if (b.on && !b.seg && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y + up && b.y1 > best) { best = b.y1; o.n.set(0, 1, 0); o.surf = b.surf; }
   if (y > 300) for (const s of islands) { const d = Math.hypot(x - s.x, z - s.z); if (d < s.r) { const h = s.f(x, z); if (h <= y + up + .6 && h > best) { best = h; const e = .5; o.n.set(s.f(x - e, z) - s.f(x + e, z), 2 * e, s.f(x, z - e) - s.f(x, z + e)).normalize(); o.surf = s.surf || 'grass'; } } }
+  o.track = null; if (x < -424 && y < 260) { const q = Tracks.query(x, y, z, _tq); if (q) { const e = Math.abs(q.lat) - q.hw, k = clamp((e - .8) / 2.6), Y = e < .8 ? q.y : lerp(q.y, best, k); if (Y <= y + up + .5 && Y > best - .02) { best = Y; o.n.copy(k > 0 ? o.n.lerp(q.up, 1 - k).normalize() : q.up); o.surf = e < .8 ? 'asphalt' : 'grass'; } if (e < 0) o.track = q; o.edge = e; }
+    for (const p of Tracks.pads) { const dx = x - p.x, dz = z - p.z; if (Math.abs(dx * p.s + dz * p.c) < p.hl && Math.abs(dx * p.c - dz * p.s) < p.hw && p.y - .03 <= y + up + .5 && p.y - .03 > best - .02) { best = p.y - .03; o.n.set(0, 1, 0); o.surf = 'asphalt'; } } }
   _qp.set(x, y, z); const q = Road.query(_qp, _rq); if (q && Math.abs(q.lat) < Road.HW + (q.glass > .5 ? .9 : 0) && q.y <= y + up + .35 && q.y > best - .02) { best = q.y; o.n.copy(q.up); o.surf = q.glass > .5 ? 'glass' : 'asphalt'; o.road = true; o.glass = q.glass; }
   o.y = best; return o;
 }

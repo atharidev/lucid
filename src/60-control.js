@@ -62,7 +62,7 @@ function stepPlayer(dt, t) {
   softEdge(p, v, dt);
 }
 // far out, the dream leans you gently home
-function softEdge(p, v, dt) { const ax = p.x > 860 ? 860 - p.x : p.x < -600 ? -600 - p.x : 0, az = p.z > 760 ? 760 - p.z : p.z < -760 ? -760 - p.z : 0, ay = p.y > 660 ? 660 - p.y : 0; v.x += ax * .9 * dt; v.z += az * .9 * dt; v.y += ay * .9 * dt; }
+function softEdge(p, v, dt) { const ax = p.x > 860 ? 860 - p.x : p.x < -2400 ? -2400 - p.x : 0, az = p.z > 760 ? 760 - p.z : p.z < -760 ? -760 - p.z : 0, ay = p.y > 660 ? 660 - p.y : 0; v.x += ax * .9 * dt; v.z += az * .9 * dt; v.y += ay * .9 * dt; }
 
 // The bottom of the trench is the underside of a lake among the stars. Crossing it turns the
 // world over about the camera's own axis, so nothing on screen jumps.
@@ -88,6 +88,7 @@ const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const
 function updateCamera(dt, pp, yaw) {
   const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
   if (Game.state === 'photo') { Dreamer.own(0); Dreamer.see(1); return Game.photoCam(dt); }
+  if (Replay.on) { Dreamer.own(0); Dreamer.see(1); return Replay.view(dt); }
   if (Game.state === 'title' || Game.state === 'open') { Dreamer.own(0); Dreamer.see(1); return Opening.cam(dt); }
   // breaking the surface: the lens comes up too, and levels out on the horizon
   { const w = P.mode === 'swim' ? waterAt(_b.copy(pp), U.uTime.value) : -1e9, up = w > -1e8 && pp.y + (Cam.up ? 2.1 : 1.38) > w; if (up && !Cam.up && Cam.pitch > .05) { Cam.level = 1.6; Cam.off.copy(camera.position); Cam.offT = 1; } Cam.up = up; if (Cam.level > 0) { Cam.level -= dt; if (I.moved) Cam.level = 0; else Cam.pitch = damp(Cam.pitch, .03, 2.6, dt); } }

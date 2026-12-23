@@ -28,9 +28,10 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // Saved between visits: settings and the memories already found.
 const store = {
-  s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: true, time: 'dream', sky: 'dream' }, mem: [],
-  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; delete this.s.res; this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
-  save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem })); } catch { /* storage unavailable */ } },
+  s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: 'beginner', time: 'dream', sky: 'dream', ghost: true }, mem: [], best: {},
+  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; if (typeof this.s.assist === 'boolean') this.s.assist = this.s.assist ? 'beginner' : 'sim'; delete this.s.res; if (d.best && typeof d.best === 'object') Object.assign(this.best, d.best); this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
+  ghost(id) { try { return JSON.parse(localStorage.getItem('lucid.ghost.' + id) || 'null'); } catch { return null; } }, keep(id, d) { try { localStorage.setItem('lucid.ghost.' + id, JSON.stringify(d)); } catch { /* no room, or a private window */ } if (typeof Courses !== 'undefined') Courses.forget(id); },
+  save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem, best: this.best })); } catch { /* storage unavailable */ } },
 };
 store.load();
 

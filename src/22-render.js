@@ -23,7 +23,7 @@ const U = {
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
   uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
   uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
-  uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
+  uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uWMap: u(blank), uFl: u(Array.from({ length: 6 }, () => new THREE.Vector4())), uFlOn: u(0), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
   uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank), uBadge: u(blank), uMir: u(blank), uMirM: u([new Matrix4(), new Matrix4(), new Matrix4()]),
 };
 // Whatever a material works out, only real numbers reach the picture. One broken pixel in a reflection is blurred into blocks and turns the glass and paint around you black.
@@ -125,11 +125,12 @@ let cubeFace = -12;
 const cubeCam = new THREE.PerspectiveCamera(-90, 1, .5, 1600);
 const CF = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, -1]], [[0, -1, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]].map(a => a.map(b => V3(...b)));
 const cubePos = V3();
+const lean = []; // what a reflection 128 pixels wide can do without steps aside for it
 function renderCube(focus) {
   const f = ((cubeFace % 6) + 6) % 6; if (f === 0) cubePos.copy(focus);
   cubeCam.position.copy(cubePos); cubeCam.up.copy(CF[f][1]); cubeCam.lookAt(TMP1.copy(cubePos).add(CF[f][0])); cubeCam.updateMatrixWorld();
   cubeB.texture.generateMipmaps = f === 5;
-  U.uPass.value = 1; renderer.setRenderTarget(cubeB, f); renderer.clear(true, true, false); renderer.render(scene, cubeCam); U.uPass.value = 0;
+  U.uPass.value = 1; renderer.setRenderTarget(cubeB, f); renderer.clear(true, true, false); lean.forEach(k => k(true, cubePos)); renderer.render(scene, cubeCam); lean.forEach(k => k(false, cubePos)); U.uPass.value = 0;
   if (f === 5) { const t = cubeA; cubeA = cubeB; cubeB = t; U.uCube.value = cubeA.texture; }
   cubeFace++;
 }

@@ -24,7 +24,7 @@ canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 #hint b{font-weight:500;color:var(--fg);border:1px solid var(--line);border-radius:5px;padding:2px 8px;margin-right:8px;background:rgba(7,11,28,.34)}
 #panel{position:fixed;inset:0;display:none;align-items:center;justify-content:flex-start;padding-left:9vw;background:linear-gradient(90deg,rgba(4,7,20,.86),rgba(4,7,20,.42) 55%,rgba(4,7,20,.05))}
 #panel.on{display:flex}
-#panel form{width:min(400px,84vw);max-height:92vh;overflow:auto;padding-right:8px}
+#panel form{width:min(520px,84vw);max-height:92vh;overflow:auto;padding-right:8px}
 #panel h2{font-weight:200;font-size:40px;letter-spacing:.14em;margin:0 0 18px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:10px 0;border-bottom:1px solid var(--line);min-height:46px}
 .row label{color:var(--dim)}
@@ -40,6 +40,13 @@ canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 .keys b{font-weight:500;color:var(--fg)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
 #fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10vw;background:#01060b;font-size:18px}
+#run{position:fixed;top:4.6vh;left:50%;transform:translateX(-50%);display:flex;gap:26px;align-items:baseline;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
+#run.on,#chain.on,#toast.on{opacity:1}#run span{color:var(--dim)}#run b{font-weight:400;font-size:22px;min-width:3.2em;text-align:center}
+#chain{position:fixed;left:50%;top:9vh;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .35s;pointer-events:none;text-shadow:0 2px 18px rgba(0,0,0,.75);font-variant-numeric:tabular-nums}
+#chain div{font-weight:200;font-size:58px;line-height:1;letter-spacing:.02em}#chain sup{font-size:22px;font-weight:400;color:var(--warm);margin-left:10px;vertical-align:top}#chain p{margin:8px 0 0;color:var(--dim);white-space:pre}
+#toast{position:fixed;left:50%;top:27vh;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .5s;pointer-events:none;text-shadow:0 1px 14px rgba(0,0,0,.8)}#toast b{display:block;font-weight:200;font-size:34px;letter-spacing:.06em}#toast span{color:var(--dim)}
+#rbar{position:fixed;left:9vw;right:9vw;bottom:5vh;opacity:0;transition:opacity .5s;pointer-events:none;color:var(--dim);font-size:13px}#rbar.on{opacity:1}#rbar i{display:block;height:2px;background:var(--line);margin-bottom:10px}#rbar i u{display:block;height:2px;width:0;background:var(--warm)}#rbar b{font-weight:500;color:var(--fg);margin:0 6px 0 16px}
+.go2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;padding:12px 0}.go2 button{font:inherit;text-align:left;color:var(--fg);background:rgba(244,237,226,.05);border:1px solid var(--line);border-radius:7px;padding:8px 11px;cursor:pointer;min-height:56px}.go2 button:hover{border-color:var(--warm)}.go2 b{display:block;font-weight:400}.go2 i{font-style:normal;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 #stats{position:fixed;top:10px;left:12px;font:12px/1.4 ui-monospace,monospace;color:var(--dim);white-space:pre;pointer-events:none;display:none}
 @media (prefers-reduced-motion:reduce){#title,#hint{transition-duration:.01s}}
 </style>
@@ -51,6 +58,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 <div id="hint" aria-live="polite"></div>
 <div id="panel" role="dialog" aria-label="Settings"><form onsubmit="return false">
 <h2>Lucid</h2>
+<div class="go2" id="go2" aria-label="Drive somewhere"></div>
+<div class="acts" style="margin:4px 0 14px"><button type="button" id="bAgain">Start the run again</button><button type="button" id="bReplay">Watch the replay</button></div>
 <div class="row"><label for="sVol">Volume</label><input id="sVol" type="range" min="0" max="100"></div>
 <div class="row"><label for="sMute">Mute</label><input id="sMute" type="checkbox"></div>
 <div class="row"><label id="lq">Quality</label><div class="seg" id="sQ" role="group" aria-labelledby="lq"><button type="button" data-v="low">Low</button><button type="button" data-v="medium">Medium</button><button type="button" data-v="high">High</button></div></div>
@@ -60,10 +69,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 <div class="row"><label for="sSens">Look speed</label><input id="sSens" type="range" min="20" max="250"></div>
 <div class="row"><label for="sInv">Invert look up and down</label><input id="sInv" type="checkbox"></div>
 <div class="row"><label id="lg">Gearbox</label><div class="seg" id="sG" role="group" aria-labelledby="lg"><button type="button" data-v="auto">Automatic</button><button type="button" data-v="manual">Manual</button></div></div>
-<div class="row"><label for="sAssist">Steering assist</label><input id="sAssist" type="checkbox"></div>
+<div class="row"><label id="la">Driving help</label><div class="seg" id="sA" role="group" aria-labelledby="la"><button type="button" data-v="beginner">Beginner</button><button type="button" data-v="sport">Sport</button><button type="button" data-v="sim">Simulation</button></div></div>
+<div class="row"><label id="lh">Ghost of your best run</label><div class="seg" id="sH" role="group" aria-labelledby="lh"><button type="button" data-v="on">Shown</button><button type="button" data-v="off">Hidden</button></div></div>
 <div class="acts"><button type="button" class="main" id="bResume">Return to the dream</button><button type="button" id="bReset">Dream it anew</button></div>
-<p class="keys"><b>WASD</b> move, drive &nbsp; <b>Mouse</b> look &nbsp; <b>Space</b> jump, rise, handbrake &nbsp; <b>Space twice</b> fly &nbsp; <b>Shift</b> sprint, dive, clutch kick &nbsp; <b>E</b> enter, leave &nbsp; <b>C</b> call or free the car &nbsp; <b>R / F</b> gear up, down &nbsp; <b>V</b> camera &nbsp; <b>T</b> time of day &nbsp; <b>P</b> photo mode &nbsp; <b>M</b> mute</p>
+<p class="keys"><b>WASD</b> move, drive &nbsp; <b>Mouse</b> look &nbsp; <b>Space</b> jump, rise, handbrake &nbsp; <b>Space twice</b> fly &nbsp; <b>Shift</b> sprint, dive, clutch kick &nbsp; <b>E</b> enter, leave &nbsp; <b>C</b> call or free the car &nbsp; <b>R / F</b> gear up, down &nbsp; <b>V</b> camera &nbsp; <b>T</b> time of day &nbsp; <b>P</b> photo mode &nbsp; <b>X</b> start the run again &nbsp; <b>B</b> replay &nbsp; <b>M</b> mute</p>
 </form></div>
+<div id="run"><span id="rName"></span><b id="rTime"></b><span id="rPts"></span></div>
+<div id="chain"><div><span id="cPts"></span><sup id="cMul"></sup></div><p id="cWhat"></p></div>
+<div id="toast" role="status"></div>
+<div id="rbar"><i><u id="rpos"></u></i>Replay <b>V</b>camera <b>A D</b>wind <b>Space</b>pause <b>B</b>leave</div>
 <div id="stats"></div>
 <div id="fatal"></div>
 <script>/* the picture engine comes from a CDN: say so if it cannot be reached */addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT'||/module|import|fetch/i.test(e.message||'')){var g=document.getElementById('go');if(g)g.textContent='Could not load Three.js. Check your internet connection, then reload.';}},true);</script>

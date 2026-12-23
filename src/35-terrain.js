@@ -39,12 +39,13 @@ renderer.setClearColor(0x000000, 1); trail.clear();
 const TRAIL = 'vec4 trailAt(vec3 P){float f=ss(48.,40.,max(abs(P.x-uFocus.x),abs(P.z-uFocus.z)));return f>0.?textureLod(uTrail,P.xz/100.,0.)*f:vec4(0.);}\n';
 
 // ---------- terrain material ----------
+const TMPN = V3();
 const terrainMat = mkMat({
   vs: `varying vec3 vP,vN; void main(){vec4 w=modelMatrix*vec4(position,1.); vec3 n=normal; w.xyz=foldP(w.xyz,n); vP=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fs: HUV + TRAIL + `varying vec3 vP,vN;
+  fs: HUV + TRAIL + `uniform sampler2D uWMap;varying vec3 vP,vN;
   void main(){
     vec3 P=vP,N=normalize(vN),V=normalize(cameraPosition-P); float dist=length(cameraPosition-P);
-    float s=P.x-coast(P.z),d=-s; vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=texture(uNoise,P.xz*.61);
+    float s=P.x-coast(P.z),d=-s; vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=mix(texture(uNoise,P.xz*.61),vec4(.5),ss(50.,220.,dist)); { float w=ss(-560.,-700.,P.x); if(w>0.){const mat2 R=mat2(.788,-.616,.616,.788);vec2 q=R*P.xz;n3=mix(n3,mix(texture(uNoise,P.xz*.61)*.5+texture(uNoise,q*.233)*.5,texture(uNoise,q*.057),ss(10.,55.,dist)),w);n2=mix(n2,mix(n2*.5+texture(uNoise,q*.031)*.5,texture(uNoise,P.zx*.0137+.37),ss(60.,320.,dist)),w);n1=mix(n1,n1*.45+texture(uNoise,P.zx*.0031).gbar*.55,w);} } /* far away the fine grain gives way to broad patches, so nothing repeats */
     vec3 alb; float ro=.9,ao=1.; vec3 emi=vec3(0.); float refl=1.; vec4 tr=trailAt(P); float city=(1.-ss(-103.,-101.,P.x))*(1.-ss(4.02,4.3,P.y));
     if(s<0.||P.y>-.3){
       if(city>.5){ // asphalt, wet or dry
@@ -61,12 +62,13 @@ const terrainMat = mkMat({
       wet=max(wet,ss(.10,-.2,P.y))*ss(60.,20.,d); 
       alb=mix(sand,sand*vec3(.40,.37,.36),wet); ro=mix(.92,.16+.12*n2.r,wet*wet);
       vec2 rp=vec2(sin(P.x*3.1+n2.r*9.+P.z*.6),0.)*.10*rip*(1.-wet)*ss(50.,6.,dist);
-      vec3 Nb=bump(N,P.xz*.52,mix(.30,.03,wet)*ss(90.,10.,dist)); Nb=normalize(Nb+vec3(rp.x,0.,rp.y));
+      vec3 Nb=bump(N,P.xz*.52,mix(.30,.03,wet)*(P.x<-560.?ss(28.,4.,dist):ss(90.,10.,dist))); if(P.x<-560.){Nb=bump(Nb,mat2(.788,-.616,.616,.788)*P.xz*.147,.24*ss(110.,14.,dist));Nb=bump(Nb,P.zx*.031+.2,.26*ss(500.,60.,dist));} Nb=normalize(Nb+vec3(rp.x,0.,rp.y));
       if(tr.r>.004){float e=.045; float tx=trailAt(P+vec3(e,0.,0.)).r-trailAt(P-vec3(e,0.,0.)).r,tz=trailAt(P+vec3(0.,0.,e)).r-trailAt(P-vec3(0.,0.,e)).r; Nb=normalize(Nb+vec3(tx,0.,tz)*1.5); alb*=1.-.38*tr.r; ao=1.-.35*tr.r;}
       // grass and rock above the beach
       float hill=ss(4.4,7.,P.y+n2.r*2.)*ss(66.,80.,d); float dune=ss(34.,48.,d)*(1.-hill);
       vec3 grass=mix(vec3(.060,.085,.035),vec3(.13,.125,.050),n1.a)*(.6+.8*n3.r); vec3 dg=mix(vec3(.30,.25,.13),vec3(.20,.20,.095),n2.b);
       alb=mix(alb,dg*(.7+.5*n3.b),dune*ss(.44,.60,n1.b*.5+n2.r*.5)*.85); alb=mix(alb,grass,max(hill,ss(74.,79.,d)*(1.-ss(-103.,-101.,P.x))));
+      if(P.x<-440.){vec4 wm=texture(uWMap,(vec2(P.x+2440.,P.z+800.)/2.5+.5)/vec2(817.,641.));vec3 duff=mix(vec3(.050,.040,.024),mix(vec3(.10,.075,.040),vec3(.26,.085,.022),wm.a),n3.r*.6+n2.g*.4);alb=mix(alb,duff,wm.b*.85);ao*=1.-.38*wm.b;float ed=ss(3.,.6,wm.g+n2.r*2.-1.);alb=mix(alb,mix(vec3(.13,.105,.075),vec3(.20,.17,.13),n3.r),ed*.7);}
       float steep=ss(.80,.62,N.y); vec3 rock=mix(vec3(.10,.095,.10),vec3(.21,.18,.165),n2.r)*(.7+.6*n3.a); alb=mix(alb,rock,steep*ss(3.,6.,P.y)); ro=mix(ro,.85,hill);
       if(uMem[11]>.01&&dune>.1){vec2 q=P.xz*1.4,c=floor(q);vec2 h=h22(c);float r=length(fract(q)-.25-.5*h);float f=ss(.16,.03,r)*step(.72,h.x);emi+=mix(vec3(.9,.30,.55),vec3(.35,.65,1.),h.y)*f*uMem[11]*dune*.9*ss(70.,20.,dist);}
       vec3 c=shade(P,Nb,V,alb,ro,0.,ao)+emi;

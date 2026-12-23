@@ -30,9 +30,14 @@ function heightRaw(x, z) {
   { const w = sstep(TUN.z0 - 16, TUN.z0 + 3, z) * (1 - sstep(TUN.z1 - 3, TUN.z1 + 16, z)); if (w > 0) { const m = Math.max(sstep(8, 12, TUN.x - x), sstep(8, 12, x - TUN.x) * (1 - sstep(17, 44, x - TUN.x))); if (m > 0) h = Math.max(h, lerp(h, 12.2 + 1.6 * noise2(x * .09, z * .07), w * m)); } } // the spur of the hill the tunnel goes through
   return h;
 }
+// the western highlands, on a grid of their own that meets the first one at x = -640
+const WX0 = -2440, WN = 721;
+function westRaw(x, z) { const k = sstep(-650, -860, x), n = fbm2(x * .0042 + 3, z * .0042, 5), rim = Math.max(sstep(560, 790, Math.abs(z)), sstep(-2240, -2430, x)); const w = 46 + 62 * (n + .12) + 5 * fbm2(x * .03, z * .03, 3) + rim * (70 + 60 * (fbm2(x * .008, z * .008, 4) + .3)); return k <= 0 ? heightRaw(x, z) : k >= 1 ? w : lerp(heightRaw(x, z), w, k); }
+const HW_ = new Float32Array(WN * TN); for (let j = 0; j < TN; j++) for (let i = 0; i < WN; i++) { const x = WX0 + i * TS, z = TZ0 + j * TS; HW_[j * WN + i] = Tracks.shape(x, z, westRaw(x, z)); }
 const HG = new Float32Array(TN * TN);
-for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) HG[j * TN + i] = heightRaw(TX0 + i * TS, TZ0 + j * TS);
+for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = TX0 + i * TS, z = TZ0 + j * TS, h = heightRaw(x, z); HG[j * TN + i] = x < -430 ? Tracks.shape(x, z, h) : h; }
 function terrainY(x, z) {
+  if (x < TX0) { const fx = clamp((x - WX0) / TS, 0, WN - 1.001), fz = clamp((z - TZ0) / TS, 0, TN - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j, k = j * WN + i, h10 = HW_[k + 1], h01 = HW_[k + WN]; return a + b <= 1 ? HW_[k] + (h10 - HW_[k]) * a + (h01 - HW_[k]) * b : HW_[k + WN + 1] + (h01 - HW_[k + WN + 1]) * (1 - a) + (h10 - HW_[k + WN + 1]) * (1 - b); }
   const fx = clamp((x - TX0) / TS, 0, TN - 1.001), fz = clamp((z - TZ0) / TS, 0, TN - 1.001), i = fx | 0, j = fz | 0, a = fx - i, b = fz - j, k = j * TN + i;
   const h00 = HG[k], h10 = HG[k + 1], h01 = HG[k + TN], h11 = HG[k + TN + 1];
   return a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b);

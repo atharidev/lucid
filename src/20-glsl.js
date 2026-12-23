@@ -7,7 +7,7 @@ uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPl
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
-uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;
+uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;uniform vec4 uFl[6];uniform float uFlOn;
 uniform samplerCube uCube,uNebula;
 uniform sampler3D uLV,uLD;
 uniform sampler2DShadow uShadow,uShadowF;
@@ -227,6 +227,8 @@ vec3 ambient(vec3 P,vec3 N,float ng,float sp){
   vec3 s=mix(vec3(.050,.034,.092),vec3(.115,.098,.195),u)+vec3(.17,.075,.17)*max(-N.x,0.)+vec3(.05,.07,.15)*max(N.x,0.);
   return mix(mix(g,n,ng),s,sp);
 }
+// the floodlights nearest to you on a night circuit: tall white lamps, wide pools that meet
+vec3 flood(vec3 P,vec3 N){vec3 s=vec3(0.);for(int i=0;i<6;i++){vec3 v=uFl[i].xyz-P;float d2=dot(v,v),l=sqrt(d2);s+=vec3(.92,.96,1.)*uFl[i].w*(.22+.78*max(dot(N,v/l),0.))*ss(75.,20.,l)/(1.+d2*.0045);}return s*uFlOn;}
 float D_ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d+1e-5);}
 vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,float envW){
   float sp=spaceAt(P.y),ng=nightAt(P);
@@ -252,7 +254,7 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
   vec3 direct=kc*sh*nl;
   vec3 diffC=alb*(1.-me);
-  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N); if(tn>0.)pl+=tunL(P,N)*tn;
+  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N); if(tn>0.)pl+=tunL(P,N)*tn; if(uFlOn>.01)pl+=flood(P,N);
   vec3 o=diffC*(direct*.95+(amb+pl)*ao);
   o+=direct*F*min(D_ggx(nh,a)*vis,14.);
   vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);
