@@ -42,8 +42,8 @@ const Hands = (() => {
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
   void main(){ float k=1.-ss(-.005,.105,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
     vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x)); float ng=nightAt(vP);
-    if(uCab>.01)c+=al*(ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))*mix(2.2,5.5,ng)*(.6+.4*max(M.y,0.))+vec3(.62,.40,.26)*uCab*.30);
-    c+=uGlowC*pow(1.-max(dot(N,V),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
+    if(uCab>.01)c+=al*(cabL(transpose(mat3(uCarM)),(uCarM*vec4(vP,1.)).xyz+vec3(0.,.5,0.),M)*.85+vec3(.62,.40,.26)*uCab*.30);
+    c+=uGlowC*pow(max(1.-max(dot(N,V),0.),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
     gl_FragColor=vec4(atmos(c,vP),A);}`;
   const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab } }, vs, fs });
   return { geo, grip, free, mat };

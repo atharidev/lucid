@@ -157,7 +157,7 @@ const Shop = (() => {
   float almond(vec3 q,float ax){float s=ax-.632,yc=.507+.12*s+.25*s*s;return q.z>1.5?(length(vec2(s/.150,(q.y-yc)/(.050-.03*s)))-1.)*.045:1.;}
   float tailD(vec3 q,float ax){if(q.z>-1.84||q.y<.60)return 1.;float s=ax-.545,l=rbx(vec2(s-.10*(q.y-.76),q.y-.765),vec2(.190,.067),.058);float b=rbx(vec2(ax,q.y-(.818-.03*ax*ax)),vec2(.44,.024),.012);return smin2(l,b);}
   `.replace('float tailD', 'float smin2(float a,float b){float h=max(.03-abs(a-b),0.)/.03;return min(a,b)-h*h*.0075;}\n  float tailD');
-  const cfs = (pass, gen) => `uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;uniform vec2 uTurn;${gen ? Lamps.glsl : ''}${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk,uPopK;uniform vec4 uPop;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
+  const cfs = (pass, gen) => `uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;uniform vec2 uTurn;uniform mat3 uAx;${gen ? Lamps.glsl : ''}${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk,uPopK;uniform vec4 uPop;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
   // Innocent Blue Mica: violet-blue with a cool flake, going to navy at the edges
   ${gen ? `vec3 paint(float c){vec3 a=mix(uPa,uPb,ss(.0,.75,c));return mix(a,uPc,ss(.70,1.,c)*.7);}
   // the drawn panels: side, top and the two ends, laid on the skin from the direction it faces
@@ -166,7 +166,7 @@ const Shop = (() => {
   void main(){
     if(uFade<.999&&h21(gl_FragCoord.xy)>uFade)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=normalize(cameraPosition-P),N=normalize(vN),q=vL;bool bk=!gl_FrontFacing;float dist=distance(P,cameraPosition);float ax=abs(q.x);
     ${pass === 'glass' ? `if(ty!=1.)discard;${gen ? 'vec3 w=wgt(vO);vec4 b=lay(tB,q,w,vO.z);float ld=lmp(q,ax);bool cov=ld<0.;if(cov&&bk)discard;if(!cov&&(b.r<.5||b.g>.5))discard;' : 'float d=min(min(wSide(q,ax),wScr(q,ax)),wRear(q,ax));if(d>0.)discard;float hdl=q.z<-.680+.30*(q.y-.872)&&q.z>-.84&&ax>.45?1.:0.;if(hdl>.5&&d<0.&&q.z>-.84&&wRear(q,ax)>0.)discard;'}
-    if(dot(N,V)<0.)N=-N;float f=.045+.93*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);vec3 e=textureLod(uCube,R,0.).rgb;if(uSpace>.4)e=max(e,cosmos(R));float in1=bk?.10:1.;vec3 c=e*f*in1;float sp=pow(max(dot(N,normalize(V+mix(uSunDir,uMoonDir,nightAt(P)))),0.),900.)*12.*(1.-nightAt(P))*in1;c+=uSunCol*sp;
+    if(dot(N,V)<0.)N=-N;float f=.045+.93*pow(max(1.-max(dot(N,V),0.),0.),5.);vec3 R=reflect(-V,N);vec3 e=textureLod(uCube,R,0.).rgb;if(uSpace>.4)e=max(e,cosmos(R));float in1=bk?.10:1.;vec3 c=e*f*in1;float sp=pow(max(dot(N,normalize(V+mix(uSunDir,uMoonDir,nightAt(P)))),0.),900.)*12.*(1.-nightAt(P))*in1;c+=uSunCol*sp;
     float sun=q.z>-.1?ss(-.055,-.02,-(q.z+.004+.27*ax*ax)-.0+.0):0.;float a=bk?.05+.5*sun*0.:clamp(.60+f+(q.z<-.86?.16:0.),0.,1.);c+=vec3(.006,.008,.012)*in1;
     ${gen ? 'if(cov){float a2=clamp(f*1.15+.04,0.,1.);gl_FragColor=vec4(atmos((e*f+uSunCol*sp+vec3(.02,.022,.026)*(.25+e))/max(a2,.05),P),a2*uFade);return;}' : ''}
     // heated rear window
@@ -211,7 +211,7 @@ const Shop = (() => {
 `}
     ${gen ? 'if(ty==1.&&uPopK>.002&&ax>uPop.x&&ax<uPop.y&&q.z>uPop.z&&q.z<uPop.w&&vO.y>.4)discard;' : ''}
     if(ty==8.){float l=ply(vec2(q.z,ax),true)-.004;if(l>-.0008)discard;}
-    if(isP&&bk&&ty!=3.){vec3 al=vec3(.060,.057,.062);if(q.y>.9)al=vec3(.070,.068,.072);vec3 amb=ambient(P,vec3(0.,1.,0.),nightAt(P),spaceAt(P.y));gl_FragColor=vec4(atmos(shade(P,-N,V,al,.95,0.,.5)+al*(amb*mix(1.5,3.2,nightAt(P))+vec3(.16,.10,.06)*uDash*exp(-2.2*length(q-vec3(-.36,.85,.3)))),P),1.);return;}
+    if(isP&&bk&&ty!=3.){vec3 al=vec3(.060,.057,.062);if(q.y>.9)al=vec3(.070,.068,.072);gl_FragColor=vec4(atmos(shade(P,dot(N,V)<0.?-N:N,V,al,.95,0.,.5)+al*(cabL(uAx,q,dot(N,V)<0.?-N:N)*.8+vec3(.16,.10,.06)*uDash*exp(-2.2*length(q-vec3(-.36,.85,.3)))),P),1.);return;}
     if(dot(N,V)<0.)N=-N;
     vec3 c;
     if(isP||ty==10.){ float flat1=max(gloss,trim); float nv=max(dot(N,V),0.);vec3 al=paint(nv);float me=${gen ? '.35*uFlk' : '.35'};${gen ? 'vec3 tn=max(mA.rgb-pt,0.)/max(1.-pt,.02);tn*=tn;if(ty==1.){vec3 ti=min(mA.rgb/max(pt,.02),1.);al*=ti*ti;flat1=1.-pt;}' : ''}
@@ -219,7 +219,7 @@ const Shop = (() => {
       ${gen ? 'if(carb>.5){vec2 w=(abs(vO.y)>.6?q.xz:abs(vO.x)>.6?q.zy:q.xy)*210.;vec2 i=floor(w);float s=step(mod(i.x+i.y,4.),1.5);vec2 f=fract(w)-.5;float sh=s>.5?1.-1.6*f.x*f.x:1.-1.6*f.y*f.y;al=mix(mix(vec3(.010),vec3(.034),s)*sh,vec3(.018),ss(1.2,5.,dist));me=.1;}' : ''}al*=shade2; vec3 Nf=normalize(N+(h33(floor(q*700.))-.5)*.10*ss(5.,1.,dist)*(1.-flat1)*(ty==10.?0.:1.));
       float ao=mix(.5,1.,ss(.14,.45,q.y))*mix(.4,1.,shade2); al*=1.-.95*seam; al=mix(al,${gen ? 'ty==1.?tn*mix(1.,.25,lens):vec3(.012)' : 'vec3(.012)'},flat1);me*=1.-flat1;
       vec3 R=reflect(-V,N);vec3 env=textureLod(uCube,R,${gen ? 'pt<.5&&lens<.5?3.:.15' : 'trim>.5?3.:.15'}).rgb; if(uSpace>.4)env=max(env,cosmos(R)*uSpace); vec3 envB=textureLod(uCube,reflect(-V,Nf),3.2).rgb;
-      float fr=.045+.955*pow(1.-nv,5.);if(trim>.5&&gloss<.5)fr*=.55;${gen ? 'if(pt<.5&&lens<.5)fr*=.35;' : ''}fr*=1.-.9*seam;
+      float fr=.045+.955*pow(max(1.-nv,0.),5.);if(trim>.5&&gloss<.5)fr*=.55;${gen ? 'if(pt<.5&&lens<.5)fr*=.35;' : ''}fr*=1.-.9*seam;
       c=shadeP(P,Nf,V,al,.42,me,ao,envB,1.)+al*envB*${gen ? 'mix(.35,1.2,uFlk)' : '1.2'}*(1.-flat1);
       float ng=nightAt(P),sp=spaceAt(P.y);vec3 kd=normalize(mix(uSunDir,uMoonDir,ng));vec3 kc=mix(mix(uSunCol,uMoonCol*2.,ng),vec3(1.45,1.12,.80),sp);float sh=shadowAt(P,N);vec3 H=normalize(kd+V);float nh=max(dot(N,H),0.);
       c=c*(1.-fr)+env*fr*ao*1.05+kc*sh*(pow(nh,1400.)*11.+pow(nh,180.)*.45)*step(0.,dot(N,kd))*(1.-seam);
@@ -239,13 +239,14 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
       if(ty==9.){al*=.35;bool hl=q.z>1.4&&q.y>.45;float pat=1.;if(hl){vec2 u=vec2(ax-(ax<.592?.540:.642),q.y-.553);float r=length(u);pat=.22+1.6*ss(.034,.0,r)+.35*ln(r-.036,.002);pat*=.86+.14*step(.5,fract(u.x*130.));}emi=vC.rgb*vC.rgb*em*(hl?max(uHeadOn*uAct,uLit)*pat:.12+.18*max(uHeadOn*uAct,uLit));if(q.z<-1.9)emi+=al*2.*(uBrakeOn*uAct);}
       if(ty==11.){vec3 t=texture(uAtlas,vU).rgb;if(t.g<.35)discard;}
       // inside the lamps: polished cups and coloured glass that light by what they are for
-      if(ty>14.5&&ty<18.5){ float hd=max(uHeadOn*uAct,uLit),fl=sin(vU.x*6.2832*14.),nv0=max(dot(N,V),0.); if(me>.5)N=normalize(N+cross(N,V)*fl*.10); vec3 ec=textureLod(uCube,reflect(-V,N),me>.5?1.2:.3).rgb; float fr=.05+.95*pow(1.-nv0,5.);
+      if(ty>14.5&&ty<18.5){ float hd=max(uHeadOn*uAct,uLit),fl=sin(vU.x*6.2832*14.),nv0=max(dot(N,V),0.); if(me>.5)N=normalize(N+cross(N,V)*fl*.10); vec3 ec=textureLod(uCube,reflect(-V,N),me>.5?1.2:.3).rgb; float fr=.05+.95*pow(max(1.-nv0,0.),5.);
         float pw=ty<15.5?hd:ty<16.5?hd*.42+uBrakeOn*uAct*2.6:ty<17.5?uRev*uAct:(q.x>0.?uTurn.x:uTurn.y)*1.4+(q.z>0.?hd*.10:0.); vec3 lc=al; float rib=ty>15.5&&me<.5?.72+.28*sin(vU.y*44.)*ss(6.,1.5,dist):1.;
         c=me>.5?ec*(al*.85+.08)*(.55+.45*nv0)+al*.02:al*rib*(ec*.35+textureLod(uCube,N,5.).rgb*.55+.015)+ec*fr; c+=lc*em*pw*rib*(ty>15.5?1.25:1.); gl_FragColor=vec4(atmos(c,P),1.);return; }
       if(ty==12.){ vec2 g=dom(q*1.,N)*1.;vec2 s=vec2(0.);if(dist<1.6){vec2 gp=dom(q,N)*34.;float a=texture(uNoise,gp).b,b=texture(uNoise,gp.yx+.37).a;s=(vec2(a,b)-.5)*.30*ss(1.6,.5,dist);}Nb=normalize(N+vec3(s.x,s.y,-s.x)); }
       if(ty==13.){ float r=length(q.yz),a=atan(q.z,q.y);vec2 h=vec2(fract(a*36./6.2832+floor((r-.10)*60.)*.5)-.5,fract((r-.10)*60.)-.5);if(abs(q.x)<.03&&r>.10&&r<.16&&length(h*vec2(r*6.2832/36.,1./60.))<.0032)al*=.05; }
       bool in2=ax<.80&&abs(q.z)<1.12&&q.y>.2&&ty!=7.&&ty!=13.;
-      c=shade(P,Nb,V,al,ro,me,in2&&ty!=9.?.8:1.)+emi; if(in2&&me<.95){float up=.45+.55*max(N.y,0.)+.25*max(-N.z,0.);float ng=nightAt(P);c+=al*(ambient(P,vec3(0.,1.,0.),ng,spaceAt(P.y))*mix(5.,13.,ng)*up*ss(.15,.95,q.y)+vec3(.62,.40,.26)*uDash*exp(-2.1*length(q-vec3(-.36,.85,.25))));} }
+      if(in2&&me<.5&&ty!=9.&&ty!=5.)al=al*.95+vec3(.0150,.0145,.0150); /* black vinyl and cloth still give back a few percent of the light */
+      c=shade(P,Nb,V,al,ro,me,in2&&ty!=9.?.8:1.)+emi; if(in2&&me<.95){c+=al*(cabL(uAx,q,Nb)+vec3(.62,.40,.26)*uDash*exp(-2.1*length(q-vec3(-.36,.85,.25))));} }
     gl_FragColor=vec4(atmos(c,P),1.);`} }`;
   const paints = {}; // one program for every mapped car, its panels and colours handed in
   const mats = (cu, gen) => { const k = gen ? 'gen' : 'fd'; paints[k] = paints[k] || [cfs('op', gen), cfs('glass', gen)]; return [mkMat({ vs, fs: paints[k][0], uniforms: { ...cu }, side: THREE.DoubleSide }), mkMat({ vs, fs: paints[k][1], uniforms: { ...cu }, side: THREE.DoubleSide, transparent: true, depthWrite: false })]; };
@@ -258,7 +259,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
   const REST = { p: V3(.015, .205, .175), r: V3(1.02, 0, .5) }, HELD = { p: V3(.02, -.015, -.150), r: V3(.16, 0, .10) };
   // ---- a whole car out of its pieces. o: C spec, body, kit, wh, hub, cab {cabn, dialAt}, pit [dy, dz], lids {g, y, z, up}, cu, gen
   const assemble = o => {
-    const C = o.C, cu = Object.assign({ uFade: u(1), uRev: u(0), uDash: u(1), uAct: u(0), uLit: u(0), uTurn: u(new THREE.Vector2()) }, o.cu || {}), [mOp, mGl] = mats(cu, o.gen), root = new THREE.Group(), hull = new THREE.Group(), pit = new THREE.Group(), live = new THREE.Group(), still = new THREE.Group(); root.add(hull); root.add(live); hull.add(pit); hull.add(still); scene.add(root); hull.position.set(0, -C.cg, -(C.cz || 0)); if (o.pit) pit.position.set(0, o.pit[0], o.pit[1]);
+    const C = o.C, cu = Object.assign({ uFade: u(1), uRev: u(0), uDash: u(1), uAct: u(0), uLit: u(0), uTurn: u(new THREE.Vector2()), uAx: u(new THREE.Matrix3()) }, o.cu || {}), [mOp, mGl] = mats(cu, o.gen), root = new THREE.Group(), hull = new THREE.Group(), pit = new THREE.Group(), live = new THREE.Group(), still = new THREE.Group(); root.add(hull); root.add(live); hull.add(pit); hull.add(still); scene.add(root); hull.position.set(0, -C.cg, -(C.cz || 0)); if (o.pit) pit.position.set(0, o.pit[0], o.pit[1]);
     const add = (g, m, p = hull, cast = true) => { const w = new THREE.Mesh(g, m); w.layers.set(1); w.frustumCulled = false; p.add(w); if (cast) caster(w); return w; };
     const lv = new THREE.Group(); hull.add(lv); const lg = o.lids; add(join([[o.body], [o.kit]]).build(true), mOp, lv); const gls = add(o.body.build(true), mGl, hull, false); gls.renderOrder = 72; gls.frustumCulled = true; const inside = add(join([[o.cab.cabn], [stub, new Matrix4().makeTranslation(DX, .745, .108).multiply(new Matrix4().makeRotationX(TILT))]]).build(true), mOp, pit, false);
     let lids = null; if (lg) { lids = add(lg.g.build(true), mOp); lids.matrixAutoUpdate = false; lids.frustumCulled = false; }

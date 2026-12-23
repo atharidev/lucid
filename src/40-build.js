@@ -136,7 +136,7 @@ void main(){
     if(id.y<1.){float dy=uv.y,wd=fwidth(uv.y); vec2 tg=uv*vec2(4.6,13.)+vec2(.5*step(.5,fract(uv.y*6.5)),0.),tf=fract(tg); float jn=mix(step(.05,tf.x)*step(.12,tf.y),.9,ss(7.,22.,dist)); float dd=1.-bandAA(-1.,1.02,dy,wd); vec3 br=mix(alb*.55,vec3(.16,.09,.07),step(.5,s1))*(.75+.5*h21(floor(tg)))*mix(.45,1.,jn); wall=mix(br,wall,dd); wall*=1.-.35*bandAA(1.0,1.06,dy,wd); wall*=mix(.55,1.,ss(.0,.5,dy+.22*n1.a)); } wall*=1.-.45*ss(.45,.8,texture(uNoise,vec2(uv.x*.35,uv.y*.02)).r)*ss(.2,.0,f.y-.1); // rain streaks
     if(s3>.6){vec2 t=fract(uv*vec2(5.,10.));wall*=1.-.22*(1.-step(.06,t.x)*step(.09,t.y))*ss(26.,6.,dist);} else if(s3<.25)wall*=1.-.35*bandAA(-.02,.03,fract(uv.y/fh),w.y);
     float h=h21(id+floor(sd*255.)*3.1),lit=step(h,.34+.16*s1); float gl=wn*mul;
-    vec3 T=vec3(N.z,0.,-N.x); vec3 rd=vec3(dot(-V,T)/bw*2.,-V.y/fh*2.,max(dot(-V,-N),.05)*.62); vec3 rp=vec3(f*2.-1.,-1.); vec3 tt=(sign(rd)-rp)/rd; float tm=min(tt.x,min(tt.y,tt.z)); vec3 hp=rp+rd*tm; 
+    vec3 T=vec3(N.z,0.,-N.x); vec3 rd=vec3(dot(-V,T)/bw*2.,-V.y/fh*2.,max(dot(-V,-N),.05)*.62); rd.xy+=(1.-step(1e-4,abs(rd.xy)))*2e-4; /* never exactly level or straight on: that was nought over nought */ vec3 rp=vec3(f*2.-1.,-1.); vec3 tt=(sign(rd)-rp)/rd; float tm=min(tt.x,min(tt.y,tt.z)); vec3 hp=rp+rd*tm; 
     vec3 warm=mix(vec3(1.,.62,.30),vec3(.75,.86,1.),step(.74,h21(id*1.7+sd*40.))); if(h>.32)warm=vec3(.95,.42,.30);
     float shd=.30+.70*exp(-2.2*length(hp-vec3(0.,.85,.1))); if(tm==tt.z)shd*=.8+.4*step(.3,h21(floor(hp.xy*3.)+id)); float cur=step(.55,h21(id+7.7))*ss(.30,.28,abs(abs(f.x*2.-1.)-1.)); 
     vec3 room=warm*shd*mix(1.,.45,cur)*(.55+.9*h21(id+3.3)); float far=ss(30.,110.,dist); room=mix(room,warm*.42,far*.8);
@@ -186,7 +186,7 @@ const builtMat2 = mkMat({ vs: builtVS, fs: builtFS, side: THREE.DoubleSide });
 function addStatic(geo, { cast = true, layer = 0, mat = builtMat, pad = 0, order = 0 } = {}) { const g = geo.isBufferGeometry ? geo : geo.build(); if (geo.free) geo.free(); if (!g.index.count) return null; if (pad) g.boundingSphere.radius += pad; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.layers.set(layer); m.renderOrder = order; scene.add(m); if (cast) caster(m); return m; }
 
 // glass: thin, mostly reflection
-const glassMat = mkMat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vs: builtVS, fs: `varying vec3 vP,vN;varying vec2 vU;varying vec4 vC,vM;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.90*pow(1.-max(dot(N,V),0.),4.);vec3 R=reflect(-V,N);vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,.6).rgb;
+const glassMat = mkMat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vs: builtVS, fs: `varying vec3 vP,vN;varying vec2 vU;varying vec4 vC,vM;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.90*pow(max(1.-max(dot(N,V),0.),0.),4.);vec3 R=reflect(-V,N);vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,.6).rgb;
   float s=ss(.48,.5,fract((vU.x+vU.y*.6)*.23))*ss(.62,.6,fract((vU.x+vU.y*.6)*.23))*.02; vec3 c=e*f+s*konLight(vP+N*.3,N)+vC.rgb*.004; float a=clamp(f+vC.a+s,0.,1.); gl_FragColor=vec4(atmos(c/max(a,.02),vP),a);}` });
 
 // ---------- lamps of the city, baked into a small volume that everything samples ----------

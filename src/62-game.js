@@ -80,23 +80,26 @@ const Game = (() => {
   const S = store.s; function paintPanel() { $('sVol').value = S.vol; $('sMute').checked = S.mute; $('sAuto').checked = S.auto; $('sSens').value = S.sens; $('sInv').checked = S.inv; $('sAssist').checked = S.assist; for (const [id, v] of [['sQ', S.q], ['sG', S.gear]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v); }
   function settings(on) { if (on) { if (G.state === 'photo') photo(false); if (G.state !== 'play') return; G.state = 'panel'; G.frozen = true; paintPanel(); $('panel').classList.add('on'); I.keys.clear(); lockWanted = false; document.exitPointerLock?.(); Snd.hush(true); $('bResume').focus(); } else { if (G.state !== 'panel') return; $('panel').classList.remove('on'); G.state = 'play'; G.frozen = false; I.ev.length = 0; I.lx = I.ly = 0; Snd.hush(false); canvas.focus(); wantLock(); } }
   const bind = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e); store.save(); paintPanel(); });
-  bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) setRes(1); }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
-  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); S.res = 1; } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
+  bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) { if (lvl !== S.q) level(S.q); setRes(1); } }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
+  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
   $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
-  function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
-  // the picture follows the frame rate: sharpness gives way first, and where that does not help, the planting and the shadows do. What this computer can carry is remembered.
-  let fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, ceil = 1, hold = 45, tried = 0, msWas = 0, stuck = 0, settle = 0;
+  function level(v) { lvl = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
+  function quality(v) { S.q = v; level(v); }
+  // The picture follows the frame rate. Sharpness gives way first, a little; detail only when the game is truly slow, one step at a time, and it comes back once there is room.
+  // Nothing chosen here is remembered: S.q is what the player asked for, lvl is what this moment can carry. (A 100 Hz screen shows an 11 ms frame for 20 ms: that is not a slow computer.)
+  const TIER = ['low', 'medium', 'high'], FLOOR = { high: .76, medium: .72, low: .55 }, DROP = { high: 21.5, medium: 25 };
+  let lvl = S.q, fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, hold = 12, tried = 0, msWas = 0, stuck = 0, settle = 0;
   function rest() { settle = 2; fT = fN = fLate = 0; } // after a jolt that is not the scene's fault
   function pace(raw) {
     const early = G.state === 'title' && warm; if (!S.auto || !early && G.state !== 'play' || document.hidden || raw > .25) { fT = fN = fLate = 0; return; }
-    fT += raw; fN++; if (raw > .0215) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment msWas it can be judged
-    if (ms > (tried ? 17.3 : 17.9) || late > .12) {
-      good = 0; if (++slow < (ms > 21 && (early || G.t < 12) || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
-      if (msWas && ms > msWas * .94) stuck++; else stuck = 0; msWas = ms; settle = 1;
-      if (resScale > .62 && stuck < 2) setRes(resScale * clamp(Math.sqrt(15.6 / ms), .74, .94)); else if (S.q !== 'low') { stuck = 0; msWas = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(Math.max(resScale, .8)); } else if (resScale > .5) setRes(resScale * .9);
-      ceil = resScale; S.res = resScale; store.save();
-    } else { slow = 0; msWas = 0; stuck = 0; if (ms > 17.3 || late > .03 || resScale >= 1) { good = 0; return; } good += .6; if (good > (resScale + .06 <= ceil ? 8 : hold)) { good = 0; tried = 1; setRes(resScale + .06); S.res = resScale; store.save(); settle = 1; } else if (tried && good > 4) tried = 0; }
+    fT += raw; fN++; if (raw > .0265) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment before it can be judged
+    if (ms > 17.9 || late > .15) {
+      good = 0; if (++slow < (tried ? 1 : ms > 26 ? 2 : 3)) return; slow = 0; if (tried) { hold = Math.min(600, hold * 2.5); if (tried === 2) { tried = 0; level(TIER[TIER.indexOf(lvl) - 1]); settle = 2; return; } tried = 0; }
+      if (msWas && ms > msWas * .95) stuck++; else stuck = 0; msWas = ms; settle = 1; const lo = FLOOR[lvl];
+      if (resScale > lo + .01 && stuck < 3) setRes(Math.max(lo, resScale * clamp(Math.sqrt(15.6 / ms), .8, .94)));
+      else if (ms > (DROP[lvl] || 1e9)) { stuck = 0; msWas = 0; level(TIER[TIER.indexOf(lvl) - 1]); setRes(Math.max(resScale, .86)); settle = 2; }
+    } else { slow = 0; msWas = 0; stuck = 0; good += .6; if (tried && good > 4) tried = 0; const full = resScale > .995, up = TIER.indexOf(lvl) < TIER.indexOf(S.q); if (full && !up || good < hold * (full ? 2 : 1)) return; good = 0; settle = 1; if (full) { tried = 2; level(TIER[TIER.indexOf(lvl) + 1]); setRes(.86); settle = 2; } else { tried = 1; setRes(resScale + .06); } }
   }
   // ---- once a frame, before the physics
   function keys(dt) {
@@ -110,5 +113,5 @@ const Game = (() => {
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
   function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; Opening.begin(); canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
-  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, get level() { return lvl; }, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();

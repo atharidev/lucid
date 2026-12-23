@@ -98,13 +98,13 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 // Saved between visits: settings and the memories already found.
 const store = {
   s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: true }, mem: [],
-  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
+  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; delete this.s.res; this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
   save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem })); } catch { /* storage unavailable */ } },
 };
 store.load();
 
 const QUAL = {
-  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 0,  planar: 0,   cube: 64,  parts: .45, grass: .35, dist: .6 },
+  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 5,  planar: 0,   cube: 64,  parts: .45, grass: .35, dist: .6 },
   medium: { px: 1.25, msaa: 2, shadow: 1536, taps: 4, vol: 10, planar: .4,  cube: 96,  parts: .75, grass: .7,  dist: .8 },
   high:   { px: 1.5,  msaa: 4, shadow: 2048, taps: 9, vol: 16, planar: .55, cube: 128, parts: 1,   grass: 1,   dist: 1 },
 };
@@ -285,7 +285,7 @@ const Snd = (() => {
 const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden;uniform vec3 uGlowC;
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec3 uGlowC;
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
@@ -519,14 +519,14 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   vec3 H=normalize(kd+V); float nh=max(dot(N,H),0.),nv=max(dot(N,V),.02),vh=max(dot(V,H),0.);
   float a=max(ro*ro,.012);
   vec3 F0=mix(vec3(.04),alb,me);
-  vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
+  vec3 F=F0+(1.-F0)*pow(max(1.-vh,0.),5.);
   float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
   vec3 direct=kc*sh*nl;
   vec3 diffC=alb*(1.-me);
   vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N);
   vec3 o=diffC*(direct*.95+(amb+pl)*ao);
   o+=direct*F*min(D_ggx(nh,a)*vis,14.);
-  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
+  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);
   o+=env*Fe*ao*envW;
   o+=pl*F0*(1.-ro)*.6*ao;
   return o;
@@ -534,6 +534,17 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
 vec3 envAt(vec3 P,vec3 N,vec3 V,float ro){
   vec3 R=reflect(-V,N);
   return uPass>.5?skyLo(R):textureLod(uCube,R,ro*5.5).rgb;
+}
+// the light that comes into a car through its glass: what stands outside each window, blurred, falling on whatever faces that window. A: car to world, q: place in the car
+vec3 cabL(mat3 A,vec3 q,vec3 N){
+  if(uPass>1.5)return ambient(cameraPosition,N,uNight,uSpace)*3.;
+  vec3 s=vec3(0.);
+  vec3 f=A*vec3(0.,.42,.91),b=A*vec3(0.,.37,-.93),l=A*vec3(.91,.36,.21),r=A*vec3(-.91,.36,.21);
+  s+=textureLod(uCube,f,5.2).rgb*(.30+.70*max(dot(N,f),0.))*ss(-1.3,.7,q.z)*1.15;
+  s+=textureLod(uCube,b,5.2).rgb*(.22+.78*max(dot(N,b),0.))*ss(.9,-1.2,q.z)*.75;
+  s+=textureLod(uCube,l,5.2).rgb*(.22+.78*max(dot(N,l),0.))*(.55+.45*ss(-.8,.7,q.x))*.8;
+  s+=textureLod(uCube,r,5.2).rgb*(.22+.78*max(dot(N,r),0.))*(.55+.45*ss(.8,-.7,q.x))*.8;
+  s=mix(s,vec3(dot(s,vec3(.3,.55,.15))),.38*uNight); return s*mix(.34,1.,ss(.15,.88,q.y))*uCabG*mix(1.,2.6,uNight); /* eyes that sit in the dark open up to it */
 }
 vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shadeP(P,N,V,alb,ro,me,ao,envAt(P,N,V,ro),1.);}
 
@@ -614,15 +625,17 @@ const blank = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; return t; })();
 const u = v => ({ value: v });
 const U = {
-  uTime: u(0), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
+  uTime: u(0), uCabG: u(2.8), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
   uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
   uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
   uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
   uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank),
 };
+// Whatever a material works out, only real numbers reach the picture. One broken pixel in a reflection is blurred into blocks and turns the glass and paint around you black.
+const SAFE = '\nvoid main(){draw_();vec4 c=gl_FragColor;gl_FragColor=c.r<6e4&&c.g<6e4&&c.b<6e4&&c.r>-6e4&&c.g>-6e4&&c.b>-6e4&&c.a>-9.&&c.a<9.?c:vec4(0.);}';
 function mkMat({ vs, fs, uniforms = {}, ...o }) {
-  return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs, uniforms: Object.assign(uniforms, U), ...o });
+  return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs.replace(/void main\(\)/, 'void draw_()') + SAFE, uniforms: Object.assign(uniforms, U), ...o });
 }
 
 // ---------- noise textures ----------
@@ -826,7 +839,7 @@ const upMat = fsMat(`uniform sampler2D tA,tB; uniform vec2 uPx; uniform float uW
   gl_FragColor=vec4(s/16.*uW+texture2D(tB,vUv).rgb,1.);}`, { tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()), uW: u(1) });
 const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
   vec3 vol(vec2 uv){float z=texture2D(tD,uv).r;z=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));vec2 q=uv*uVpx-.5,f=fract(q),b=(floor(q)+.5)/uVpx;vec3 s=vec3(0.);float w=0.;for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec2 o=vec2(float(i),float(j));vec4 c=texture2D(tV,b+o/uVpx);float k=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y)/(.02+abs(c.a-z)/z);s+=c.rgb*k;w+=k;}return s/max(w,1e-5);}
-  uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA; uniform vec2 uPx; uniform vec3 uTint;
+  uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA,uSeat; uniform vec2 uPx; uniform vec3 uTint;
   vec3 aces(vec3 v){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
     v=A*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(B*(a/b),0.,1.);}
   float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -845,7 +858,7 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
     if(!(dot(col,col)<1e9))col=vec3(0.); if(uVpx.x>1.)col+=vol(uv);
     col+=texture2D(tB,uv).rgb*(.050+.012*uNightW+.018*uSpaceW);
     col*=uExpo;
-    col*=1.-r2*(.62+.25*uNightW);
+    col*=1.-r2*(.62+.25*uNightW)*(1.-.62*uSeat);
     col=aces(col*1.06);
     float l=dot(col,vec3(.2126,.7152,.0722));
     col=mix(vec3(l),col,1.10);
@@ -854,7 +867,7 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
     float g=hs(vUv/uPx+fract(uT*13.7)*311.)+hs(vUv/uPx+fract(uT*7.3)*177.)-1.;
     col+=g*.016*(1.-.55*l)+(hs(vUv/uPx+91.)-.5)/255.;
     gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}`,
-  { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
+  { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uSeat: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
 
 let frameNo = 0;
 function renderFrame(focus, keyDir, planarY) {
@@ -1184,7 +1197,7 @@ void main(){
     gl_FragColor=vec4(c,1.); return;
   }
   float ng=nightAt(P),sp=spaceAt(P.y),nv=max(dot(N,V),.03);
-  float F=.02+.98*pow(1.-nv,5.); F*=mix(1.,.82,ss(30.,400.,dist));
+  float F=.02+.98*pow(max(1.-nv,0.),5.); F*=mix(1.,.82,ss(30.,400.,dist));
   vec3 R=reflect(-V,N); R.y=abs(R.y)+.004; R=normalize(R); vec3 env;
   #ifdef POOLW
     env=uPlanarOn>.5&&uPlanarY>400.?planar(P,N.xz*.10,0.)*1.05:cosmos(R);
@@ -1193,7 +1206,7 @@ void main(){
   #endif
   vec3 kd=normalize(mix(uSunDir,uMoonDir,ng)),kc=mix(uSunCol,uMoonCol,ng)*(1.-sp);
   vec3 H=normalize(kd+V); float ra=mix(.07,.26,ss(10.,420.,dist)); float sg=min(D_ggx(max(dot(N,H),0.),ra)*.25,34.); float sh=shadowAt(P,vec3(0.,1.,0.));
-  vec3 glit=kc*sg*sh*(.05+.95*pow(1.-max(dot(V,H),0.),5.))*ss(-.02,.12,dot(N,kd))*2.1;
+  vec3 glit=kc*sg*sh*(.05+.95*pow(max(1.-max(dot(V,H),0.),0.),5.))*ss(-.02,.12,dot(N,kd))*2.1;
   #ifdef POOLW
     vec3 body=vec3(.004,.008,.024); float al=.93; float foam=0.;
     float hal=pow(1.-length(P.xz-vec2(560.,0.))/44.,2.); body+=cosmos(vec3(0.,1.,0.))*.2;
@@ -1386,7 +1399,7 @@ void main(){
     if(id.y<1.){float dy=uv.y,wd=fwidth(uv.y); vec2 tg=uv*vec2(4.6,13.)+vec2(.5*step(.5,fract(uv.y*6.5)),0.),tf=fract(tg); float jn=mix(step(.05,tf.x)*step(.12,tf.y),.9,ss(7.,22.,dist)); float dd=1.-bandAA(-1.,1.02,dy,wd); vec3 br=mix(alb*.55,vec3(.16,.09,.07),step(.5,s1))*(.75+.5*h21(floor(tg)))*mix(.45,1.,jn); wall=mix(br,wall,dd); wall*=1.-.35*bandAA(1.0,1.06,dy,wd); wall*=mix(.55,1.,ss(.0,.5,dy+.22*n1.a)); } wall*=1.-.45*ss(.45,.8,texture(uNoise,vec2(uv.x*.35,uv.y*.02)).r)*ss(.2,.0,f.y-.1); // rain streaks
     if(s3>.6){vec2 t=fract(uv*vec2(5.,10.));wall*=1.-.22*(1.-step(.06,t.x)*step(.09,t.y))*ss(26.,6.,dist);} else if(s3<.25)wall*=1.-.35*bandAA(-.02,.03,fract(uv.y/fh),w.y);
     float h=h21(id+floor(sd*255.)*3.1),lit=step(h,.34+.16*s1); float gl=wn*mul;
-    vec3 T=vec3(N.z,0.,-N.x); vec3 rd=vec3(dot(-V,T)/bw*2.,-V.y/fh*2.,max(dot(-V,-N),.05)*.62); vec3 rp=vec3(f*2.-1.,-1.); vec3 tt=(sign(rd)-rp)/rd; float tm=min(tt.x,min(tt.y,tt.z)); vec3 hp=rp+rd*tm; 
+    vec3 T=vec3(N.z,0.,-N.x); vec3 rd=vec3(dot(-V,T)/bw*2.,-V.y/fh*2.,max(dot(-V,-N),.05)*.62); rd.xy+=(1.-step(1e-4,abs(rd.xy)))*2e-4; /* never exactly level or straight on: that was nought over nought */ vec3 rp=vec3(f*2.-1.,-1.); vec3 tt=(sign(rd)-rp)/rd; float tm=min(tt.x,min(tt.y,tt.z)); vec3 hp=rp+rd*tm; 
     vec3 warm=mix(vec3(1.,.62,.30),vec3(.75,.86,1.),step(.74,h21(id*1.7+sd*40.))); if(h>.32)warm=vec3(.95,.42,.30);
     float shd=.30+.70*exp(-2.2*length(hp-vec3(0.,.85,.1))); if(tm==tt.z)shd*=.8+.4*step(.3,h21(floor(hp.xy*3.)+id)); float cur=step(.55,h21(id+7.7))*ss(.30,.28,abs(abs(f.x*2.-1.)-1.)); 
     vec3 room=warm*shd*mix(1.,.45,cur)*(.55+.9*h21(id+3.3)); float far=ss(30.,110.,dist); room=mix(room,warm*.42,far*.8);
@@ -1436,7 +1449,7 @@ const builtMat2 = mkMat({ vs: builtVS, fs: builtFS, side: THREE.DoubleSide });
 function addStatic(geo, { cast = true, layer = 0, mat = builtMat, pad = 0, order = 0 } = {}) { const g = geo.isBufferGeometry ? geo : geo.build(); if (geo.free) geo.free(); if (!g.index.count) return null; if (pad) g.boundingSphere.radius += pad; const m = new THREE.Mesh(g, mat); m.matrixAutoUpdate = false; m.layers.set(layer); m.renderOrder = order; scene.add(m); if (cast) caster(m); return m; }
 
 // glass: thin, mostly reflection
-const glassMat = mkMat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vs: builtVS, fs: `varying vec3 vP,vN;varying vec2 vU;varying vec4 vC,vM;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.90*pow(1.-max(dot(N,V),0.),4.);vec3 R=reflect(-V,N);vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,.6).rgb;
+const glassMat = mkMat({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vs: builtVS, fs: `varying vec3 vP,vN;varying vec2 vU;varying vec4 vC,vM;void main(){vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float f=.04+.90*pow(max(1.-max(dot(N,V),0.),0.),4.);vec3 R=reflect(-V,N);vec3 e=uPass>.5?skyLo(R):textureLod(uCube,R,.6).rgb;
   float s=ss(.48,.5,fract((vU.x+vU.y*.6)*.23))*ss(.62,.6,fract((vU.x+vU.y*.6)*.23))*.02; vec3 c=e*f+s*konLight(vP+N*.3,N)+vC.rgb*.004; float a=clamp(f+vC.a+s,0.,1.); gl_FragColor=vec4(atmos(c/max(a,.02),vP),a);}` });
 
 // ---------- lamps of the city, baked into a small volume that everything samples ----------
@@ -1840,7 +1853,7 @@ const Konbini = (() => {
   const c = V3(2150, 1500, -1650), pr = 560; const pm = o => mkMat({ vs: 'varying vec3 vP,vL;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', transparent: true, depthWrite: false, ...o });
   const planet = new THREE.Mesh(new THREE.SphereGeometry(pr, 96, 64), pm({ fs: `varying vec3 vP,vL;void main(){vec3 n=normalize(vL),V=normalize(cameraPosition-vP),N=normalize(mat3(1.)*(vP-vec3(${c.x}.,${c.y}.,${c.z}.)));float la=n.y+.05*(texture(uNoise,vec2(atan(n.z,n.x)*.32,n.y*.8)).r-.5);float b=texture(uNoise,vec2(.3,la*.62)).r*.6+texture(uNoise,vec2(atan(n.z,n.x)*.10+la*2.,la*2.7)).a*.4;
     vec3 a=mix(vec3(.36,.20,.17),vec3(.95,.70,.42),ss(.25,.75,b));a=mix(a,vec3(.52,.36,.62),ss(.55,.95,abs(n.y)));vec3 L=normalize(uSunDir+vec3(-.9,.25,.5));float d=max(dot(N,L),0.);float t=dot(N,normalize(vec3(.35,.86,-.36)));float rs=1.-.55*ss(.05,.0,abs(t-.12));
-    vec3 col=a*(d*1.25*rs+.018)+vec3(.65,.42,.55)*pow(1.-max(dot(N,V),0.),3.)*(d+.12)*.8;float al=mix(.16*(1.-uNight),1.,uSpace)*ss(0.,.1,vP.y*.001);gl_FragColor=vec4(mix(col*2.2+.10,col,uSpace),al*(1.-uCloudFog));}` }));
+    vec3 col=a*(d*1.25*rs+.018)+vec3(.65,.42,.55)*pow(max(1.-max(dot(N,V),0.),0.),3.)*(d+.12)*.8;float al=mix(.16*(1.-uNight),1.,uSpace)*ss(0.,.1,vP.y*.001);gl_FragColor=vec4(mix(col*2.2+.10,col,uSpace),al*(1.-uCloudFog));}` }));
   const ring = new THREE.Mesh(new THREE.RingGeometry(pr * 1.32, pr * 2.35, 160, 1), pm({ side: THREE.DoubleSide, fs: `varying vec3 vP,vL;void main(){float q=length(vL.xy)/${pr}.;float b=texture(uNoise,vec2(q*1.9,.37)).r*.65+texture(uNoise,vec2(q*7.,.11)).a*.35;float g=texture(uNoise,vec2(q*31.,atan(vL.y,vL.x)*.3)).b;float a=ss(.30,.68,b)*ss(1.32,1.42,q)*ss(2.35,2.18,q)*(1.-.85*ss(.03,.0,abs(q-1.86)));a*=.8+.3*g;
     vec3 col=mix(vec3(.78,.58,.38),vec3(.62,.50,.70),ss(1.5,2.2,q))*(.55+.7*b);col*=1.+uMem[9]*1.6;col+=uMem[9]*vec3(1.,.55,.18)*pow(b,4.)*1.4*(.7+.3*sin(uTime*.7+atan(vL.y,vL.x)*5.));vec3 C=vec3(${c.x}.,${c.y}.,${c.z}.),L=normalize(uSunDir+vec3(-.9,.25,.5));vec3 o=vP-C;float al=dot(o,L);float dd=length(o-L*al);if(al<0.&&dd<${pr}.)col*=.10+.9*ss(${pr * .93},${pr}.,dd);
     gl_FragColor=vec4(col,a*mix(.13*(1.-uNight),.9,uSpace)*(1.-uCloudFog));}` })); ring.lookAt(V3(.35, .86, -.36)); planet.position.copy(c); planet.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(.35, .86, -.36).normalize()); ring.position.copy(c); for (const m of [planet, ring]) { m.renderOrder = 55; m.frustumCulled = false; scene.add(m); } ring.renderOrder = 56; Scenic.planet = [planet, ring];
@@ -1862,7 +1875,7 @@ addStatic(treeGeo[0], { mat: builtMat2 }); addStatic(treeGeo[1], { mat: builtMat
   const glass = mkMat({ transparent: true, depthWrite: true, side: THREE.DoubleSide, vs: 'attribute vec4 aR;varying vec3 vP,vN;varying vec4 vR;void main(){vP=position;vN=normal;vR=aR;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fs: `varying vec3 vP,vN;varying vec4 vR;float aa(float a,float b,float x){float w=fwidth(x)*1.5+1e-4;return clamp((x-a)/w+.5,0.,1.)*clamp((b-x)/w+.5,0.,1.);}
     void main(){float lat=vR.x,s=vR.y,g=vR.z;vec3 V=normalize(cameraPosition-vP),N=normalize(vN);if(dot(N,V)<0.)N=-N;float dist=distance(vP,cameraPosition);float cut=texture(uNoise,vP.xz*.09+vP.y*.05).r*.5+texture(uNoise,vP.xz*.41).a*.5;float on=ss(.0,1.,g*1.5-.25);if(on<=cut)discard;
-      vec3 Nb=normalize(N+(texture(uNorm,vec2(lat,s)*.05).rgb-.5)*.05);float nv=max(dot(Nb,V),0.);float F=.04+.92*pow(1.-nv,5.);vec3 R=reflect(-V,Nb);vec3 env=textureLod(uCube,R,.8).rgb; if(uSpace>.4)env=max(env,cosmos(R)*uSpace);
+      vec3 Nb=normalize(N+(texture(uNorm,vec2(lat,s)*.05).rgb-.5)*.05);float nv=max(dot(Nb,V),0.);float F=.04+.92*pow(max(1.-nv,0.),5.);vec3 R=reflect(-V,Nb);vec3 env=textureLod(uCube,R,.8).rgb; if(uSpace>.4)env=max(env,cosmos(R)*uSpace);
       float w=fwidth(s*.4);float seam=aa(-.02,.02,abs(fract(s*.1+.5)-.5)*10.)*ss(90.,20.,dist);float edge=exp(-abs(abs(lat)-5.95)*7.)+aa(5.86,6.04,abs(lat))*2.2;float cl=aa(-.05,.05,lat)*step(.45,fract(s*.1667))*1.2;
       vec3 hue=mix(vec3(1.,.56,.30),vec3(.50,.42,1.),.5+.5*sin(s*.0075+uTime*.05));float run=pow(.5+.5*sin(s*.045-uTime*2.1),14.);vec3 em=hue*(edge*(.55+1.4*run)+cl*.5*ss(160.,30.,dist)+seam*.22);
       vec3 L=normalize(uSunDir);vec3 H=normalize(L+V);float sp=pow(max(dot(Nb,H),0.),420.)*5.;vec3 body=mix(vec3(.05,.045,.09),skyLo(vec3(0.,.4,0.))*.35,1.-spaceAt(vP.y))*.5;
@@ -1925,8 +1938,8 @@ const Hands = (() => {
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
   void main(){ float k=1.-ss(-.005,.105,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
     vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x)); float ng=nightAt(vP);
-    if(uCab>.01)c+=al*(ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))*mix(2.2,5.5,ng)*(.6+.4*max(M.y,0.))+vec3(.62,.40,.26)*uCab*.30);
-    c+=uGlowC*pow(1.-max(dot(N,V),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
+    if(uCab>.01)c+=al*(cabL(transpose(mat3(uCarM)),(uCarM*vec4(vP,1.)).xyz+vec3(0.,.5,0.),M)*.85+vec3(.62,.40,.26)*uCab*.30);
+    c+=uGlowC*pow(max(1.-max(dot(N,V),0.),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
     gl_FragColor=vec4(atmos(c,vP),A);}`;
   const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab } }, vs, fs });
   return { geo, grip, free, mat };
@@ -2326,7 +2339,7 @@ const Shop = (() => {
   float almond(vec3 q,float ax){float s=ax-.632,yc=.507+.12*s+.25*s*s;return q.z>1.5?(length(vec2(s/.150,(q.y-yc)/(.050-.03*s)))-1.)*.045:1.;}
   float tailD(vec3 q,float ax){if(q.z>-1.84||q.y<.60)return 1.;float s=ax-.545,l=rbx(vec2(s-.10*(q.y-.76),q.y-.765),vec2(.190,.067),.058);float b=rbx(vec2(ax,q.y-(.818-.03*ax*ax)),vec2(.44,.024),.012);return smin2(l,b);}
   `.replace('float tailD', 'float smin2(float a,float b){float h=max(.03-abs(a-b),0.)/.03;return min(a,b)-h*h*.0075;}\n  float tailD');
-  const cfs = (pass, gen) => `uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;uniform vec2 uTurn;${gen ? Lamps.glsl : ''}${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk,uPopK;uniform vec4 uPop;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
+  const cfs = (pass, gen) => `uniform sampler2D uAtlas;uniform float uFade,uRev,uDash,uAct,uLit;uniform vec2 uTurn;uniform mat3 uAx;${gen ? Lamps.glsl : ''}${gen ? 'uniform sampler2D tA,tB;uniform vec3 uPa,uPb,uPc;uniform vec4 uArch;uniform float uFlk,uPopK;uniform vec4 uPop;' : ''}varying vec3 vP,vN,vL,vO,vE;varying vec2 vU;varying vec4 vC,vM;${shapes}
   // Innocent Blue Mica: violet-blue with a cool flake, going to navy at the edges
   ${gen ? `vec3 paint(float c){vec3 a=mix(uPa,uPb,ss(.0,.75,c));return mix(a,uPc,ss(.70,1.,c)*.7);}
   // the drawn panels: side, top and the two ends, laid on the skin from the direction it faces
@@ -2335,7 +2348,7 @@ const Shop = (() => {
   void main(){
     if(uFade<.999&&h21(gl_FragCoord.xy)>uFade)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=normalize(cameraPosition-P),N=normalize(vN),q=vL;bool bk=!gl_FrontFacing;float dist=distance(P,cameraPosition);float ax=abs(q.x);
     ${pass === 'glass' ? `if(ty!=1.)discard;${gen ? 'vec3 w=wgt(vO);vec4 b=lay(tB,q,w,vO.z);float ld=lmp(q,ax);bool cov=ld<0.;if(cov&&bk)discard;if(!cov&&(b.r<.5||b.g>.5))discard;' : 'float d=min(min(wSide(q,ax),wScr(q,ax)),wRear(q,ax));if(d>0.)discard;float hdl=q.z<-.680+.30*(q.y-.872)&&q.z>-.84&&ax>.45?1.:0.;if(hdl>.5&&d<0.&&q.z>-.84&&wRear(q,ax)>0.)discard;'}
-    if(dot(N,V)<0.)N=-N;float f=.045+.93*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);vec3 e=textureLod(uCube,R,0.).rgb;if(uSpace>.4)e=max(e,cosmos(R));float in1=bk?.10:1.;vec3 c=e*f*in1;float sp=pow(max(dot(N,normalize(V+mix(uSunDir,uMoonDir,nightAt(P)))),0.),900.)*12.*(1.-nightAt(P))*in1;c+=uSunCol*sp;
+    if(dot(N,V)<0.)N=-N;float f=.045+.93*pow(max(1.-max(dot(N,V),0.),0.),5.);vec3 R=reflect(-V,N);vec3 e=textureLod(uCube,R,0.).rgb;if(uSpace>.4)e=max(e,cosmos(R));float in1=bk?.10:1.;vec3 c=e*f*in1;float sp=pow(max(dot(N,normalize(V+mix(uSunDir,uMoonDir,nightAt(P)))),0.),900.)*12.*(1.-nightAt(P))*in1;c+=uSunCol*sp;
     float sun=q.z>-.1?ss(-.055,-.02,-(q.z+.004+.27*ax*ax)-.0+.0):0.;float a=bk?.05+.5*sun*0.:clamp(.60+f+(q.z<-.86?.16:0.),0.,1.);c+=vec3(.006,.008,.012)*in1;
     ${gen ? 'if(cov){float a2=clamp(f*1.15+.04,0.,1.);gl_FragColor=vec4(atmos((e*f+uSunCol*sp+vec3(.02,.022,.026)*(.25+e))/max(a2,.05),P),a2*uFade);return;}' : ''}
     // heated rear window
@@ -2380,7 +2393,7 @@ const Shop = (() => {
 `}
     ${gen ? 'if(ty==1.&&uPopK>.002&&ax>uPop.x&&ax<uPop.y&&q.z>uPop.z&&q.z<uPop.w&&vO.y>.4)discard;' : ''}
     if(ty==8.){float l=ply(vec2(q.z,ax),true)-.004;if(l>-.0008)discard;}
-    if(isP&&bk&&ty!=3.){vec3 al=vec3(.060,.057,.062);if(q.y>.9)al=vec3(.070,.068,.072);vec3 amb=ambient(P,vec3(0.,1.,0.),nightAt(P),spaceAt(P.y));gl_FragColor=vec4(atmos(shade(P,-N,V,al,.95,0.,.5)+al*(amb*mix(1.5,3.2,nightAt(P))+vec3(.16,.10,.06)*uDash*exp(-2.2*length(q-vec3(-.36,.85,.3)))),P),1.);return;}
+    if(isP&&bk&&ty!=3.){vec3 al=vec3(.060,.057,.062);if(q.y>.9)al=vec3(.070,.068,.072);gl_FragColor=vec4(atmos(shade(P,dot(N,V)<0.?-N:N,V,al,.95,0.,.5)+al*(cabL(uAx,q,dot(N,V)<0.?-N:N)*.8+vec3(.16,.10,.06)*uDash*exp(-2.2*length(q-vec3(-.36,.85,.3)))),P),1.);return;}
     if(dot(N,V)<0.)N=-N;
     vec3 c;
     if(isP||ty==10.){ float flat1=max(gloss,trim); float nv=max(dot(N,V),0.);vec3 al=paint(nv);float me=${gen ? '.35*uFlk' : '.35'};${gen ? 'vec3 tn=max(mA.rgb-pt,0.)/max(1.-pt,.02);tn*=tn;if(ty==1.){vec3 ti=min(mA.rgb/max(pt,.02),1.);al*=ti*ti;flat1=1.-pt;}' : ''}
@@ -2388,7 +2401,7 @@ const Shop = (() => {
       ${gen ? 'if(carb>.5){vec2 w=(abs(vO.y)>.6?q.xz:abs(vO.x)>.6?q.zy:q.xy)*210.;vec2 i=floor(w);float s=step(mod(i.x+i.y,4.),1.5);vec2 f=fract(w)-.5;float sh=s>.5?1.-1.6*f.x*f.x:1.-1.6*f.y*f.y;al=mix(mix(vec3(.010),vec3(.034),s)*sh,vec3(.018),ss(1.2,5.,dist));me=.1;}' : ''}al*=shade2; vec3 Nf=normalize(N+(h33(floor(q*700.))-.5)*.10*ss(5.,1.,dist)*(1.-flat1)*(ty==10.?0.:1.));
       float ao=mix(.5,1.,ss(.14,.45,q.y))*mix(.4,1.,shade2); al*=1.-.95*seam; al=mix(al,${gen ? 'ty==1.?tn*mix(1.,.25,lens):vec3(.012)' : 'vec3(.012)'},flat1);me*=1.-flat1;
       vec3 R=reflect(-V,N);vec3 env=textureLod(uCube,R,${gen ? 'pt<.5&&lens<.5?3.:.15' : 'trim>.5?3.:.15'}).rgb; if(uSpace>.4)env=max(env,cosmos(R)*uSpace); vec3 envB=textureLod(uCube,reflect(-V,Nf),3.2).rgb;
-      float fr=.045+.955*pow(1.-nv,5.);if(trim>.5&&gloss<.5)fr*=.55;${gen ? 'if(pt<.5&&lens<.5)fr*=.35;' : ''}fr*=1.-.9*seam;
+      float fr=.045+.955*pow(max(1.-nv,0.),5.);if(trim>.5&&gloss<.5)fr*=.55;${gen ? 'if(pt<.5&&lens<.5)fr*=.35;' : ''}fr*=1.-.9*seam;
       c=shadeP(P,Nf,V,al,.42,me,ao,envB,1.)+al*envB*${gen ? 'mix(.35,1.2,uFlk)' : '1.2'}*(1.-flat1);
       float ng=nightAt(P),sp=spaceAt(P.y);vec3 kd=normalize(mix(uSunDir,uMoonDir,ng));vec3 kc=mix(mix(uSunCol,uMoonCol*2.,ng),vec3(1.45,1.12,.80),sp);float sh=shadowAt(P,N);vec3 H=normalize(kd+V);float nh=max(dot(N,H),0.);
       c=c*(1.-fr)+env*fr*ao*1.05+kc*sh*(pow(nh,1400.)*11.+pow(nh,180.)*.45)*step(0.,dot(N,kd))*(1.-seam);
@@ -2408,13 +2421,14 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
       if(ty==9.){al*=.35;bool hl=q.z>1.4&&q.y>.45;float pat=1.;if(hl){vec2 u=vec2(ax-(ax<.592?.540:.642),q.y-.553);float r=length(u);pat=.22+1.6*ss(.034,.0,r)+.35*ln(r-.036,.002);pat*=.86+.14*step(.5,fract(u.x*130.));}emi=vC.rgb*vC.rgb*em*(hl?max(uHeadOn*uAct,uLit)*pat:.12+.18*max(uHeadOn*uAct,uLit));if(q.z<-1.9)emi+=al*2.*(uBrakeOn*uAct);}
       if(ty==11.){vec3 t=texture(uAtlas,vU).rgb;if(t.g<.35)discard;}
       // inside the lamps: polished cups and coloured glass that light by what they are for
-      if(ty>14.5&&ty<18.5){ float hd=max(uHeadOn*uAct,uLit),fl=sin(vU.x*6.2832*14.),nv0=max(dot(N,V),0.); if(me>.5)N=normalize(N+cross(N,V)*fl*.10); vec3 ec=textureLod(uCube,reflect(-V,N),me>.5?1.2:.3).rgb; float fr=.05+.95*pow(1.-nv0,5.);
+      if(ty>14.5&&ty<18.5){ float hd=max(uHeadOn*uAct,uLit),fl=sin(vU.x*6.2832*14.),nv0=max(dot(N,V),0.); if(me>.5)N=normalize(N+cross(N,V)*fl*.10); vec3 ec=textureLod(uCube,reflect(-V,N),me>.5?1.2:.3).rgb; float fr=.05+.95*pow(max(1.-nv0,0.),5.);
         float pw=ty<15.5?hd:ty<16.5?hd*.42+uBrakeOn*uAct*2.6:ty<17.5?uRev*uAct:(q.x>0.?uTurn.x:uTurn.y)*1.4+(q.z>0.?hd*.10:0.); vec3 lc=al; float rib=ty>15.5&&me<.5?.72+.28*sin(vU.y*44.)*ss(6.,1.5,dist):1.;
         c=me>.5?ec*(al*.85+.08)*(.55+.45*nv0)+al*.02:al*rib*(ec*.35+textureLod(uCube,N,5.).rgb*.55+.015)+ec*fr; c+=lc*em*pw*rib*(ty>15.5?1.25:1.); gl_FragColor=vec4(atmos(c,P),1.);return; }
       if(ty==12.){ vec2 g=dom(q*1.,N)*1.;vec2 s=vec2(0.);if(dist<1.6){vec2 gp=dom(q,N)*34.;float a=texture(uNoise,gp).b,b=texture(uNoise,gp.yx+.37).a;s=(vec2(a,b)-.5)*.30*ss(1.6,.5,dist);}Nb=normalize(N+vec3(s.x,s.y,-s.x)); }
       if(ty==13.){ float r=length(q.yz),a=atan(q.z,q.y);vec2 h=vec2(fract(a*36./6.2832+floor((r-.10)*60.)*.5)-.5,fract((r-.10)*60.)-.5);if(abs(q.x)<.03&&r>.10&&r<.16&&length(h*vec2(r*6.2832/36.,1./60.))<.0032)al*=.05; }
       bool in2=ax<.80&&abs(q.z)<1.12&&q.y>.2&&ty!=7.&&ty!=13.;
-      c=shade(P,Nb,V,al,ro,me,in2&&ty!=9.?.8:1.)+emi; if(in2&&me<.95){float up=.45+.55*max(N.y,0.)+.25*max(-N.z,0.);float ng=nightAt(P);c+=al*(ambient(P,vec3(0.,1.,0.),ng,spaceAt(P.y))*mix(5.,13.,ng)*up*ss(.15,.95,q.y)+vec3(.62,.40,.26)*uDash*exp(-2.1*length(q-vec3(-.36,.85,.25))));} }
+      if(in2&&me<.5&&ty!=9.&&ty!=5.)al=al*.95+vec3(.0150,.0145,.0150); /* black vinyl and cloth still give back a few percent of the light */
+      c=shade(P,Nb,V,al,ro,me,in2&&ty!=9.?.8:1.)+emi; if(in2&&me<.95){c+=al*(cabL(uAx,q,Nb)+vec3(.62,.40,.26)*uDash*exp(-2.1*length(q-vec3(-.36,.85,.25))));} }
     gl_FragColor=vec4(atmos(c,P),1.);`} }`;
   const paints = {}; // one program for every mapped car, its panels and colours handed in
   const mats = (cu, gen) => { const k = gen ? 'gen' : 'fd'; paints[k] = paints[k] || [cfs('op', gen), cfs('glass', gen)]; return [mkMat({ vs, fs: paints[k][0], uniforms: { ...cu }, side: THREE.DoubleSide }), mkMat({ vs, fs: paints[k][1], uniforms: { ...cu }, side: THREE.DoubleSide, transparent: true, depthWrite: false })]; };
@@ -2427,7 +2441,7 @@ ${gen ? `      if(ty==1.&&pt<.6){ float lo=min(tn.r,min(tn.g,tn.b)),hi=max(tn.r,
   const REST = { p: V3(.015, .205, .175), r: V3(1.02, 0, .5) }, HELD = { p: V3(.02, -.015, -.150), r: V3(.16, 0, .10) };
   // ---- a whole car out of its pieces. o: C spec, body, kit, wh, hub, cab {cabn, dialAt}, pit [dy, dz], lids {g, y, z, up}, cu, gen
   const assemble = o => {
-    const C = o.C, cu = Object.assign({ uFade: u(1), uRev: u(0), uDash: u(1), uAct: u(0), uLit: u(0), uTurn: u(new THREE.Vector2()) }, o.cu || {}), [mOp, mGl] = mats(cu, o.gen), root = new THREE.Group(), hull = new THREE.Group(), pit = new THREE.Group(), live = new THREE.Group(), still = new THREE.Group(); root.add(hull); root.add(live); hull.add(pit); hull.add(still); scene.add(root); hull.position.set(0, -C.cg, -(C.cz || 0)); if (o.pit) pit.position.set(0, o.pit[0], o.pit[1]);
+    const C = o.C, cu = Object.assign({ uFade: u(1), uRev: u(0), uDash: u(1), uAct: u(0), uLit: u(0), uTurn: u(new THREE.Vector2()), uAx: u(new THREE.Matrix3()) }, o.cu || {}), [mOp, mGl] = mats(cu, o.gen), root = new THREE.Group(), hull = new THREE.Group(), pit = new THREE.Group(), live = new THREE.Group(), still = new THREE.Group(); root.add(hull); root.add(live); hull.add(pit); hull.add(still); scene.add(root); hull.position.set(0, -C.cg, -(C.cz || 0)); if (o.pit) pit.position.set(0, o.pit[0], o.pit[1]);
     const add = (g, m, p = hull, cast = true) => { const w = new THREE.Mesh(g, m); w.layers.set(1); w.frustumCulled = false; p.add(w); if (cast) caster(w); return w; };
     const lv = new THREE.Group(); hull.add(lv); const lg = o.lids; add(join([[o.body], [o.kit]]).build(true), mOp, lv); const gls = add(o.body.build(true), mGl, hull, false); gls.renderOrder = 72; gls.frustumCulled = true; const inside = add(join([[o.cab.cabn], [stub, new Matrix4().makeTranslation(DX, .745, .108).multiply(new Matrix4().makeRotationX(TILT))]]).build(true), mOp, pit, false);
     let lids = null; if (lg) { lids = add(lg.g.build(true), mOp); lids.matrixAutoUpdate = false; lids.frustumCulled = false; }
@@ -2941,7 +2955,7 @@ const Car = (() => {
   function render(dt, al) {
     iPos.lerpVectors(pPos, pos, al); iQ.slerpQuaternions(pQ, q, al); const m = CM; m.root.position.copy(iPos); m.root.quaternion.copy(iQ); W.forEach((o, i) => { E1.set(0, o.front ? S.steer : 0, 0); Qs.setFromEuler(E1); Qr.setFromAxisAngle(a.set(1, 0, 0), o.a); Qs.multiply(Qr); if (i % 2) Qs.multiply(Qr.setFromAxisAngle(a.set(0, 1, 0), Math.PI)); M1.compose(b.set(o.x * 1.012, .05 - o.vis, o.z), Qs, one); m.wheels.setMatrixAt(i, M1); Qs.setFromEuler(E1.set(0, (o.front ? S.steer : 0) + (i % 2 ? Math.PI : 0), 0)); M1.compose(b, Qs, one); m.hubs.setMatrixAt(i, M1); }); m.wheels.instanceMatrix.needsUpdate = m.hubs.instanceMatrix.needsUpdate = true;
     S.wheelA = damp(S.wheelA || 0, S.steer * 5.4, 22, dt || 1); const insideV = camera.position.distanceToSquared(iPos) < 900; sit(dt); if (insideV && dt) m.pose(dt, S.wheelA * S.fit, S.gear, S.active && (S.shiftT > -.12), S.hb > .5, S.fit); m.lidUp(sstep(0, 1, S.lampK)); const nd = (n, v, lo, sw) => { n.rotation.z = Math.PI + (lo + v * sw); }; nd(m.needles[0], clamp(Math.max(S.rpm / m.rpmMax, S.sweep)), .7854, 4.712); nd(m.needles[1], clamp(Math.max(Math.abs(S.speed) * 3.6 / m.kmhMax, S.sweep)), .7854, 4.712); nd(m.needles[2], Math.max(S.boost * .62, S.sweep), .7854, 4.712); m.cu.uDash.value = damp(m.cu.uDash.value, S.active && S.seq > 1.5 || S.run ? 1 : .22, 9, dt); m.sw.visible = m.inside.visible = insideV; const cock = insideV && Cam.view === 1 && P.mode === 'drive'; m.needles.forEach(n => n.visible = cock); m.stick.visible = m.hbk.visible = insideV; { const out = P.mode === 'drive' && (Cam.view !== 1); m.hands.forEach(h => h.h.visible = insideV && S.active && !out); S.outside = out; }
-    S.fade = damp(S.fade, S.here ? 1 : 0, 3, dt); m.cu.uFade.value = S.fade > .985 ? 1 : S.fade; m.root.updateMatrixWorld(); if (P.mode === 'drive' && insideV) Dreamer.sit(m.pit.matrixWorld, SEAT.set(m.DX, .385, -.165), m.hands[1].h.position, m.hands[0].h.position); U.uCarM.value.copy(m.root.matrixWorld).invert(); U.uCarA.value = S.fade; m.root.visible = S.here || S.fade > .02; m.cu.uRev.value = S.gear === 0 && S.active ? 1 : 0; m.cu.uAct.value = 1;
+    S.fade = damp(S.fade, S.here ? 1 : 0, 3, dt); m.cu.uFade.value = S.fade > .985 ? 1 : S.fade; m.root.updateMatrixWorld(); m.cu.uAx.value.setFromMatrix4(m.root.matrixWorld); if (P.mode === 'drive' && insideV) Dreamer.sit(m.pit.matrixWorld, SEAT.set(m.DX, .385, -.165), m.hands[1].h.position, m.hands[0].h.position); U.uCarM.value.copy(m.root.matrixWorld).invert(); U.uCarA.value = S.fade; m.root.visible = S.here || S.fade > .02; m.cu.uRev.value = S.gear === 0 && S.active ? 1 : 0; m.cu.uAct.value = 1;
     const dark = Math.max(nightAt(iPos.x, iPos.y), S.space, sstep(-6, -30, iPos.y)); const want = S.lamps === null ? (dark > .4 && S.active ? 1 : 0) : S.lamps ? 1 : 0; S.lampK = damp(S.lampK, want && m.root.visible ? 1 : 0, 7, dt); U.uHeadOn.value = S.lampK * S.fade; a.set(0, .17, 2.06).applyQuaternion(iQ); U.uHeadPos.value.copy(iPos).add(a); { const g = m.glow[0]; U.uHeadL.value.set(g[0], g[1] - m.C.cg, g[2] - (m.C.cz || 0), Math.max(S.space, sstep(-1, -6, iPos.y))); } a.set(0, -.045, 1).applyQuaternion(iQ).normalize(); U.uHeadDir.value.copy(a); a.set(0, .30, -2.5).applyQuaternion(iQ); U.uTailPos.value.copy(iPos).add(a); U.uBrakeOn.value = (S.active ? Math.max(S.gear === 0 ? S.thr * 0 : S.brk, S.hb * .7) : 0) * S.fade * .8 + S.lampK * .10; if (dt) turnLights(dt, m); if (glare.parent !== m.hull) glows(m); ribbons(dt);
   }
   // glare round the burning lamps, strongest when you look into them
@@ -2991,7 +3005,7 @@ const Garage = (() => {
     for (const k of c.boxes) k.on = false; c.boxes.length = 0; if (!on) return; const C = c.m.C, y = c.pos.y - C.cg; Z.set(0, 0, 1).applyQuaternion(c.q); X.set(1, 0, 0).applyQuaternion(c.q); if (Math.abs(X.y) > .35 || Math.abs(Z.y) > .35) return;
     for (let i = 0; i < 5; i++) { const l = lerp(C.L0 + .42, C.L1 - .42, i / 4) - (C.cz || 0), hx = Math.abs(X.x) * .84 + Math.abs(Z.x) * .42, hz = Math.abs(X.z) * .84 + Math.abs(Z.z) * .42; a.copy(c.pos).addScaledVector(Z, l); const k = World.add(a.x - hx, y + .1, a.z - hz, a.x + hx, y + (i === 0 || i === 4 ? .86 : i === 3 ? .95 : 1.22), a.z + hz, 'metal'); k.car = c.m; c.boxes.push(k); }
   }
-  function settle(c) { c.m.root.position.copy(c.pos); c.m.root.quaternion.copy(c.q); c.m.root.updateMatrixWorld(true); }
+  function settle(c) { c.m.root.position.copy(c.pos); c.m.root.quaternion.copy(c.q); c.m.root.updateMatrixWorld(true); c.m.cu.uAx.value.setFromMatrix4(c.m.root.matrixWorld); }
   // stand a car somewhere: x, ground height, z, which way it looks
   function park(i, x, y, z, yaw) { const c = L[i]; if (c === cur) { Car.place(x, y + c.m.C.cg + .005, z, yaw); c.pos.copy(Car.pos); c.q.copy(Car.q); } else { c.pos.set(x, y + c.m.C.cg, z); c.q.setFromAxisAngle(a.set(0, 1, 0), yaw); settle(c); show(c, false); } solid(c, true); }
   const near = () => { let best = null, d = 11; a.copy(P.pos).setY(P.pos.y + .6); for (const c of L) { if (!(c === cur ? Car.S.here : c.here)) continue; const p = c === cur ? Car.pos : c.pos, e = a.distanceToSquared(p); if (e < d) { d = e; best = c; } } return best; };
@@ -3230,23 +3244,26 @@ const Game = (() => {
   const S = store.s; function paintPanel() { $('sVol').value = S.vol; $('sMute').checked = S.mute; $('sAuto').checked = S.auto; $('sSens').value = S.sens; $('sInv').checked = S.inv; $('sAssist').checked = S.assist; for (const [id, v] of [['sQ', S.q], ['sG', S.gear]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v); }
   function settings(on) { if (on) { if (G.state === 'photo') photo(false); if (G.state !== 'play') return; G.state = 'panel'; G.frozen = true; paintPanel(); $('panel').classList.add('on'); I.keys.clear(); lockWanted = false; document.exitPointerLock?.(); Snd.hush(true); $('bResume').focus(); } else { if (G.state !== 'panel') return; $('panel').classList.remove('on'); G.state = 'play'; G.frozen = false; I.ev.length = 0; I.lx = I.ly = 0; Snd.hush(false); canvas.focus(); wantLock(); } }
   const bind = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e); store.save(); paintPanel(); });
-  bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) setRes(1); }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
-  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); S.res = 1; } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
+  bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) { if (lvl !== S.q) level(S.q); setRes(1); } }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
+  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
   $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
-  function quality(v) { S.q = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
-  // the picture follows the frame rate: sharpness gives way first, and where that does not help, the planting and the shadows do. What this computer can carry is remembered.
-  let fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, ceil = 1, hold = 45, tried = 0, msWas = 0, stuck = 0, settle = 0;
+  function level(v) { lvl = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
+  function quality(v) { S.q = v; level(v); }
+  // The picture follows the frame rate. Sharpness gives way first, a little; detail only when the game is truly slow, one step at a time, and it comes back once there is room.
+  // Nothing chosen here is remembered: S.q is what the player asked for, lvl is what this moment can carry. (A 100 Hz screen shows an 11 ms frame for 20 ms: that is not a slow computer.)
+  const TIER = ['low', 'medium', 'high'], FLOOR = { high: .76, medium: .72, low: .55 }, DROP = { high: 21.5, medium: 25 };
+  let lvl = S.q, fT = 0, fN = 0, fLate = 0, slow = 0, good = 0, hold = 12, tried = 0, msWas = 0, stuck = 0, settle = 0;
   function rest() { settle = 2; fT = fN = fLate = 0; } // after a jolt that is not the scene's fault
   function pace(raw) {
     const early = G.state === 'title' && warm; if (!S.auto || !early && G.state !== 'play' || document.hidden || raw > .25) { fT = fN = fLate = 0; return; }
-    fT += raw; fN++; if (raw > .0215) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment msWas it can be judged
-    if (ms > (tried ? 17.3 : 17.9) || late > .12) {
-      good = 0; if (++slow < (ms > 21 && (early || G.t < 12) || tried ? 1 : 3)) return; slow = 0; if (tried) { tried = 0; hold = Math.min(600, hold * 2); }
-      if (msWas && ms > msWas * .94) stuck++; else stuck = 0; msWas = ms; settle = 1;
-      if (resScale > .62 && stuck < 2) setRes(resScale * clamp(Math.sqrt(15.6 / ms), .74, .94)); else if (S.q !== 'low') { stuck = 0; msWas = 0; quality(S.q === 'high' ? 'medium' : 'low'); setRes(Math.max(resScale, .8)); } else if (resScale > .5) setRes(resScale * .9);
-      ceil = resScale; S.res = resScale; store.save();
-    } else { slow = 0; msWas = 0; stuck = 0; if (ms > 17.3 || late > .03 || resScale >= 1) { good = 0; return; } good += .6; if (good > (resScale + .06 <= ceil ? 8 : hold)) { good = 0; tried = 1; setRes(resScale + .06); S.res = resScale; store.save(); settle = 1; } else if (tried && good > 4) tried = 0; }
+    fT += raw; fN++; if (raw > .0265) fLate++; if (fT < .6) return; const ms = fT / fN * 1000, late = fLate / fN; fT = fN = fLate = 0; if (settle > 0) { settle--; return; } // a new size needs a moment before it can be judged
+    if (ms > 17.9 || late > .15) {
+      good = 0; if (++slow < (tried ? 1 : ms > 26 ? 2 : 3)) return; slow = 0; if (tried) { hold = Math.min(600, hold * 2.5); if (tried === 2) { tried = 0; level(TIER[TIER.indexOf(lvl) - 1]); settle = 2; return; } tried = 0; }
+      if (msWas && ms > msWas * .95) stuck++; else stuck = 0; msWas = ms; settle = 1; const lo = FLOOR[lvl];
+      if (resScale > lo + .01 && stuck < 3) setRes(Math.max(lo, resScale * clamp(Math.sqrt(15.6 / ms), .8, .94)));
+      else if (ms > (DROP[lvl] || 1e9)) { stuck = 0; msWas = 0; level(TIER[TIER.indexOf(lvl) - 1]); setRes(Math.max(resScale, .86)); settle = 2; }
+    } else { slow = 0; msWas = 0; stuck = 0; good += .6; if (tried && good > 4) tried = 0; const full = resScale > .995, up = TIER.indexOf(lvl) < TIER.indexOf(S.q); if (full && !up || good < hold * (full ? 2 : 1)) return; good = 0; settle = 1; if (full) { tried = 2; level(TIER[TIER.indexOf(lvl) + 1]); setRes(.86); settle = 2; } else { tried = 1; setRes(resScale + .06); } }
   }
   // ---- once a frame, before the physics
   function keys(dt) {
@@ -3260,7 +3277,7 @@ const Game = (() => {
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
   function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; Opening.begin(); canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
-  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+  return Object.assign(G, { settings, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, get level() { return lvl; }, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();
 
 // ======== dream ========
@@ -3400,7 +3417,7 @@ const Opening = (() => {
 
 // ======== main ========
 // ---------- the loop ----------
-if (store.s.auto && store.s.res) resScale = clamp(store.s.res, .5, 1); applyDensity(); buildTargets(true);
+applyDensity(); buildTargets(true);
 let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); Game.rest(); }
 addEventListener('resize', resize); resize();
 let lost = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = 1; }); canvas.addEventListener('webglcontextrestored', () => { if (lost) location.reload(); }); // the graphics card was taken away and given back: begin again rather than show black
@@ -3413,7 +3430,7 @@ function atmosphere(dt) {
   keyDir.copy(U.uSunDir.value).lerp(U.uMoonDir.value, nightAt(P.pos.x, P.pos.y)).normalize();
   const f = finalMat.uniforms, un = U.uUnder.value; f.uExpo.value = damp(f.uExpo.value, un ? lerp(1.15, 1.5, sstep(-10, -120, c.y)) : lerp(lerp(.92, 1.55, n), 1.35, s), 2, dt); f.uUnderW.value = un; f.uNightW.value = n; f.uSpaceW.value = s;
   { const g = U.uGlowC.value, d = clamp(1 - n); if (un) g.set(.34, .95, 1.02); else { g.set(lerp(.50, 1.30, d), lerp(.68, .98, d), lerp(1.12, .66, d)); if (s > 0) { g.x = lerp(g.x, .82, s); g.y = lerp(g.y, .80, s); g.z = lerp(g.z, 1.3, s); } } g.multiplyScalar(1 / f.uExpo.value); }
-  P.lens = damp(P.lens, 0, 1.4, dt); f.uFade.value = 0; f.uLens.value = un ? 0 : P.lens;
+  f.uSeat.value = damp(f.uSeat.value, P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0, 4, dt); P.lens = damp(P.lens, 0, 1.4, dt); f.uFade.value = 0; f.uLens.value = un ? 0 : P.lens;
 }
 function tick(now) {
   requestAnimationFrame(tick); let dt = Math.min(.1, (now - last) / 1000); last = now; frame(dt);
@@ -3429,7 +3446,7 @@ function frame(raw) {
   Dreamer.dress(); Opening.update(dt); Dream.update(dt); Konbini.update(dt, rp); Fx.step(dt, camera.position); trail.flush(rp); Snd.update(raw, U.uTime.value); Game.hint(raw);
   renderFrame(rp, keyDir, U.uSpace.value > .5 ? (Math.hypot(rp.x - POOL.x, rp.z - POOL.z) < 90 && camera.position.y > POOL.y ? POOL.y : null) : U.uUnder.value || U.uNight.value < .02 && P.inKon < 0 ? null : CITY_Y); if (Game.shot) Game.savePhoto(); if (DEBUG) { L.calls = renderer.info.render.calls; L.fps = L.fps * .95 + .05 / Math.max(dt, .001); L.ready = true; } if (!warm && ++warmN > 6) { warm = true; $('go').textContent = 'Click to fall asleep'; $('title').classList.add('live'); }
 }
-if (DEBUG) window.L = { fps: 60, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
+if (DEBUG) window.L = { fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
 // build every shader now, so nothing stutters the first time it comes into view
 renderer.setRenderTarget(rtMain); const compiled = renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null);
 $('title').addEventListener('click', Game.begin);

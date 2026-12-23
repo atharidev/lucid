@@ -7,7 +7,7 @@ const Garage = (() => {
     for (const k of c.boxes) k.on = false; c.boxes.length = 0; if (!on) return; const C = c.m.C, y = c.pos.y - C.cg; Z.set(0, 0, 1).applyQuaternion(c.q); X.set(1, 0, 0).applyQuaternion(c.q); if (Math.abs(X.y) > .35 || Math.abs(Z.y) > .35) return;
     for (let i = 0; i < 5; i++) { const l = lerp(C.L0 + .42, C.L1 - .42, i / 4) - (C.cz || 0), hx = Math.abs(X.x) * .84 + Math.abs(Z.x) * .42, hz = Math.abs(X.z) * .84 + Math.abs(Z.z) * .42; a.copy(c.pos).addScaledVector(Z, l); const k = World.add(a.x - hx, y + .1, a.z - hz, a.x + hx, y + (i === 0 || i === 4 ? .86 : i === 3 ? .95 : 1.22), a.z + hz, 'metal'); k.car = c.m; c.boxes.push(k); }
   }
-  function settle(c) { c.m.root.position.copy(c.pos); c.m.root.quaternion.copy(c.q); c.m.root.updateMatrixWorld(true); }
+  function settle(c) { c.m.root.position.copy(c.pos); c.m.root.quaternion.copy(c.q); c.m.root.updateMatrixWorld(true); c.m.cu.uAx.value.setFromMatrix4(c.m.root.matrixWorld); }
   // stand a car somewhere: x, ground height, z, which way it looks
   function park(i, x, y, z, yaw) { const c = L[i]; if (c === cur) { Car.place(x, y + c.m.C.cg + .005, z, yaw); c.pos.copy(Car.pos); c.q.copy(Car.q); } else { c.pos.set(x, y + c.m.C.cg, z); c.q.setFromAxisAngle(a.set(0, 1, 0), yaw); settle(c); show(c, false); } solid(c, true); }
   const near = () => { let best = null, d = 11; a.copy(P.pos).setY(P.pos.y + .6); for (const c of L) { if (!(c === cur ? Car.S.here : c.here)) continue; const p = c === cur ? Car.pos : c.pos, e = a.distanceToSquared(p); if (e < d) { d = e; best = c; } } return best; };

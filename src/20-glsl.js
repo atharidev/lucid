@@ -3,7 +3,7 @@
 const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden;uniform vec3 uGlowC;
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec3 uGlowC;
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
@@ -237,14 +237,14 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   vec3 H=normalize(kd+V); float nh=max(dot(N,H),0.),nv=max(dot(N,V),.02),vh=max(dot(V,H),0.);
   float a=max(ro*ro,.012);
   vec3 F0=mix(vec3(.04),alb,me);
-  vec3 F=F0+(1.-F0)*pow(1.-vh,5.);
+  vec3 F=F0+(1.-F0)*pow(max(1.-vh,0.),5.);
   float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
   vec3 direct=kc*sh*nl;
   vec3 diffC=alb*(1.-me);
   vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N);
   vec3 o=diffC*(direct*.95+(amb+pl)*ao);
   o+=direct*F*min(D_ggx(nh,a)*vis,14.);
-  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);
+  vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);
   o+=env*Fe*ao*envW;
   o+=pl*F0*(1.-ro)*.6*ao;
   return o;
@@ -252,6 +252,17 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
 vec3 envAt(vec3 P,vec3 N,vec3 V,float ro){
   vec3 R=reflect(-V,N);
   return uPass>.5?skyLo(R):textureLod(uCube,R,ro*5.5).rgb;
+}
+// the light that comes into a car through its glass: what stands outside each window, blurred, falling on whatever faces that window. A: car to world, q: place in the car
+vec3 cabL(mat3 A,vec3 q,vec3 N){
+  if(uPass>1.5)return ambient(cameraPosition,N,uNight,uSpace)*3.;
+  vec3 s=vec3(0.);
+  vec3 f=A*vec3(0.,.42,.91),b=A*vec3(0.,.37,-.93),l=A*vec3(.91,.36,.21),r=A*vec3(-.91,.36,.21);
+  s+=textureLod(uCube,f,5.2).rgb*(.30+.70*max(dot(N,f),0.))*ss(-1.3,.7,q.z)*1.15;
+  s+=textureLod(uCube,b,5.2).rgb*(.22+.78*max(dot(N,b),0.))*ss(.9,-1.2,q.z)*.75;
+  s+=textureLod(uCube,l,5.2).rgb*(.22+.78*max(dot(N,l),0.))*(.55+.45*ss(-.8,.7,q.x))*.8;
+  s+=textureLod(uCube,r,5.2).rgb*(.22+.78*max(dot(N,r),0.))*(.55+.45*ss(.8,-.7,q.x))*.8;
+  s=mix(s,vec3(dot(s,vec3(.3,.55,.15))),.38*uNight); return s*mix(.34,1.,ss(.15,.88,q.y))*uCabG*mix(1.,2.6,uNight); /* eyes that sit in the dark open up to it */
 }
 vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shadeP(P,N,V,alb,ro,me,ao,envAt(P,N,V,ro),1.);}
 

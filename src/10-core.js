@@ -29,13 +29,13 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 // Saved between visits: settings and the memories already found.
 const store = {
   s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: true }, mem: [],
-  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
+  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; delete this.s.res; this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
   save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem })); } catch { /* storage unavailable */ } },
 };
 store.load();
 
 const QUAL = {
-  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 0,  planar: 0,   cube: 64,  parts: .45, grass: .35, dist: .6 },
+  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 5,  planar: 0,   cube: 64,  parts: .45, grass: .35, dist: .6 },
   medium: { px: 1.25, msaa: 2, shadow: 1536, taps: 4, vol: 10, planar: .4,  cube: 96,  parts: .75, grass: .7,  dist: .8 },
   high:   { px: 1.5,  msaa: 4, shadow: 2048, taps: 9, vol: 16, planar: .55, cube: 128, parts: 1,   grass: 1,   dist: 1 },
 };

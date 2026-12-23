@@ -41,7 +41,7 @@ void main(){
     gl_FragColor=vec4(c,1.); return;
   }
   float ng=nightAt(P),sp=spaceAt(P.y),nv=max(dot(N,V),.03);
-  float F=.02+.98*pow(1.-nv,5.); F*=mix(1.,.82,ss(30.,400.,dist));
+  float F=.02+.98*pow(max(1.-nv,0.),5.); F*=mix(1.,.82,ss(30.,400.,dist));
   vec3 R=reflect(-V,N); R.y=abs(R.y)+.004; R=normalize(R); vec3 env;
   #ifdef POOLW
     env=uPlanarOn>.5&&uPlanarY>400.?planar(P,N.xz*.10,0.)*1.05:cosmos(R);
@@ -50,7 +50,7 @@ void main(){
   #endif
   vec3 kd=normalize(mix(uSunDir,uMoonDir,ng)),kc=mix(uSunCol,uMoonCol,ng)*(1.-sp);
   vec3 H=normalize(kd+V); float ra=mix(.07,.26,ss(10.,420.,dist)); float sg=min(D_ggx(max(dot(N,H),0.),ra)*.25,34.); float sh=shadowAt(P,vec3(0.,1.,0.));
-  vec3 glit=kc*sg*sh*(.05+.95*pow(1.-max(dot(V,H),0.),5.))*ss(-.02,.12,dot(N,kd))*2.1;
+  vec3 glit=kc*sg*sh*(.05+.95*pow(max(1.-max(dot(V,H),0.),0.),5.))*ss(-.02,.12,dot(N,kd))*2.1;
   #ifdef POOLW
     vec3 body=vec3(.004,.008,.024); float al=.93; float foam=0.;
     float hal=pow(1.-length(P.xz-vec2(560.,0.))/44.,2.); body+=cosmos(vec3(0.,1.,0.))*.2;

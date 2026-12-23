@@ -19,15 +19,17 @@ const blank = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; return t; })();
 const u = v => ({ value: v });
 const U = {
-  uTime: u(0), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
+  uTime: u(0), uCabG: u(2.8), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
   uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
   uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
   uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
   uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank),
 };
+// Whatever a material works out, only real numbers reach the picture. One broken pixel in a reflection is blurred into blocks and turns the glass and paint around you black.
+const SAFE = '\nvoid main(){draw_();vec4 c=gl_FragColor;gl_FragColor=c.r<6e4&&c.g<6e4&&c.b<6e4&&c.r>-6e4&&c.g>-6e4&&c.b>-6e4&&c.a>-9.&&c.a<9.?c:vec4(0.);}';
 function mkMat({ vs, fs, uniforms = {}, ...o }) {
-  return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs, uniforms: Object.assign(uniforms, U), ...o });
+  return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs.replace(/void main\(\)/, 'void draw_()') + SAFE, uniforms: Object.assign(uniforms, U), ...o });
 }
 
 // ---------- noise textures ----------
@@ -231,7 +233,7 @@ const upMat = fsMat(`uniform sampler2D tA,tB; uniform vec2 uPx; uniform float uW
   gl_FragColor=vec4(s/16.*uW+texture2D(tB,vUv).rgb,1.);}`, { tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()), uW: u(1) });
 const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
   vec3 vol(vec2 uv){float z=texture2D(tD,uv).r;z=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));vec2 q=uv*uVpx-.5,f=fract(q),b=(floor(q)+.5)/uVpx;vec3 s=vec3(0.);float w=0.;for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec2 o=vec2(float(i),float(j));vec4 c=texture2D(tV,b+o/uVpx);float k=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y)/(.02+abs(c.a-z)/z);s+=c.rgb*k;w+=k;}return s/max(w,1e-5);}
-  uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA; uniform vec2 uPx; uniform vec3 uTint;
+  uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA,uSeat; uniform vec2 uPx; uniform vec3 uTint;
   vec3 aces(vec3 v){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
     v=A*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(B*(a/b),0.,1.);}
   float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -250,7 +252,7 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
     if(!(dot(col,col)<1e9))col=vec3(0.); if(uVpx.x>1.)col+=vol(uv);
     col+=texture2D(tB,uv).rgb*(.050+.012*uNightW+.018*uSpaceW);
     col*=uExpo;
-    col*=1.-r2*(.62+.25*uNightW);
+    col*=1.-r2*(.62+.25*uNightW)*(1.-.62*uSeat);
     col=aces(col*1.06);
     float l=dot(col,vec3(.2126,.7152,.0722));
     col=mix(vec3(l),col,1.10);
@@ -259,7 +261,7 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
     float g=hs(vUv/uPx+fract(uT*13.7)*311.)+hs(vUv/uPx+fract(uT*7.3)*177.)-1.;
     col+=g*.016*(1.-.55*l)+(hs(vUv/uPx+91.)-.5)/255.;
     gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}`,
-  { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
+  { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uSeat: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
 
 let frameNo = 0;
 function renderFrame(focus, keyDir, planarY) {
