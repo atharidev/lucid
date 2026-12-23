@@ -1,6 +1,6 @@
 // ---------- pooled particles: smoke, spray, bubbles, sparks ----------
 const Fx = (() => {
-  const MAX = 900, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  const MAX = 1500, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const mk = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MAX * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; }; const A = mk(4), B = mk(4), C = mk(4); g.setAttribute('aA', A); g.setAttribute('aB', B); g.setAttribute('aC', C);
   // aA: position, size | aB: colour, alpha | aC: kind, rotation, height of the ground it was born on, seed
   const m = new THREE.Mesh(g, mkMat({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -10,7 +10,7 @@ const Fx = (() => {
       if(vK.x<.5){ // smoke, lit by whatever is near it
         float n=texture(uNoise,q*.22+vK.y).r*.6+texture(uNoise,q*.55+vK.y*3.).a*.4; a=ss(1.,.15,r+(n-.5)*.9)*vC.a*near;
         float ng=nightAt(vP),sp=spaceAt(vP.y); vec3 N=normalize(vec3(q,.8)); vec3 L=mix(uSunCol*.42*(.45+.55*max(dot(normalize(uSunDir.xz),normalize(vP.xz-cameraPosition.xz)),0.)),uMoonCol*.7,ng)*(1.-sp*.5)+ambient(vP,vec3(0.,1.,0.),ng,sp)*mix(.9,.38,ng);
-        L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition))*ss(0.,min(.6,vW.w*.6),vW.y-(vP.x<-430.?vF:max(hmap(vW.xz),vF))); /* thins out to nothing where it touches the road */ c=atmos(c,vP);
+        L+=volLightFog(vP)*1.1+konLight(vP,vec3(0.,0.,1.))*.6+min(headLight(vP,normalize(cameraPosition-vP)),vec3(3.))*.22; if(uFlOn>.01)L+=flood(vP,vec3(0.,1.,0.))*.42; c=vC.rgb*L; a*=ss(1.6,4.5,distance(vP,cameraPosition))*ss(0.,min(.6,vW.w*.6),vW.y-(vP.x<-430.?vF:max(hmap(vW.xz),vF))); /* thins out to nothing where it touches the road */ c=atmos(c,vP);
       } else if(vK.x<1.5){ float br=texture(uNoise,q*.16+vK.y*7.).a*.55+texture(uNoise,q*.47+vK.y*3.).b*.45; a=(ss(1.,0.,r)*ss(1.,0.,r)*.40+ss(.55,.80,br+.34*(1.-r))*ss(1.,.5,r)*.42)*vC.a*near; if(vP.x>-30.)a*=ss(-.30,.05,vW.y)*(1.-uUnder*step(vP.y,20.)); if(a<.003)discard; float ng=nightAt(vP); c=vC.rgb*(mix(uSunCol*.34,uMoonCol*1.2,ng)+ambient(vP,vec3(0.,1.,0.),ng,spaceAt(vP.y))+volLightFog(vP)); if(uMem[7]>.01)c+=vec3(0.,.4,.6)*uMem[7]*.6; c=atmos(c,vP); }
       else if(vK.x<2.5){ float ring=ss(.62,.93,r)*ss(1.,.95,r);float sp=ss(.28,.0,length(q-vec2(-.35,.42))); a=(ring*.55+sp*.8+.05)*vC.a; c=vC.rgb*(uSpace>.5?vec3(.3,.35,.6):vec3(.30,.62,.62)*exp(min(vP.y,0.)*.018)+.04); c=atmos(c,vP); }
       else { a=0.; c=vC.rgb*vC.a*(ss(1.,.0,r)*.35+ss(.38,.0,r)*1.4); gl_FragColor=vec4(c,0.); return; }
@@ -20,7 +20,7 @@ const Fx = (() => {
   const spawn = (kind, x, y, z, vx, vy, vz, s, gs, life, r, g1, b, a, drag, grav) => { const lim = Math.floor(MAX * Q.parts); head = (head + 1) % lim; const p = P[head]; p.kind = kind; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.s = s; p.gs = gs; p.life = p.max = life; p.r = r; p.g = g1; p.b = b; p.a = a; p.drag = drag; p.grav = grav; p.fl = -1e3; p.rot = R() * TAU; p.vr = (R() - .5) * 1.2; p.seed = R(); return p; };
   return {
     mesh: m, spawn,
-    smoke(p, v, amt, tint = 1) { const q = spawn(0, p.x + (R() - .5) * .25, p.y + .12, p.z + (R() - .5) * .25, v.x * .22 + (R() - .5) * 1.3, .5 + R() * .7, v.z * .22 + (R() - .5) * 1.3, .22 + R() * .16, 1.25 + R() * .9, 1.0 + R() * 1.1, .74 * tint, .74 * tint, .78 * tint, .20 * amt, 1.5, -.35); q.fl = p.y; },
+    smoke(p, v, amt, tint = 1) { const q = spawn(0, p.x + (R() - .5) * .25, p.y + .12, p.z + (R() - .5) * .25, v.x * .22 + (R() - .5) * 1.3, .5 + R() * .7, v.z * .22 + (R() - .5) * 1.3, .24 + R() * .18, 1.35 + R() * 1.1, 1.3 + R() * 1.8, .74 * tint, .74 * tint, .78 * tint, .22 * amt, 1.5, -.35); q.fl = p.y; },
     dust(p, v, amt) { const q = spawn(0, p.x, p.y + .08, p.z, v.x * .3 + (R() - .5), .5 + R() * .8, v.z * .3 + (R() - .5), .15, 1.1, .9 + R() * .5, .72, .56, .38, .26 * amt, 1.6, .5); q.fl = p.y; },
     splash(x, y, z, k) { const n = Math.floor(clamp(k, .15, 1.6) * 110); for (let i = 0; i < n; i++) { const a = R() * TAU, s = (.4 + R()) * 3.4 * Math.sqrt(k); spawn(1, x + Math.cos(a) * .4 * k, y + .05, z + Math.sin(a) * .4 * k, Math.cos(a) * s * .8, s * (.9 + R() * 1.6), Math.sin(a) * s * .8, .03 + R() * R() * .15 * (1 + k), .35, .7 + R() * .8, .95, .97, 1, .62, .6, 9); } },
     spray(x, y, z, vx, vy, vz, s = .08) { spawn(1, x, y, z, vx, vy, vz, s * (.6 + R() * .7), .20, .45 + R() * .45, .95, .97, 1, .40, .9, 8); },
