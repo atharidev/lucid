@@ -48,11 +48,11 @@ const terrainMat = mkMat({
     vec3 alb; float ro=.9,ao=1.; vec3 emi=vec3(0.); float refl=1.; vec4 tr=trailAt(P); float city=(1.-ss(-103.,-101.,P.x))*(1.-ss(4.02,4.3,P.y));
     if(s<0.||P.y>-.3){
       if(city>.5){ // wet asphalt
-        float pud=ss(.50,.60,n1.r*.62+n2.a*.38); float grain=n3.b;
-        alb=mix(vec3(.040,.042,.050),vec3(.062,.063,.070),n2.r)*(.75+.5*grain); alb=mix(alb,alb*.55,pud); alb*=1.-.55*tr.g;
-        ro=mix(.44+.2*n2.a,.045,pud); vec3 Nb=bump(N,P.xz*.75,.34*(1.-pud)*ss(60.,8.,dist)+.012);
+        float pud=ss(.52,.62,n1.r*.62+n2.a*.38); vec4 n4=texture(uNoise,P.xz*3.7); float grain=mix(n4.b,.5,ss(6.,26.,dist)); vec2 pg=P.xz/vec2(9.,5.5),pi=floor(pg),pf=fract(pg); float pid=h21(pi),pw=ss(.0,.012,min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y))); float patchA=step(.80,pid);
+        alb=mix(vec3(.040,.042,.050),vec3(.062,.063,.070),n2.r)*(.75+.5*grain); alb*=mix(1.,.62,patchA*pw); alb*=mix(1.,.45,step(.80,pid)*(1.-pw)); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5); alb*=1.-.6*ss(.016,.004,ck)*ss(40.,14.,dist); } alb+=.10*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud)*vec3(.5,.5,.55); alb=mix(alb,alb*.55,pud); alb*=1.-.55*tr.g;
+        ro=mix(.44+.2*n2.a,.045,pud); vec3 Nb=bump(N,P.xz*3.1,.26*(1.-pud)*ss(22.,3.,dist)+.004); Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006);
         Nb=normalize(Nb+vec3(sin(P.x*9.+uTime*5.)*.004,0.,cos(P.z*8.+uTime*4.)*.004)*pud);
-        vec3 env; if(uPlanarOn>.5&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); env=planar(P,off,lod)*.5+planar(P,off*1.9+vec2(0.,.012*(1.-pud)),lod+1.2)*.5;} else env=envAt(P,Nb,V,ro);
+        vec3 env; if(uPlanarOn>.5&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); float sk=(1.-pud)*(.018+.05*n3.r)*ss(1.5,9.,dist); env=planar(P,off,lod)*.34+planar(P,off+vec2(0.,sk),lod+.7)*.27+planar(P,off-vec2(0.,sk),lod+.7)*.22+planar(P,off+vec2(0.,sk*2.6),lod+1.6)*.17;} else env=envAt(P,Nb,V,ro);
         vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,env,mix(1.75,1.25,pud)); gl_FragColor=vec4(atmos(c,P),1.); return;
       }
       // sand, darkened where the last waves reached

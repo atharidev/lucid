@@ -1,7 +1,7 @@
 // ---------- the dreamer's body in the world ----------
-const P = { pos: V3(64, -8.2, 40), vel: V3(), prev: V3(), yaw: -Math.PI / 2, pyaw: -Math.PI / 2, pitch: 0, roll: 0, mode: 'swim', grounded: false, lastGround: 0, tapT: -9, turn: 0, surf: 'sand', stepD: 0, foot: 1, fallV: 0, coyote: 0, lens: 0, inKon: -1, under: false, depth: 0, wade: 0, gy: 0, speed: 0, wake: 0, drip: 0 };
+const P = { pos: V3(-135.2, CITY_Y + .06, 2.7), vel: V3(), prev: V3(), yaw: Math.PI, pyaw: Math.PI, pitch: 0, roll: 0, mode: 'walk', grounded: false, lastGround: 0, tapT: -9, turn: 0, surf: 'sand', stepD: 0, foot: 1, fallV: 0, coyote: 0, lens: 0, inKon: -1, under: false, depth: 0, wade: 0, gy: 0, speed: 0, wake: 0, drip: 0 };
 const EYE = 1.62; // the dream is seen through the sleeper's own eyes; only the title looks on from outside
-const Cam = { yaw: -Math.PI / 2, pitch: .42, roll: 0, dist: 3.6, zoom: 1, pos: V3(), look: V3(), fov: 60, view: 0, shake: 0, arm: 3.6, up: false, level: 0, fwd: V3(), right: V3(), focus: V3(), idleT: 0, off: V3(), offT: 0, catch: false };
+const Cam = { yaw: Math.PI, pitch: -.045, roll: 0, dist: 3.6, zoom: 1, pos: V3(), look: V3(), fov: 60, view: 0, shake: 0, arm: 3.6, up: false, level: 0, fwd: V3(), right: V3(), focus: V3(), idleT: 0, off: V3(), offT: 0, catch: false };
 function camAxes() { const c = Math.cos(Cam.pitch); Cam.fwd.set(Math.sin(Cam.yaw) * c, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * c); Cam.right.set(-Math.cos(Cam.yaw), 0, Math.sin(Cam.yaw)); }
 const _a = V3(), _b = V3(), _g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
 const spaceG = y => lerp(1, .14, spaceAt(y));
@@ -88,6 +88,7 @@ const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const
 function updateCamera(dt, pp, yaw) {
   const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
   if (Game.state === 'photo') { Dreamer.own(0); Dreamer.see(1); return Game.photoCam(dt); }
+  if (Game.state === 'title' || Game.state === 'open') { Dreamer.own(0); Dreamer.see(1); return Opening.cam(dt); }
   // breaking the surface: the lens comes up too, and levels out on the horizon
   { const w = P.mode === 'swim' ? waterAt(_b.copy(pp), U.uTime.value) : -1e9, up = w > -1e8 && pp.y + (Cam.up ? 2.1 : 1.38) > w; if (up && !Cam.up && Cam.pitch > .05) { Cam.level = 1.6; Cam.off.copy(camera.position); Cam.offT = 1; } Cam.up = up; if (Cam.level > 0) { Cam.level -= dt; if (I.moved) Cam.level = 0; else Cam.pitch = damp(Cam.pitch, .03, 2.6, dt); } }
   if (Cam.catch) { Cam.catch = false; Cam.off.copy(camera.position); Cam.offT = 1; }

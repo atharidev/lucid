@@ -4,12 +4,12 @@ const Game = (() => {
   const hintEl = $('hint'), a = V3(), b = V3(), rq = mkRQ(), g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
   const G = { state: 'title', t: 0, intro: 0, flown: false, driven: 0, called: 0, walked: 0, flips: 0, frozen: false, modeT: 0, shot: false, stepFx: null };
   // ---- in and out of the car
-  const nearCar = () => Car.S.here && P.mode !== 'drive' && a.copy(P.pos).setY(P.pos.y + .6).distanceToSquared(Car.pos) < 13;
-  function enter() { Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Dreamer.mesh.visible = false; Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.arm = Math.max(Cam.arm, 3); Cam.view = store.s.inside === false ? 0 : 1; Cam.seatY = Cam.seatP = 0; }
+  const nearCar = () => P.mode !== 'drive' && Garage.near();
+  function enter() { Garage.take(Garage.near() || Garage.cur); Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Dreamer.mesh.visible = false; Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = Math.max(Cam.arm, 3); Cam.view = store.s.inside === false ? 0 : 1; Cam.seatY = Cam.seatP = 0; }
   function leave() {
     const p = Car.pos, X = a.set(1, 0, 0).applyQuaternion(Car.q); let best = null;
     for (const [s, d] of [[-1, 1.55], [1, 1.55], [-1, 2.2], [1, 2.2]]) { b.copy(p).addScaledVector(X, s * d); if (!World.solid(b.x, p.y + .4, b.z, .25) && !World.solid(b.x, p.y + 1, b.z, .25)) { best = b; break; } } if (!best) best = b.copy(p).setY(p.y + 1);
-    const t = U.uTime.value, h = groundAt(best.x, p.y + .8, best.z, .8, g).y, w = waterAt(best, t), deep = w - Math.max(h, p.y - .6) > 1.15; Cam.catch = true; Car.leave(); P.pos.copy(best); P.pos.y = deep || p.y - h > 1.6 ? p.y - .5 : Math.max(h, p.y - CAR.cg); P.prev.copy(P.pos); P.vel.copy(Car.vel).multiplyScalar(.6); P.yaw = P.pyaw = Car.yaw; P.pitch = P.roll = 0; Dreamer.mesh.visible = true; Dreamer.snap();
+    const t = U.uTime.value, h = groundAt(best.x, p.y + .8, best.z, .8, g).y, w = waterAt(best, t), deep = w - Math.max(h, p.y - .6) > 1.15; Cam.catch = true; Car.leave(); P.pos.copy(best); P.pos.y = deep || p.y - h > 1.6 ? p.y - .5 : Math.max(h, p.y - Car.C.cg); P.prev.copy(P.pos); P.vel.copy(Car.vel).multiplyScalar(.6); P.yaw = P.pyaw = Car.yaw; P.pitch = P.roll = 0; Dreamer.mesh.visible = true; Dreamer.snap();
     P.mode = 'none'; setMode(deep ? 'swim' : p.y - h > 1.6 ? 'fly' : 'walk'); Snd.carDoor(p);
   }
   const clearFor = (x, y, z, yaw) => { const s = Math.sin(yaw), c = Math.cos(yaw); for (const l of [-2, -1, 0, 1, 2]) for (const w of [-.9, 0, .9]) { const X = x + s * l + c * w, Z = z + c * l - s * w; if (World.solid(X, y + .75, Z, .12) || World.solid(X, y + 1.3, Z, .12)) return false; const h = groundAt(X, y + .8, Z, .5, g).y; if (Math.abs(h - y) > .9) return false; } return true; };
@@ -22,12 +22,12 @@ const Game = (() => {
     for (const pass of [0, 1]) for (const r of pass ? [6, 9, 12, 15, 19, 24, 30] : [5, 6.5, 8]) for (const o of [.15, -.5, .7, -1.1, 1.3, -1.8, 2.1, 3.1]) {
       const x = p.x + Math.sin(fy + o) * r, z = p.z + Math.cos(fy + o) * r, y = groundAt(x, base + 1.4, z, .8, g).y; if (Math.abs(y - base) > (pass ? 7 : 1.7) || konInside(a.set(x, y + .5, z)) >= 0 || y < -1.2 && y < 200) continue;
       if (!pass) { let ok = true; for (let k = 1; k < 6; k++) if (World.solid(lerp(p.x, x, k / 6), base + 1.1, lerp(p.z, z, k / 6), .05)) { ok = false; break; } if (!ok) continue; }
-      const q = Road.query(a.set(x, y, z), rq, 9), al = q ? Math.atan2(rq.tan.x, rq.tan.z) : fy + Math.PI / 2; for (const yaw of q ? [al] : [al, fy, fy + .8, fy - .8, 0, Math.PI / 2]) if (clearFor(x, y, z, yaw)) { const yy = q && Math.cos(yaw - fy) < 0 ? yaw + Math.PI : yaw; return [x, y + CAR.cg + .02, z, yy]; }
+      const q = Road.query(a.set(x, y, z), rq, 9), al = q ? Math.atan2(rq.tan.x, rq.tan.z) : fy + Math.PI / 2; for (const yaw of q ? [al] : [al, fy, fy + .8, fy - .8, 0, Math.PI / 2]) if (clearFor(x, y, z, yaw)) { const yy = q && Math.cos(yaw - fy) < 0 ? yaw + Math.PI : yaw; return [x, y + Car.C.cg + .02, z, yy]; }
     }
     return null;
   }
   function call() {
-    if (P.mode === 'drive') return; const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; G.called++; Snd.arrive(Car.pos);
+    if (P.mode === 'drive') return; Garage.solid(Garage.cur, false); const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; G.called++; Snd.arrive(Car.pos);
     for (let i = 0; i < 60; i++) { const an = Math.random() * TAU, r = 1.2 + Math.random() * 1.6; Fx.spark(s[0] + Math.cos(an) * r, s[1] - .3 + Math.random() * 1.2, s[2] + Math.sin(an) * r, Math.cos(an) * .4, .3 + Math.random() * .8, Math.sin(an) * .4, .014, 1 + Math.random(), 1, .78, .52, 1.3, .8, -.2); }
   }
   // ---- hints: each is offered only when it means something, then never again
@@ -35,7 +35,7 @@ const Game = (() => {
   const hints = [
     { id: 'swim', max: 1, when: () => P.mode === 'swim' && G.t > 3.5, done: () => P.pos.y > -4, html: () => K(['W', 'Left stick', 'swim'], ['Space', 'A', 'rise']) },
     { id: 'walk', max: 1, when: () => P.mode === 'walk' && P.grounded, done: () => G.walked > 12, html: () => K(['WASD', 'Left stick', 'walk'], ['Shift', 'B', 'run'], ['Space', 'A', 'jump']) },
-    { id: 'car', max: 3, when: () => nearCar() && G.driven < 6, done: () => P.mode === 'drive', html: () => K(['E', 'X', 'take the wheel']) },
+    { id: 'car', max: 3, when: () => nearCar() && G.driven < 6, done: () => P.mode === 'drive', html: () => K(['E', 'X', `take the ${Garage.near()?.name || 'wheel'}`]) },
     { id: 'drive', max: 1, when: () => P.mode === 'drive' && Car.S.wet < .5, done: () => G.driven > 9, html: () => K(['W S', 'RT LT', 'go, slow'], ['Space', 'A', 'handbrake'], ['Shift', 'B', 'kick the clutch']) },
     { id: 'gears', max: 1, when: () => P.mode === 'drive' && store.s.gear === 'manual' && G.driven > 9.5, done: () => false, html: () => K(['R', 'RB', 'gear up'], ['F', 'LB', 'gear down']) },
     { id: 'view', max: 2, when: () => P.mode === 'drive' && G.driven > 12 && Car.S.speed > 3, done: () => !!G.viewed, html: () => K(['V', 'Right stick press', Cam.view ? 'see the car from outside' : 'sit inside'], ['E', 'X', 'step out']) },
@@ -97,6 +97,6 @@ const Game = (() => {
     if (P.mode === 'drive') G.driven += Car.S.speed > 2 ? dt : 0; if (P.mode === 'walk') G.walked += P.speed * dt; if (P.mode === 'fly') { G.flown = true; G.flyT = (G.flyT || 0) + dt; }
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
-  function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.state = 'play'; G.t = 0; G.intro = 1; canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
+  function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; Opening.begin(); canvas.focus(); Snd.start(); wantLock(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
   return Object.assign(G, { settings, keys, hint, pace, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();

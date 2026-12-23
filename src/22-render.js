@@ -162,6 +162,12 @@ function renderShadow(focus, dir, ext) {
 // ---------- planar mirror: wet streets, shop floors, the pool among the stars ----------
 const plCam = new THREE.PerspectiveCamera(); plCam.layers.enable(1);
 const clipP = new THREE.Plane(), clipV = new THREE.Vector4(), qv = new THREE.Vector4();
+// what lies wholly under the mirror, or would be a speck in it, is left out of the reflection
+let plList = null; const plHid = [], plS = new THREE.Sphere();
+function plSkip(y) {
+  if (!plList) { plList = []; scene.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.frustumCulled || !m.geometry.attributes.position) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); plList.push(m); }); }
+  for (const m of plList) { if (!m.visible) continue; const g = m.geometry; plS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld); const d = plS.center.distanceTo(plCam.position), flat = Math.abs(m.matrixWorld.elements[5] - 1) < 1e-3, top = flat ? g.boundingBox.max.y + m.matrixWorld.elements[13] : plS.center.y + plS.radius; if (top < y + .04 || plS.radius < d * .035) { m.visible = false; plHid.push(m); } }
+}
 function renderPlanar(y) {
   const flip = v => v.set(v.x, -v.y, v.z);
   camera.getWorldPosition(TMP1); const dy = TMP1.y - y; if (dy < .02) return false;
@@ -174,7 +180,7 @@ function renderPlanar(y) {
   const p = plCam.projectionMatrix, e = p.elements; qv.set((Math.sign(clipV.x) + e[8]) / e[0], (Math.sign(clipV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
   clipV.multiplyScalar(2 / clipV.dot(qv)); e[2] = clipV.x; e[6] = clipV.y; e[10] = clipV.z + 1; e[14] = clipV.w; plCam.projectionMatrixInverse.copy(p).invert();
   U.uPass.value = 2; const on = U.uPlanarOn.value; U.uPlanarOn.value = 0; U.uPlanar.value = blank;
-  renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); renderer.render(scene, plCam);
+  plSkip(y); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); renderer.render(scene, plCam); for (const m of plHid) m.visible = true; plHid.length = 0;
   U.uPlanar.value = rtPlanar.texture; U.uPlanarOn.value = on; U.uPass.value = 0; return true;
 }
 

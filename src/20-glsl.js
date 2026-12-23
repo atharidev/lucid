@@ -148,17 +148,20 @@ vec3 deepCol(float y,vec3 d){
 }
 
 // ---------- light ----------
+// the shop's own current: when its breaker is off, so is every light it feeds
+float power(vec3 P){return uKonL[0]>.999?1.:mix(uKonL[0],1.,ss(13.,22.,distance(P.xz,uKon[0].xz+vec2(2.,5.))));}
+float feed(vec3 P){vec3 q=P-uKon[0];return uKonL[0]>.999||abs(q.x)>10.7||q.z<-6.6||q.z>13.8||q.y>9.||q.y<-1.?1.:uKonL[0];}
 vec3 volLight(vec3 P,vec3 N){
   vec3 q=(P+N*.6-uLVmin)/uLVsize;
   if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
   vec3 c=texture(uLV,q).rgb,d=texture(uLD,q).rgb*2.-1.;
   vec3 e=ss(vec3(0.),vec3(.02),q)*ss(vec3(1.),vec3(.97),q);
-  return c*e.x*e.z*e.y*(.34+.9*max(dot(N,d),0.));
+  return c*e.x*e.z*e.y*(.34+.9*max(dot(N,d),0.))*power(P);
 }
 vec3 volLightFog(vec3 P){
   vec3 q=(P-uLVmin)/uLVsize;
   if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
-  return textureLod(uLV,q,0.).rgb;
+  vec3 c=textureLod(uLV,q,0.).rgb*power(P); return c/(1.+.95*dot(c,vec3(.333))); // mist drinks light, but never whites out
 }
 vec3 konLight(vec3 P,vec3 N){
   vec3 s=vec3(0.);

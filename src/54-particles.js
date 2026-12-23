@@ -44,10 +44,10 @@ const Motes = (() => {
     vs: `attribute vec4 aS;varying vec2 q;varying vec3 vP;varying vec4 vS;varying float vK,vA;uniform float uRain,uRainV,uCab,uSect[8],uPetal,uUnder,uSpace,uNight;uniform vec3 uMoteShift;
     void main(){ q=position.xy; vS=aS; vec3 c=cameraPosition; float box=uUnder>.5?30.:34.; vec3 p; float t=uTime; vK=0.; vA=1.; float sz=.018; vec2 st=vec2(1.);
       bool rain=aS.w<.72&&uRain>.01&&uUnder<.5&&uSpace<.5;
-      if(rain){ box=26.; p=aS.xyz*box; p.y-=t*uRainV*(9.+3.*aS.w); p.xz+=t*vec2(.6,.2)*(aS.w); vK=2.; }
+      if(rain){ box=26.; p=aS.xyz*box; p.y-=uRainV*(9.+3.*aS.w); p.xz+=t*vec2(.6,.2)*(aS.w); vK=2.; }
       else { p=aS.xyz*box+vec3(sin(t*.21+aS.x*40.),sin(t*.17+aS.y*50.)+(uUnder>.5?-t*.10*aS.w:t*.05*aS.w),cos(t*.19+aS.z*40.))*.55; if(uPetal>.01&&aS.w>.86&&uUnder<.5&&uSpace<.5){ p.y-=t*(.45+.4*aS.x); p.xz+=t*vec2(.55,.25)+vec2(sin(t*1.1+aS.x*30.),cos(t*.9+aS.y*20.))*.6; vK=3.; sz=.040; } }
       p+=uMoteShift; p=c+mod(p-c+box*.5,box)-box*.5; vP=p; vec3 v=p-c; float d=length(v); vA=smoothstep(box*.5,box*.30,d)*smoothstep(.25,1.1,d);
-      if(uCab>.5)vA*=smoothstep(1.6,2.4,d); if(rain){ float a=atan(v.z,v.x)/6.28318+.5; vA*=uSect[int(clamp(floor(a*8.),0.,7.))]*uRain; vec4 a0=viewMatrix*vec4(p,1.),a1=viewMatrix*vec4(p+vec3(0.,.46,0.),1.); vec4 vp=mix(a0,a1,position.y*.5+.5); vec2 dir=normalize(a1.xy-a0.xy+1e-5); vp.xy+=vec2(dir.y,-dir.x)*position.x*.0078*(1.+d*.17); gl_Position=projectionMatrix*vp; return; }
+      if(uCab>.5)vA*=smoothstep(1.6,2.4,d); if(rain){ float a=atan(v.z,v.x)/6.28318+.5; vA*=uSect[int(clamp(floor(a*8.),0.,7.))]*uRain*smoothstep(1.1,3.2,d); vec4 a0=viewMatrix*vec4(p,1.),a1=viewMatrix*vec4(p+vec3(0.,.46,0.),1.); vec4 vp=mix(a0,a1,position.y*.5+.5); vec2 dir=normalize(a1.xy-a0.xy+1e-5); vp.xy+=vec2(dir.y,-dir.x)*position.x*.0078*(1.+d*.17); gl_Position=projectionMatrix*vp; return; }
       if(uUnder>.5){sz=.007+.020*aS.w*aS.w*aS.w;} else if(vK<1.){ sz=.006+.010*aS.w*aS.w; vA*=mix(.55,.30,uNight); }
       vec4 vv=viewMatrix*vec4(p,1.); float ro=vK>2.5?t*(1.+aS.x)+aS.y*9.:0.; vec2 o=position.xy*sz; if(vK>2.5)o*=vec2(1.,.45+.5*abs(sin(t*1.7+aS.z*20.))); o=vec2(o.x*cos(ro)-o.y*sin(ro),o.x*sin(ro)+o.y*cos(ro)); vv.xy+=o; gl_Position=projectionMatrix*vv; }`,
     fs: `varying vec2 q;varying vec3 vP;varying vec4 vS;varying float vK,vA;uniform float uPetal;

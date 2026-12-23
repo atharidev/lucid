@@ -13,12 +13,13 @@ const Dream = (() => {
     const e = fold.v * fold.v * (3 - 2 * fold.v); U.uFold.value = e; const cull = e < .002 || ![-330, camera.position.z, 230].some(q => inView(-275, 20, q, 40) || inView(-380, 70, q, 90)); for (const m of westChunks) m.frustumCulled = cull;
   }
   // ---- rain that falls upward: it is only ever already falling when you turn round
-  const rain = { on: false, t: 8, s: Motes.un.uSect.value, amt: 0 };
+  const rain = { on: false, v: -.62, ph: 0, force: 0, t: 8, s: Motes.un.uSect.value, amt: 0 };
   function raining(dt) {
     const c = P.pos, ok = c.y < 70 && U.uUnder.value < .5 && P.inKon < 0 && c.x < 30; rain.t -= ok || rain.on ? dt : 0; if (rain.t < 0) { rain.on = !rain.on; rain.t = rain.on ? 48 : 70 + r() * 50; }
     const az = Math.atan2(f.z, f.x), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + Math.PI / 8 + .05, steep = Math.abs(f.y) > .72; let n = 0;
     for (let i = 0; i < 8; i++) { const s = (i + .5) / 8 * TAU - Math.PI; if (!steep && Math.abs(wrapPi(s - az)) > half) rain.s[i] = rain.on && ok ? 1 : 0; n += rain.s[i]; } if (!ok && !rain.on) for (let i = 0; i < 8; i++) rain.s[i] = Math.max(0, rain.s[i] - dt * .5);
-    rain.amt = n / 8; Motes.un.uRain.value = n > .01 ? 1 : 0; Motes.un.uCab.value = P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0; Motes.un.uRainV.value = -.62;
+    if (rain.force) { n = 8; for (let i = 0; i < 8; i++) rain.s[i] = 1; } rain.ph += rain.v * dt;
+    rain.amt = n / 8; Motes.un.uRain.value = n > .01 ? 1 : 0; Motes.un.uCab.value = P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0; Motes.un.uRainV.value = rain.ph;
   }
   // ---- the moon, come down to rest on the sea
   const MP = V3(300, 41, -455), MR = 62, moon = new THREE.Mesh(new THREE.SphereGeometry(MR, 72, 48), mkMat({ vs: 'varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(position);gl_Position=projectionMatrix*viewMatrix*w;}',
