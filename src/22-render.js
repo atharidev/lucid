@@ -19,14 +19,15 @@ const blank = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; return t; })();
 const u = v => ({ value: v });
 const U = {
-  uTime: u(0), uCabG: u(2.8), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
+  uTime: u(0), uCabG: u(2.8), uTod: u(new THREE.Vector4(0, 1, 0, 0)), uWet: u(new THREE.Vector2(0, 1)), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
   uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
   uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
   uNoise: u(blank), uNorm: u(blank), uHMap: u(blank), uTrail: u(blank), uPlanar: u(blank), uCube: u(null), uNebula: u(null), uLV: u(blank3), uLD: u(blank3), uShadow: u(null), uShadowF: u(null),
-  uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank),
+  uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank), uBadge: u(blank), uMir: u(blank), uMirM: u([new Matrix4(), new Matrix4(), new Matrix4()]),
 };
 // Whatever a material works out, only real numbers reach the picture. One broken pixel in a reflection is blurred into blocks and turns the glass and paint around you black.
+const MIRS = 1024;
 const SAFE = '\nvoid main(){draw_();vec4 c=gl_FragColor;gl_FragColor=c.r<6e4&&c.g<6e4&&c.b<6e4&&c.r>-6e4&&c.g>-6e4&&c.b>-6e4&&c.a>-9.&&c.a<9.?c:vec4(0.);}';
 function mkMat({ vs, fs, uniforms = {}, ...o }) {
   return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs.replace(/void main\(\)/, 'void draw_()') + SAFE, uniforms: Object.assign(uniforms, U), ...o });
@@ -217,7 +218,7 @@ void main(){
           acc+=(volLightFog(p)*2.1+vec3(.030,.040,.085))*den*ng*tr*dt*2.1;
           acc+=konLight(p,vec3(0.,0.,1.))*den*tr*dt*.10;}
       }
-      if(uHeadOn>.01){vec3 h=p-uHeadPos; float hd=length(h); float c=ss(.90,.985,dot(h/hd,uHeadDir)); acc+=vec3(1.,.88,.68)*uHeadOn*c*.026/(1.+hd*.16+hd*hd*.008)*tr*dt*(.35+.65*ng)*ss(60.,20.,hd);}
+      if(uHeadOn>.01){vec3 h=p-uHeadPos; float hd=length(h); float c=ss(.90,.985,dot(h/hd,uHeadDir)); acc+=vec3(1.,.88,.68)*uHeadOn*c*.012/(1.+hd*.16+hd*hd*.008)*tr*dt*(.35+.65*ng)*ss(60.,20.,hd);}
     }
   }
   if(!(dot(acc,acc)<1e6))acc=vec3(0.);gl_FragColor=vec4(min(acc,vec3(4.)),uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x)));}`, { uNF: u(new THREE.Vector2()), tD: u(null), uIVP: u(new Matrix4()), uEye: u(V3()), uSteps: u(16), uFrame: u(0), uMist: u(1) }, true);
@@ -264,13 +265,27 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
   { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uSeat: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
 
 let frameNo = 0;
-function renderFrame(focus, keyDir, planarY) {
+// ---------- the three mirrors of the car you sit in: each one a small window that looks back ----------
+const Mirrors = (() => {
+  const W = MIRS, H = 176, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, samples: 4 }), cam = new THREE.PerspectiveCamera(30, 1, .1, 1500), BOX = [[0, 512], [512, 256], [768, 256]], WANT = [V3(0, -.045, -1), V3(-.16, -.035, -1), V3(.20, -.035, -1)], CV = [.62, .40, .40], m = V3(), n = V3(), d = V3(), e = V3(), q = new Quaternion(), bias = new Matrix4().set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1); let k = 0; cam.layers.enable(1);
+  function one(g, root, eye) {
+    g.mesh.updateWorldMatrix(true, false); m.copy(g.c).applyMatrix4(g.mesh.matrixWorld); root.getWorldQuaternion(q); d.copy(WANT[g.id]).normalize().applyQuaternion(q); // d: where this mirror is set to look
+    const dist = eye.distanceTo(m) * CV[g.id]; e.copy(m).addScaledVector(d, -dist); n.set(0, 1, 0).applyQuaternion(q); cam.up.copy(n); cam.position.copy(e); cam.lookAt(m); const [x, w] = BOX[g.id];
+    cam.aspect = w / H; cam.fov = 2 * Math.atan(g.r * 1.06 / cam.aspect / dist) * 57.2958 * (g.id ? 1.28 : 1.02); cam.near = dist + .035; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    U.uMirM.value[g.id].copy(bias).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse).multiply(g.mesh.matrixWorld);
+    rt.viewport.set(x, 0, w, H); rt.scissor.set(x, 0, w, H); rt.scissorTest = true; const tp = U.uTaps.value, t = U.uMir.value; U.uMir.value = blank; U.uTaps.value = Math.min(tp, 4); U.uPass.value = 1; renderer.setRenderTarget(rt); renderer.clear(true, true, false); renderer.render(scene, cam); U.uPass.value = 0; U.uTaps.value = tp; U.uMir.value = rt.texture; void t;
+  }
+  // the middle one every other frame, the two outside ones in turn
+  return { rt, cam, draw(car, eye, all) { if (all) for (const g of car.mir) one(g, car.root, eye); else { const id = [0, 1, 0, 2][k++ % 4], g = car.mir.find(v => v.id === id); if (g) one(g, car.root, eye); } } };
+})();
+function renderFrame(focus, keyDir, planarY, seat) {
   renderer.info.reset(); frameNo++;
   scene.updateMatrixWorld(); camera.updateMatrixWorld();
   renderShadow(focus, keyDir, U.uSpace.value > .5 ? 60 : 62);
   if (Q.taps > 5) { camera.getWorldDirection(NF); renderShadow(NF.multiplyScalar(4.5).add(camera.position), keyDir, 9, true); }
   renderCube(TMP1.copy(focus).setY(focus.y + 1.2)); if (cubeFace < 0) while (cubeFace < 0) renderCube(TMP1.copy(focus).setY(focus.y + 1.2));
   let pl = false; if (rtPlanar && planarY !== null) { U.uPlanarY.value = planarY; pl = renderPlanar(planarY); } U.uPlanarOn.value = pl ? 1 : 0;
+  if (seat) { Mirrors.draw(seat, camera.position, !seat.cu.uMirK.value); seat.cu.uMirK.value = 1; }
   renderer.setRenderTarget(rtMain); renderer.clear(true, true, false); renderer.render(scene, camera);
   let vt = blank; if (!Q.vol) finalMat.uniforms.uVpx.value.set(0, 0);
   if (Q.vol) {

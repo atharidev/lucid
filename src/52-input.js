@@ -2,7 +2,7 @@
 const I = { mx: 0, my: 0, lx: 0, ly: 0, thr: 0, brk: 0, steer: 0, jump: false, shift: false, analog: false, pad: false, ev: [], keys: new Set(), locked: false, drag: false, idle: 0, photoRoll: 0 };
 const press = n => I.ev.push(n);
 const took = n => { const i = I.ev.indexOf(n); if (i < 0) return false; I.ev.splice(i, 1); return true; };
-const KEYEV = { KeyE: 'use', KeyC: 'call', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', KeyR: 'up', KeyF: 'down', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyH: 'lamps' };
+const KEYEV = { KeyE: 'use', KeyC: 'call', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', KeyR: 'up', KeyF: 'down', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyH: 'lamps', KeyT: 'time' };
 let lockWanted = false, lockBlocked = false;
 const playing = () => Game.state === 'play' || Game.state === 'photo';
 addEventListener('keydown', e => {

@@ -47,13 +47,13 @@ const terrainMat = mkMat({
     float s=P.x-coast(P.z),d=-s; vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=texture(uNoise,P.xz*.61);
     vec3 alb; float ro=.9,ao=1.; vec3 emi=vec3(0.); float refl=1.; vec4 tr=trailAt(P); float city=(1.-ss(-103.,-101.,P.x))*(1.-ss(4.02,4.3,P.y));
     if(s<0.||P.y>-.3){
-      if(city>.5){ // wet asphalt
-        float pud=ss(.52,.62,n1.r*.62+n2.a*.38); vec4 n4=texture(uNoise,P.xz*3.7); float grain=mix(n4.b,.5,ss(6.,26.,dist)); vec2 pg=P.xz/vec2(9.,5.5),pi=floor(pg),pf=fract(pg); float pid=h21(pi),pw=ss(.0,.012,min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y))); float patchA=step(.80,pid);
+      if(city>.5){ // asphalt, wet or dry
+        float wt=wetAt(P); float pud=ss(.52,.62,n1.r*.62+n2.a*.38)*wt; vec4 n4=texture(uNoise,P.xz*3.7); float grain=mix(n4.b,.5,ss(6.,26.,dist)); vec2 pg=P.xz/vec2(9.,5.5),pi=floor(pg),pf=fract(pg); float pid=h21(pi),pw=ss(.0,.012,min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y))); float patchA=step(.80,pid);
         alb=mix(vec3(.040,.042,.050),vec3(.062,.063,.070),n2.r)*(.75+.5*grain); alb*=mix(1.,.62,patchA*pw); alb*=mix(1.,.45,step(.80,pid)*(1.-pw)); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5); alb*=1.-.6*ss(.016,.004,ck)*ss(40.,14.,dist); } alb+=.10*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud)*vec3(.5,.5,.55); alb=mix(alb,alb*.55,pud); alb*=1.-.55*tr.g;
-        ro=mix(.44+.2*n2.a,.045,pud); vec3 Nb=bump(N,P.xz*3.1,.26*(1.-pud)*ss(22.,3.,dist)+.004); Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006);
+        alb*=mix(mix(1.75,1.05,nightAt(P)),1.,wt); ro=mix(mix(.86,.44+.2*n2.a,wt),.045,pud); vec3 Nb=bump(N,P.xz*3.1,.26*(1.-pud)*ss(22.,3.,dist)+.004); Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006);
         Nb=normalize(Nb+vec3(sin(P.x*9.+uTime*5.)*.004,0.,cos(P.z*8.+uTime*4.)*.004)*pud);
-        vec3 env; if(uPlanarOn>.5&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); float sk=(1.-pud)*(.018+.05*n3.r)*ss(1.5,9.,dist); env=planar(P,off,lod)*.34+planar(P,off+vec2(0.,sk),lod+.7)*.27+planar(P,off-vec2(0.,sk),lod+.7)*.22+planar(P,off+vec2(0.,sk*2.6),lod+1.6)*.17;} else env=envAt(P,Nb,V,ro);
-        vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,env,mix(1.75,1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2)); float st=step(.72,n4.g)*n4.a*ss(30.,4.,dist); c+=hl*(1.-.72*pud)*(.050+.075*grain+.55*st)*(1.-.4*tr.g)+hl*pud*.030; } /* wet stones throw the beam back, puddles let it slide past */ gl_FragColor=vec4(atmos(c,P),1.); return;
+        vec3 env; if(uPlanarOn>.5&&wt>.02&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); float sk=(1.-pud)*(.018+.05*n3.r)*ss(1.5,9.,dist); env=planar(P,off,lod)*.34+planar(P,off+vec2(0.,sk),lod+.7)*.27+planar(P,off-vec2(0.,sk),lod+.7)*.22+planar(P,off+vec2(0.,sk*2.6),lod+1.6)*.17;} else env=envAt(P,Nb,V,ro);
+        vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,env,mix(mix(.55,1.75,wt),1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2)); float st=step(.72,n4.g)*n4.a*ss(30.,4.,dist); c+=hl*(1.-.72*pud)*(.050+.075*grain+.55*st)*(1.-.4*tr.g)+hl*pud*.030; } /* wet stones throw the beam back, puddles let it slide past */ gl_FragColor=vec4(atmos(c,P),1.); return;
       }
       // sand, darkened where the last waves reached
       float rip=ss(.35,.9,n2.r); vec3 sand=mix(vec3(.56,.415,.265),vec3(.66,.51,.35),n2.a)*(.86+.24*n3.b);

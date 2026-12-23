@@ -69,7 +69,8 @@ const Atlas = (() => {
   const arch = add(660, 128, (q, W, H) => { q.fillStyle = '#12060c'; q.fillRect(0, 0, W, H); q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.font = `800 88px ${F}`; [...'夢見通り'].forEach((ch, i) => { const X = W * .5 + (i - 1.5) * 118; q.shadowColor = '#ff5a3a'; q.shadowBlur = 22; q.strokeStyle = '#ff6a45'; q.lineWidth = 9; q.strokeText(ch, X, H * .54); q.shadowBlur = 0; q.fillStyle = '#fff3dc'; q.fillText(ch, X, H * .54); }); for (const X of [44, W - 44]) { q.strokeStyle = '#ffd37a'; q.lineWidth = 7; q.beginPath(); q.arc(X, H / 2, 25, .9, 5.4); q.stroke(); } });
   const stop = add(128, 116, (q, W, H) => { q.fillStyle = '#000'; q.fillRect(0, 0, W, H); q.lineJoin = 'round'; q.fillStyle = q.strokeStyle = '#fff'; q.beginPath(); q.moveTo(12, 10); q.lineTo(W - 12, 10); q.lineTo(W / 2, H - 10); q.closePath(); q.lineWidth = 14; q.stroke(); q.fill(); q.fillStyle = q.strokeStyle = '#d2201c'; q.lineWidth = 5; q.stroke(); q.fill(); q.fillStyle = '#fff'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `800 27px ${F}`; q.fillText('止まれ', W / 2, 38); });
   const road = [0, 1, 2].map(i => add(112, 112, (q, W) => { const m = W / 2; q.fillStyle = '#000'; q.fillRect(0, 0, W, W); q.fillStyle = '#fff'; q.beginPath(); q.arc(m, m, m - 3, 0, 7); q.fill(); q.fillStyle = i === 2 ? '#fff' : '#1d5fc4'; q.beginPath(); q.arc(m, m, m - 7, 0, 7); q.fill(); if (i === 2) { q.strokeStyle = '#d2201c'; q.lineWidth = 13; q.beginPath(); q.arc(m, m, m - 13, 0, 7); q.stroke(); q.fillStyle = '#1d4fa4'; q.font = '800 46px Arial,sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText('30', m, m + 3); } else { q.fillStyle = '#fff'; q.save(); q.translate(m, m); if (i) q.rotate(Math.PI / 2); q.fillRect(-7, -14, 14, 48); q.beginPath(); q.moveTo(0, -38); q.lineTo(24, -8); q.lineTo(-24, -8); q.fill(); q.restore(); } }));
-  return { arch, stop, road, V, Hs, neon, kon, konBand, konPole, sevBox, sevCut, safe, signs: shopSigns, cafe, cafeUI, atm, promo, goods, drinks, covers, posters, price, roadW, dial, dial2, dial3, dialS, faces, lcd, lcds, radios, mfd, hubs, mazda, rx7, horn, gate, radio, plate, plates, tex: t, used: () => [cx, cy + rh] };
+  const tunnel = add(640, 120, (q, W, H) => { q.fillStyle = '#0f4a34'; q.fillRect(0, 0, W, H); q.strokeStyle = '#f2f4ee'; q.lineWidth = 5; q.strokeRect(8, 8, W - 16, H - 16); q.fillStyle = '#f2f4ee'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.font = `700 56px ${F}`; q.fillText('夢見トンネル', W / 2, 48, W - 60); q.font = '600 22px Arial,sans-serif'; q.fillText('Yumemi Tunnel   96 m', W / 2, 94); });
+  return { tunnel, arch, stop, road, V, Hs, neon, kon, konBand, konPole, sevBox, sevCut, safe, signs: shopSigns, cafe, cafeUI, atm, promo, goods, drinks, covers, posters, price, roadW, dial, dial2, dial3, dialS, faces, lcd, lcds, radios, mfd, hubs, mazda, rx7, horn, gate, radio, plate, plates, tex: t, used: () => [cx, cy + rh] };
 })();
 
 // ---------- geometry builder: whole districts become a handful of draw calls ----------
@@ -126,7 +127,7 @@ float bandAA(float a,float b,float x,float w){return clamp((x-a)/w+.5,0.,1.)*cla
 void main(){
   vec3 P=vP,N=normalize(vN),V=cameraPosition-P;float dist=length(V);V/=dist; if(dot(N,V)<0.&&!gl_FrontFacing)N=-N;
   float ty=floor(vM.w+.5),ro=vM.x,me=vM.y,em=vM.z*vM.z*8.,sd=vC.a; vec3 alb=vC.rgb; alb*=alb; vec3 emi=vec3(0.); float ao=1.,envW=1.; vec2 uv=vU; vec3 Nb=N; bool flr=false; float lod=2.;
-  vec2 dp=dom(P,N); vec4 n1=texture(uNoise,dp*.07),n2=texture(uNoise,dp*.41); float ng=nightAt(P),wet=ng*ss(.4,.9,N.y);
+  vec2 dp=dom(P,N); vec4 n1=texture(uNoise,dp*.07),n2=texture(uNoise,dp*.41); float ng=nightAt(P),wt=wetAt(P),wet=wt*ss(.4,.9,N.y);
   float bl=0.; // slow or nervous light
   if(ty==1.){ // facade: walls, window grid, rooms behind the glass
     float s1=h11(sd*91.7+1.),s2=h11(sd*57.3+4.),s3=h11(sd*23.1+9.); float bw=mix(1.75,3.3,s1),fh=3.1; vec2 c=vec2(uv.x/bw,uv.y/fh),id=floor(c),f=fract(c),w=max(fwidth(c),1e-4);
@@ -144,7 +145,7 @@ void main(){
     if(P.y<-10.){lit*=.25+.75*uMem[10];room*=vec3(.2,.9,.85);}
     alb=mix(wall,vec3(.02,.022,.03),gl); alb=mix(alb,mix(vec3(.08),vec3(.55),step(.5,s2))*.4,sat(fr+wn*(1.-mul))); emi=room*lit*gl*mix(.35,1.05,ng+step(P.y,-10.))*(1.+1.5*ss(90.,230.,dist)*(1.-uNight)*step(0.,P.y)); ro=mix(.86,.06,gl); envW=mix(.5,1.,gl);
   } else if(ty==2.){ alb*=(.62+.55*n1.r)*(.88+.24*n2.b); alb*=1.-.4*ss(.55,.8,texture(uNoise,vec2(dp.x*.23,dp.y*.018)).a)*(1.-abs(N.y)); Nb=bump(N,dp*.6,.10); ro=mix(.88,.25,wet*ss(.5,.62,n1.a)); }
-  else if(ty==3.){ vec2 g=P.xz/vec2(.4,.4); vec2 fg=fract(g),wg=max(fwidth(g),1e-3); float j=bandAA(.03,.97,fg.x,wg.x)*bandAA(.03,.97,fg.y,wg.y); alb*=mix(.55,1.,mix(j,.94,ss(8.,30.,dist)))*(.75+.35*h21(floor(g))+.2*n1.r); float pud=ss(.55,.66,n1.r*.6+n2.a*.4)*ng; alb*=1.-.45*pud-.25*ng; ro=mix(mix(.75,.38,ng),.06,pud); Nb=bump(N,P.xz*.9,.10*(1.-pud)); flr=N.y>.9; lod=mix(3.4,.3,pud); }
+  else if(ty==3.){ vec2 g=P.xz/vec2(.4,.4); vec2 fg=fract(g),wg=max(fwidth(g),1e-3); float j=bandAA(.03,.97,fg.x,wg.x)*bandAA(.03,.97,fg.y,wg.y); alb*=mix(.55,1.,mix(j,.94,ss(8.,30.,dist)))*(.75+.35*h21(floor(g))+.2*n1.r); float pud=ss(.55,.66,n1.r*.6+n2.a*.4)*wt; alb*=1.-.45*pud-.25*wt; ro=mix(mix(.75,.38,wt),.06,pud); Nb=bump(N,P.xz*.9,.10*(1.-pud)); flr=N.y>.9; lod=mix(3.4,.3,pud); }
   else if(ty==4.||ty==5.){ vec3 t=texture(uAtlas,uv).rgb; t*=t; alb=t*vC.rgb; if(ty==4.){ float fl=sd>.93?step(.12,fract(sin(floor(uTime*13.)*7.1+sd*99.)*43.))*.7+.3:1.; emi=t*vC.rgb*em*fl; alb*=.35; } ro=.45; }
   else if(ty==6.){ vec2 g=P.xz/.6,wg=max(fwidth(g),1e-3),fg=fract(g); float j=bandAA(.008,.992,fg.x,wg.x)*bandAA(.008,.992,fg.y,wg.y); alb*=mix(.86,1.,j)*(.96+.05*h21(floor(g))); ro=.12; flr=true; lod=1.2; }
   else if(ty==7.){ float r=abs(fract(uv.y*9.)-.5)*2.; float w=fwidth(uv.y*9.); r=mix(r,.5,sat(w)); alb*=.55+.5*r; Nb=normalize(N+vec3(0.,(step(.5,fract(uv.y*9.))-.5)*.7*(1.-sat(w)),0.)); alb*=.75+.4*n1.r; ro=.5; }
@@ -172,7 +173,7 @@ void main(){
     float li=(.52+.55*ss(-.6,2.1,q3.y))*mix(1.12,.62,sat(q3.z/D))*(.80+.2*ss(0.,.5,min(q3.x,W-q3.x))); c*=c*.45+.62; emi=vC.rgb*vC.rgb*(c*li+vec3(1.,.9,.78)*glow)*em*mix(.45,1.,ng); alb=vec3(.02); ro=.05; envW=1.1; }
   else if(ty==20.){ float i=floor(sd*6.),ax=step(3.,i),c=mod(i,3.),u=fract(uTime/26.+ax*.5); float on=c==0.?step(u,.40):c==1.?step(.40,u)*step(u,.47):step(.47,u); emi=alb*em*mix(.012,1.,on); alb*=.12; ro=.3; }
   else if(ty==18.){ vec3 t=texture(uAtlas,uv).rgb; if(max(t.r,max(t.g,t.b))<.22)discard; t*=t; alb=t*vC.rgb; emi=t*em; ro=.4; }
-  else { alb*=.86+.24*n1.r; if(ng>.0)ro=mix(ro,ro*.55,wet); Nb=me>.3?bump(N,dp*.5,.03):N; }
+  else { alb*=.86+.24*n1.r; if(wt>.0)ro=mix(ro,ro*.55,wet); Nb=me>.3?bump(N,dp*.5,.03):N; }
   #ifdef INST_TINT
   alb*=vI.rgb; emi*=vI.rgb; emi+=vI.rgb*vI.w*(ty==16.?uv.y*uv.y:1.);
   #endif

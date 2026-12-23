@@ -7,13 +7,14 @@ let warm = false, warmN = 0; let last = performance.now(), acc = 0, simT = 0; co
 function atmosphere(dt) {
   const c = camera.position, n = nightAt(c.x, c.y), s = spaceAt(c.y); U.uNight.value = n; U.uSpace.value = s;
   const w = waterAt(c, simT); U.uUnder.value = w > -1e8 && c.y < w ? 1 : 0; U.uDeepStar.value = s > .5 ? 0 : sstep(-150, -195, c.y);
-  U.uCloudFog.value = Math.exp(-Math.pow((c.y - CLOUD_Y) / 11, 2)); cloudMesh.visible = c.y > 20 && !U.uUnder.value; cloudMesh.renderOrder = c.y > CLOUD_Y ? 75 : 60; farFloor.visible = c.y > 2; poolMesh.visible = s > .2;
+  Clock.update(dt); U.uCloudFog.value = Math.exp(-Math.pow((c.y - CLOUD_Y) / 11, 2)); cloudMesh.visible = c.y > 20 && !U.uUnder.value; cloudMesh.renderOrder = c.y > CLOUD_Y ? 75 : 60; farFloor.visible = c.y > 2; poolMesh.visible = s > .2;
   waterU.uC.value.set(c.x, c.z); waterMesh.visible = s < .6; Scenic.cull(c, U.uUnder.value, s);
   keyDir.copy(U.uSunDir.value).lerp(U.uMoonDir.value, nightAt(P.pos.x, P.pos.y)).normalize();
-  const f = finalMat.uniforms, un = U.uUnder.value; f.uExpo.value = damp(f.uExpo.value, un ? lerp(1.15, 1.5, sstep(-10, -120, c.y)) : lerp(lerp(.92, 1.55, n), 1.35, s), 2, dt); f.uUnderW.value = un; f.uNightW.value = n; f.uSpaceW.value = s;
+  const f = finalMat.uniforms, un = U.uUnder.value; f.uExpo.value = damp(f.uExpo.value, un ? lerp(1.15, 1.5, sstep(-10, -120, c.y)) : lerp(lerp(lerp(.92, 1.55, n), 0.79, TOD.k * TOD.z * (1 - n)), 1.35, s), 2, dt); { const v = P.vel.z, ahead = Math.abs(v) > 2 ? clamp(v * 1.1, -34, 34) : 0, tn = tunAt(c.x, c.y, c.z) * tunAt(c.x, c.y, clamp(c.z + ahead, 0, 900)); if (tn > 0) f.uExpo.value = damp(f.uExpo.value, 1.35, 3 * tn, dt); } f.uUnderW.value = un; f.uNightW.value = n; f.uSpaceW.value = s;
   { const g = U.uGlowC.value, d = clamp(1 - n); if (un) g.set(.34, .95, 1.02); else { g.set(lerp(.50, 1.30, d), lerp(.68, .98, d), lerp(1.12, .66, d)); if (s > 0) { g.x = lerp(g.x, .82, s); g.y = lerp(g.y, .80, s); g.z = lerp(g.z, 1.3, s); } } g.multiplyScalar(1 / f.uExpo.value); }
   f.uSeat.value = damp(f.uSeat.value, P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0, 4, dt); P.lens = damp(P.lens, 0, 1.4, dt); f.uFade.value = 0; f.uLens.value = un ? 0 : P.lens;
 }
+let mirCar = null; const seatOf = () => { const c = P.mode === 'drive' && Cam.view === 1 && Q.mirrors !== 0 ? Garage.cur.m : null; if (mirCar && mirCar !== c) mirCar.cu.uMirK.value = 0; return mirCar = c; }; // whose mirrors are alive
 function tick(now) {
   requestAnimationFrame(tick); let dt = Math.min(.1, (now - last) / 1000); last = now; frame(dt);
 }
@@ -26,9 +27,9 @@ function frame(raw) {
   const under = P.mode === 'swim'; wind.set(under ? 0 : -1.1 + noise2(simT * .3, 3) * 1.6, 0, under ? 0 : .5 + noise2(simT * .27, 8) * 1.3); if (P.inKon >= 0) wind.set(0, 0, 0);
   if (P.mode !== 'drive' && dt > 0) Dreamer.update(dt, rp, { speed: P.speed, mode: P.mode, grounded: P.grounded, under, yaw, pitch: P.pitch, roll: P.roll, turn: P.turn, wind, groundY: P.gy, reach: clamp(P.speed / 2.2) });
   Dreamer.dress(); Opening.update(dt); Dream.update(dt); Konbini.update(dt, rp); Fx.step(dt, camera.position); trail.flush(rp); Snd.update(raw, U.uTime.value); Game.hint(raw);
-  renderFrame(rp, keyDir, U.uSpace.value > .5 ? (Math.hypot(rp.x - POOL.x, rp.z - POOL.z) < 90 && camera.position.y > POOL.y ? POOL.y : null) : U.uUnder.value || U.uNight.value < .02 && P.inKon < 0 ? null : CITY_Y); if (Game.shot) Game.savePhoto(); if (DEBUG) { L.calls = renderer.info.render.calls; L.fps = L.fps * .95 + .05 / Math.max(dt, .001); L.ready = true; } if (!warm && ++warmN > 6) { warm = true; $('go').textContent = 'Click to fall asleep'; $('title').classList.add('live'); }
+  renderFrame(rp, keyDir, U.uSpace.value > .5 ? (Math.hypot(rp.x - POOL.x, rp.z - POOL.z) < 90 && camera.position.y > POOL.y ? POOL.y : null) : U.uUnder.value || wetAt(camera.position.x, camera.position.y, camera.position.z) < .02 && P.inKon < 0 ? null : CITY_Y, seatOf()); if (Game.shot) Game.savePhoto(); if (DEBUG) { L.calls = renderer.info.render.calls; L.fps = L.fps * .95 + .05 / Math.max(dt, .001); L.ready = true; } if (!warm && ++warmN > 6) { warm = true; $('go').textContent = 'Click to fall asleep'; $('title').classList.add('live'); }
 }
-if (DEBUG) window.L = { fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
+if (DEBUG) window.L = { Mirrors, Badges, fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
 // build every shader now, so nothing stutters the first time it comes into view
 renderer.setRenderTarget(rtMain); const compiled = renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null);
 $('title').addEventListener('click', Game.begin);
@@ -40,4 +41,4 @@ function fetchAll() {
   renderShadow(P.pos, U.uMoonDir.value, 62); renderer.setRenderTarget(rtMain); renderer.render(scene, camera); renderer.setRenderTarget(null); camera.layers.mask = m;
   for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
 }
-P.prev.copy(P.pos); compiled.then(() => { fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });
+P.prev.copy(P.pos); Promise.all([compiled, Badges.load()]).then(() => { fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });

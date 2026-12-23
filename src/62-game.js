@@ -77,11 +77,11 @@ const Game = (() => {
     G.shot = false; Snd.shutter(); canvas.toBlob(bl => { if (!bl) return; const l = document.createElement('a'), d = new Date(), n = x => String(x).padStart(2, '0'); l.href = URL.createObjectURL(bl); l.download = `lucid-${d.getFullYear()}${n(d.getMonth() + 1)}${n(d.getDate())}-${n(d.getHours())}${n(d.getMinutes())}${n(d.getSeconds())}.png`; if (G.onPhoto) G.onPhoto(bl, l.download); else l.click(); setTimeout(() => URL.revokeObjectURL(l.href), 9000); }, 'image/png'); canvas.animate?.([{ opacity: .25 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
   }
   // ---- settings
-  const S = store.s; function paintPanel() { $('sVol').value = S.vol; $('sMute').checked = S.mute; $('sAuto').checked = S.auto; $('sSens').value = S.sens; $('sInv').checked = S.inv; $('sAssist').checked = S.assist; for (const [id, v] of [['sQ', S.q], ['sG', S.gear]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v); }
+  const S = store.s; function paintPanel() { $('sVol').value = S.vol; $('sMute').checked = S.mute; $('sAuto').checked = S.auto; $('sSens').value = S.sens; $('sInv').checked = S.inv; $('sAssist').checked = S.assist; for (const [id, v] of [['sQ', S.q], ['sG', S.gear], ['sT', S.time], ['sW', S.sky]]) for (const x of $(id).children) x.setAttribute('aria-pressed', x.dataset.v === v); }
   function settings(on) { if (on) { if (G.state === 'photo') photo(false); if (G.state !== 'play') return; G.state = 'panel'; G.frozen = true; paintPanel(); $('panel').classList.add('on'); I.keys.clear(); lockWanted = false; document.exitPointerLock?.(); Snd.hush(true); $('bResume').focus(); } else { if (G.state !== 'panel') return; $('panel').classList.remove('on'); G.state = 'play'; G.frozen = false; I.ev.length = 0; I.lx = I.ly = 0; Snd.hush(false); canvas.focus(); wantLock(); } }
   const bind = (id, ev, fn) => $(id).addEventListener(ev, e => { fn(e); store.save(); paintPanel(); });
   bind('sVol', 'input', e => { S.vol = +e.target.value; Snd.volume(); }); bind('sMute', 'change', e => { S.mute = e.target.checked; Snd.volume(); }); bind('sAuto', 'change', e => { S.auto = e.target.checked; if (!S.auto) { if (lvl !== S.q) level(S.q); setRes(1); } }); bind('sSens', 'input', e => { S.sens = +e.target.value; }); bind('sInv', 'change', e => { S.inv = e.target.checked; }); bind('sAssist', 'change', e => { S.assist = e.target.checked; });
-  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; });
+  bind('sQ', 'click', e => { const v = e.target.dataset.v; if (v) { quality(v); setRes(1); } }); bind('sG', 'click', e => { const v = e.target.dataset.v; if (v) S.gear = v; }); bind('sT', 'click', e => { const v = e.target.dataset.v; if (v) S.time = v; }); bind('sW', 'click', e => { const v = e.target.dataset.v; if (v) S.sky = v; });
   $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
   function level(v) { lvl = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
@@ -103,7 +103,7 @@ const Game = (() => {
   }
   // ---- once a frame, before the physics
   function keys(dt) {
-    G.modeT += dt; if (took('mute')) { S.mute = !S.mute; store.save(); Snd.volume(); }
+    G.modeT += dt; if (took('time')) { const T = Clock.TIMES; S.time = T[(T.indexOf(S.time) + 1) % T.length]; store.save(); } if (took('mute')) { S.mute = !S.mute; store.save(); Snd.volume(); }
     if (took('photo')) photo(G.state !== 'photo');
     if (G.state === 'photo') { if (took('shoot') || took('use')) G.shot = true; I.ev.length = 0; ph.yaw -= I.lx; ph.pitch = clamp(ph.pitch - I.ly, -1.5, 1.5); I.lx = I.ly = 0; return; }
     if (G.state !== 'play') return; G.t += dt;

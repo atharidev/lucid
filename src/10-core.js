@@ -28,7 +28,7 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 
 // Saved between visits: settings and the memories already found.
 const store = {
-  s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: true }, mem: [],
+  s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: true, time: 'dream', sky: 'dream' }, mem: [],
   load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; delete this.s.res; this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
   save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem })); } catch { /* storage unavailable */ } },
 };
@@ -47,4 +47,9 @@ const applyDensity = () => { for (const [o, n, key] of dens) { const c = Math.ma
 const SPACE_LO = 210, SPACE_HI = 360, CLOUD_Y = 232, CITY_Y = 4;
 const POOL = { x: 560, y: 470, z: 0, r: 44, depth: 15 };
 const spaceAt = y => sstep(SPACE_LO, SPACE_HI, y);
-const nightAt = (x, y = 0) => (1 - sstep(-150, -78, x)) * (1 - spaceAt(y));
+// the clock and the weather. k: how far the player's own hour replaces the dream's (city at night, beach at sunset); n night, z high sun, wk/w the same for rain on the ground
+const TOD = { k: 0, n: 1, z: 0, h: 23, wk: 0, w: 1 };
+const nightAt = (x, y = 0) => lerp(1 - sstep(-150, -78, x), TOD.n, TOD.k) * (1 - spaceAt(y));
+const TUN = { x: -94.7, z0: 238, z1: 334, w: 7.3 }; // the tunnel out of town
+const tunAt = (x, y, z) => Math.abs(x - TUN.x) < 7.7 && y > 2 && y < 11 ? sstep(TUN.z0 - 1, TUN.z0 + 14, z) * (1 - sstep(TUN.z1 - 14, TUN.z1 + 1, z)) : 0;
+const wetAt = (x, y, z) => lerp(nightAt(x, y), TOD.w, TOD.wk) * (1 - (z === undefined ? 0 : tunAt(x, y, z)));

@@ -3,7 +3,7 @@
 const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec3 uGlowC;
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec4 uTod;uniform vec2 uWet;uniform vec3 uGlowC;
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
@@ -24,7 +24,11 @@ vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yz
 vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 float lum(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 float spaceAt(float y){return smoothstep(210.,360.,y);}
-float nightAt(vec3 p){return (1.-smoothstep(-150.,-78.,p.x))*(1.-spaceAt(p.y));}
+float nightAt(vec3 p){return mix(1.-smoothstep(-150.,-78.,p.x),uTod.y,uTod.x)*(1.-spaceAt(p.y));}
+float tun(vec3 p){return abs(p.x+94.7)<7.9&&p.y>2.&&p.y<11.2?smoothstep(237.,252.,p.z)*(1.-smoothstep(320.,335.,p.z)):0.;}
+float wetAt(vec3 p){return mix(nightAt(p),uWet.y,uWet.x)*(1.-tun(p));}
+// sodium lamps along both walls of the tunnel
+vec3 tunL(vec3 p,vec3 n){float z=(fract(p.z/7.+.5)-.5)*-7.;vec3 s=vec3(0.);for(int i=0;i<2;i++){vec3 v=vec3((i==0?-5.3:5.3)-(p.x+94.7),9.0-p.y,z);float d2=dot(v,v);s+=vec3(1.,.64,.29)*(.16+max(dot(n,v/sqrt(d2)),0.))/(1.+d2*.105);}return s*1.45;}
 
 // ---------- sky ----------
 vec3 skyGold(vec3 d){
@@ -37,17 +41,23 @@ vec3 skyGold(vec3 d){
   c+=vec3(1.,.46,.17)*pow(sd,7.)*.34+vec3(1.,.68,.36)*pow(sd,60.)*.55;
   return c;
 }
+vec3 skyNoon(vec3 d){
+  float y=max(d.y,0.),sd=max(dot(d,uSunDir),0.);
+  vec3 c=mix(vec3(.74,.88,1.02),vec3(.36,.58,.93),ss(0.,.30,y)); c=mix(c,vec3(.135,.30,.70),ss(.18,.95,y));
+  return c+vec3(1.,.93,.80)*(pow(sd,9.)*.22+pow(sd,90.)*.6);
+}
+vec3 skyDay(vec3 d){vec3 g=skyGold(d);float z=uTod.x*uTod.z;return z>.001?mix(g,skyNoon(d),z):g;}
 vec3 skyNight(vec3 d){
   float y=max(d.y,0.);
   vec3 c=mix(vec3(.030,.038,.095),vec3(.0055,.0105,.032),ss(0.,.5,y));
   c+=vec3(.036,.024,.052)*exp(-y*7.);
-  float sea=ss(.15,1.,d.x);
+  float sea=ss(.15,1.,d.x)*(1.-.75*uTod.x);
   c+=(vec3(.78,.29,.13)*exp(-y*9.)+vec3(.10,.05,.10)*exp(-y*3.))*sea*sea*.62;
   return c;
 }
-float nightSky(vec3 d){return sat(uNight+(1.-uNight)*.34*ss(.05,.95,-d.x));}
+float nightSky(vec3 d){return mix(sat(uNight+(1.-uNight)*.34*ss(.05,.95,-d.x)),uTod.y,uTod.x);}
 vec3 skyLo(vec3 d){
-  vec3 c=mix(skyGold(d),skyNight(d),nightSky(d));
+  vec3 c=mix(skyDay(d),skyNight(d),nightSky(d));
   vec3 s=vec3(.012,.010,.034)+vec3(.05,.022,.075)*exp(-abs(d.y)*2.4);
   return mix(c,s,uSpace);
 }
@@ -80,7 +90,7 @@ vec3 aurora(vec3 d,float amt){
 }
 vec3 skyFull(vec3 d){
   float n=nightSky(d);
-  vec3 g=skyGold(d);
+  vec3 g=skyDay(d);
   vec3 col=g*(1.-n)+skyNight(d)*n;
   float space=max(uSpace,uDeepStar);
   if(d.y>.005&&space<.995){
@@ -90,7 +100,7 @@ vec3 skyFull(vec3 d){
     float a=ss(.50,.80,c)*ss(.0,.14,d.y);
     float sd=max(dot(d,uSunDir),0.);
     vec3 lit=mix(vec3(.62,.30,.30),vec3(1.22,.66,.38),ss(.2,1.,sd));
-    lit=mix(lit,vec3(.030,.034,.070),n);
+    lit=mix(lit,vec3(1.05,1.08,1.12),uTod.x*uTod.z); lit=mix(lit,vec3(.030,.034,.070),n);
     col=mix(col,lit,a*.72);
     col+=stars(d)*n*(1.-a)*.55*ss(.02,.35,d.y);
     float disc=ss(.99930,.99962,dot(d,uSunDir));
@@ -189,7 +199,7 @@ vec3 headLight(vec3 P,vec3 N){
         float ct=-.006+clamp(az+.02,0.,.30)*.20,a2=az*az,h=(el-ct+.026)/.042,w=(el+.10)/.20,r2=a2+el*el;
         float low=(1.25*exp(-a2/.075-h*h)+.62*exp(-a2/.85-w*w))*ss(ct+.014,ct-.010,el)+.105*exp(-a2/.70)*ss(.55,.0,el)*ss(-.02,.02,el-ct);
         e+=mix(low,.95*exp(-r2/.05)+.35*exp(-r2/.34),uHeadL.w)/(1.+d2*.009)*mix(.25,1.,max(dot(cn,-v)*inversesqrt(d2),0.)); }
-      s+=vec3(1.,.90,.74)*uHeadOn*e*15.*ss(100.,45.,cp.z);
+      s+=vec3(1.,.90,.74)*uHeadOn*e*9.5*ss(100.,45.,cp.z);
     }
   }
   if(uBrakeOn>.01){vec3 v=uTailPos-P; float d2=dot(v,v); s+=vec3(1.,.07,.045)*uBrakeOn/(1.+d2*.9)*(.3+.7*max(dot(N,normalize(v)),0.));}
@@ -212,6 +222,7 @@ float shadowAt(vec3 P,vec3 N){
 vec3 ambient(vec3 P,vec3 N,float ng,float sp){
   float u=N.y*.5+.5;
   vec3 g=mix(vec3(.30,.185,.125),vec3(.30,.33,.42),u)+vec3(.30,.13,.06)*max(dot(N,normalize(vec3(uSunDir.x,.05,uSunDir.z))),0.);
+  g=mix(g,mix(vec3(.44,.42,.38),vec3(.60,.75,1.00),u),uTod.x*uTod.z);
   vec3 n=mix(vec3(.018,.016,.030),vec3(.026,.036,.078),u);
   vec3 s=mix(vec3(.050,.034,.092),vec3(.115,.098,.195),u)+vec3(.17,.075,.17)*max(-N.x,0.)+vec3(.05,.07,.15)*max(N.x,0.);
   return mix(mix(g,n,ng),s,sp);
@@ -223,7 +234,7 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   kc=mix(kc,vec3(1.45,1.12,.80),sp);
   vec3 amb=ambient(P,N,ng,sp);
   vec3 cq=(uCarM*vec4(P,1.)).xyz; if(uCarA>.01&&abs(cq.z)<3.&&abs(cq.x)<1.8&&cq.y<-.16&&cq.y>-1.3){vec2 cd=max(abs(cq.xz)-vec2(.62,1.72),0.);float cs=1.-uCarA*.88*ss(.62,0.,length(cd))*ss(-1.3,-.5,cq.y)*ss(-.16,-.34,cq.y);ao*=cs;kc*=mix(1.,cs,.8);}
-  bool ik=inKon(P);
+  bool ik=inKon(P); float tn=tun(P); if(tn>0.){amb*=1.-.95*tn;kc*=1.-.98*tn;}
   float uw=(sp<.01&&P.y<waveH(P.xz,uTime)-.02&&P.x>-30.&&!ik)?1.:0.;
   float sh=ik?0.:shadowAt(P,N);
   if(uw>.5){
@@ -241,7 +252,7 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
   vec3 direct=kc*sh*nl;
   vec3 diffC=alb*(1.-me);
-  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N);
+  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N); if(tn>0.)pl+=tunL(P,N)*tn;
   vec3 o=diffC*(direct*.95+(amb+pl)*ao);
   o+=direct*F*min(D_ggx(nh,a)*vis,14.);
   vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);
@@ -262,7 +273,7 @@ vec3 cabL(mat3 A,vec3 q,vec3 N){
   s+=textureLod(uCube,b,5.2).rgb*(.22+.78*max(dot(N,b),0.))*ss(.9,-1.2,q.z)*.75;
   s+=textureLod(uCube,l,5.2).rgb*(.22+.78*max(dot(N,l),0.))*(.55+.45*ss(-.8,.7,q.x))*.8;
   s+=textureLod(uCube,r,5.2).rgb*(.22+.78*max(dot(N,r),0.))*(.55+.45*ss(.8,-.7,q.x))*.8;
-  s=mix(s,vec3(dot(s,vec3(.3,.55,.15))),.38*uNight); return s*mix(.34,1.,ss(.15,.88,q.y))*uCabG*mix(1.,2.6,uNight); /* eyes that sit in the dark open up to it */
+  s=mix(s,vec3(dot(s,vec3(.3,.55,.15)))*mix(vec3(1.05,1.,.93),vec3(1.),uNight),mix(.62,.38,uNight)); return s*mix(.16,1.,ss(.18,.90,q.y))*uCabG*mix(1.+.9*uTod.x*uTod.z,2.6,uNight); /* eyes that sit in the dark open up to it */
 }
 vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shadeP(P,N,V,alb,ro,me,ao,envAt(P,N,V,ro),1.);}
 
