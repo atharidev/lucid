@@ -1,5 +1,6 @@
 // ---------- the dreamer's body in the world ----------
 const P = { pos: V3(64, -8.2, 40), vel: V3(), prev: V3(), yaw: -Math.PI / 2, pyaw: -Math.PI / 2, pitch: 0, roll: 0, mode: 'swim', grounded: false, lastGround: 0, tapT: -9, turn: 0, surf: 'sand', stepD: 0, foot: 1, fallV: 0, coyote: 0, lens: 0, inKon: -1, under: false, depth: 0, wade: 0, gy: 0, speed: 0, wake: 0, drip: 0 };
+const EYE = 1.62; // the dream is seen through the sleeper's own eyes; only the title looks on from outside
 const Cam = { yaw: -Math.PI / 2, pitch: .42, roll: 0, dist: 3.6, zoom: 1, pos: V3(), look: V3(), fov: 60, view: 0, shake: 0, arm: 3.6, up: false, level: 0, fwd: V3(), right: V3(), focus: V3(), idleT: 0, off: V3(), offT: 0, catch: false };
 function camAxes() { const c = Math.cos(Cam.pitch); Cam.fwd.set(Math.sin(Cam.yaw) * c, Math.sin(Cam.pitch), Math.cos(Cam.yaw) * c); Cam.right.set(-Math.cos(Cam.yaw), 0, Math.sin(Cam.yaw)); }
 const _a = V3(), _b = V3(), _g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
@@ -17,7 +18,7 @@ function stepPlayer(dt, t) {
     const fl = Math.hypot(f.x, f.z) || 1, wx = f.x / fl * I.my + r.x * I.mx, wz = f.z / fl * I.my + r.z * I.mx, m = Math.min(1, Math.hypot(wx, wz));
     const wd = clamp(1 - P.wade * .42, .35, 1), top = (I.shift ? 7.2 : 3.1) * wd * (P.inKon >= 0 ? .72 : 1); const acc = P.grounded ? (m > .05 ? 9 : 11) : 1.7;
     const kx = 1 - Math.exp(-acc * dt * (m > .05 ? .75 : 1)); v.x += (wx * top - v.x) * kx * (P.grounded || m > .05 ? 1 : .12); v.z += (wz * top - v.z) * kx * (P.grounded || m > .05 ? 1 : .12);
-    if (m > .05) { const ty = Math.atan2(wx, wz), d = wrapPi(ty - P.yaw); P.yaw += d * (1 - Math.exp(-10 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 5, dt); } else P.turn = damp(P.turn, clamp(wrapPi(Cam.yaw - P.yaw) * .5, -.6, .6), 3, dt);
+    { const back = I.my < -.05 ? -1 : 1, ty = Cam.yaw + (m > .05 ? clamp(wrapPi(Math.atan2(wx * back, wz * back) - Cam.yaw), -.6, .6) : 0), d = wrapPi(ty - P.yaw), lim = m > .05 ? 0 : .5; if (Math.abs(d) > lim) P.yaw = wrapPi(P.yaw + (d - Math.sign(d) * lim) * (1 - Math.exp(-14 * dt))); P.turn = damp(P.turn, clamp(d * .6, -.7, .7), 6, dt); }
     P.coyote = P.grounded ? .12 : P.coyote - dt;
     if (dbl) { setMode('fly'); v.y = Math.max(v.y, 4.2); P.grounded = false; Snd.whoosh(p, .7); }
     else if (jp && P.coyote > 0) { v.y = lerp(5.1, 3.4, sp); P.grounded = false; P.coyote = 0; Snd.step(p, P.surf, .7); }
@@ -41,7 +42,7 @@ function stepPlayer(dt, t) {
     if (p.y < h.y + .06) { p.y = h.y + .06; if (v.y < 0) v.y = 0; if (!I.jump && !(wyn > h.y + 1.2)) { P.grounded = false; setMode('walk'); } }
     if (p.y + .7 < wyn && f.y * w < .25) { const k = clamp(sv / 24, .25, 1.6); setMode('swim'); splashAt(_a.set(p.x, wyn, p.z), k); P.lens = .7; Cam.shake = k * .25; v.multiplyScalar(.72); for (let i = 0; i < 40; i++) Fx.bubble(p.x + (Math.random() - .5) * 1.4, p.y + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.4, .05, v.x * .35, v.y * .35, v.z * .35); }
     else if (p.y - wyn < 1.9 && sv > 9 && wyn > -50) { P.wake += sv * dt; if (P.wake > .55) { P.wake = 0; const k = 1 - clamp((p.y - wyn) / 2.2), n = Math.atan2(v.x, v.z); trail.add(p.x, p.z, n, .30 + k * .28, .55, 0, 0, .55 + .4 * k, 1); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) Fx.spray(p.x + Math.cos(n) * s * .3, wyn + .05, p.z - Math.sin(n) * s * .3, v.x * .35 + Math.cos(n) * s * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.4 * k, v.z * .35 - Math.sin(n) * s * (1.5 + Math.random() * 2), .06); Snd.skim = 1; } }
-    P.speed = sv; const hs = Math.hypot(v.x, v.z); const ty = hs > 1 ? Math.atan2(v.x, v.z) : Cam.yaw, d = wrapPi(ty - P.yaw); P.yaw += d * (1 - Math.exp(-(hs > 1 ? 4.5 : 1.5) * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 4, dt);
+    P.speed = sv; const hs = Math.hypot(v.x, v.z); const d = wrapPi(Cam.yaw - P.yaw); P.yaw += d * (1 - Math.exp(-7 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 4, dt);
     const lean = clamp(sv / 15), pit = hs > .5 || sv > 1 ? Math.atan2(-v.y, Math.max(hs, .01)) : 0; P.pitch = damp(P.pitch, lerp(.12, 1.32 + clamp(pit, -1.1, 1.5), lean), 3.4, dt); P.roll = damp(P.roll, clamp(-wrapPi(Cam.yaw - P.yaw) * 1.5 - I.mx * .0, -1, 1) * lean + I.mx * .35 * lean, 4, dt);
   } else if (P.mode === 'swim') {
     const w = I.my, a = I.shift && w <= .05 ? 0 : 1, sv = v.length(), fast = I.shift && w > .05 ? 1.75 : 1;
@@ -54,7 +55,7 @@ function stepPlayer(dt, t) {
     if (dbl && over > -.8) { setMode('fly'); v.y = 6.5; splashAt(_a.set(p.x, wy, p.z), .4); P.drip = 1.5; } else if (wy === -Infinity) { setMode(sp > .5 ? 'fly' : 'walk'); }
     if (Math.random() < dt * (1.3 + sv * 1.1) && over < -.5) Fx.bubble(p.x + f.x * .4, p.y + 1.4, p.z + f.z * .4, .022);
     if (over > -.3 && sv > 1 && Math.random() < dt * 9) trail.add(p.x, p.z, 0, .45, .45, 0, 0, .4, 1);
-    P.speed = sv; const hs = Math.hypot(v.x, v.z), ty = hs > .35 ? Math.atan2(v.x, v.z) : Cam.yaw, d = wrapPi(ty - P.yaw); P.yaw += d * (1 - Math.exp(-2.6 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 3, dt);
+    P.speed = sv; const hs = Math.hypot(v.x, v.z), d = wrapPi(Cam.yaw - P.yaw); P.yaw += d * (1 - Math.exp(-6 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 3, dt);
     const lean = clamp(sv / 2.6), pit = Math.atan2(-v.y, Math.max(hs, .02)); P.pitch = damp(P.pitch, lerp(.18, 1.30 + clamp(pit, -1.3, 1.5), lean), 2.2, dt); P.roll = damp(P.roll, clamp(-d, -.7, .7) * lean, 2.4, dt);
   }
   portals(p, v, dt);
@@ -86,11 +87,12 @@ function flip(p, v, to) {
 const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const s = L * i / n, x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s; if (World.solid(x, y, z, .16)) return Math.max(.35, s - L / n - .02); if (y < 280 && y < terrainY(x, z) + .22) return Math.max(.35, s - L / n); if (y > 300) for (const k of islands) { const q = Math.hypot(x - k.x, z - k.z); if (q < k.r && y < k.f(x, z) + .2 && y > k.f(x, z) - k.r * .6) return Math.max(.35, s - L / n); } } return L; };
 function updateCamera(dt, pp, yaw) {
   const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
-  if (Game.state === 'photo') return Game.photoCam(dt);
+  if (Game.state === 'photo') { Dreamer.own(0); Dreamer.see(1); return Game.photoCam(dt); }
   // breaking the surface: the lens comes up too, and levels out on the horizon
   { const w = P.mode === 'swim' ? waterAt(_b.copy(pp), U.uTime.value) : -1e9, up = w > -1e8 && pp.y + (Cam.up ? 2.1 : 1.38) > w; if (up && !Cam.up && Cam.pitch > .05) { Cam.level = 1.6; Cam.off.copy(camera.position); Cam.offT = 1; } Cam.up = up; if (Cam.level > 0) { Cam.level -= dt; if (I.moved) Cam.level = 0; else Cam.pitch = damp(Cam.pitch, .03, 2.6, dt); } }
   if (Cam.catch) { Cam.catch = false; Cam.off.copy(camera.position); Cam.offT = 1; }
   if (P.mode === 'drive') { Car.camera(dt); return catchUp(dt); }
+  const own = Game.state !== 'title'; Dreamer.own(own ? 1 + eye.lean : 0); if (own) { Dreamer.see(1); return eyes(dt, pp, yaw); }
   camAxes(); const m = P.mode, sp = P.speed, in1 = P.inKon >= 0;
   let D = m === 'fly' ? 4.6 + sp * .075 : m === 'swim' ? 4.1 : in1 ? 2.35 : 3.5 + sp * .06, H = m === 'walk' ? 1.52 : m === 'fly' ? 1.15 : 1.12, F = m === 'fly' ? 60 + Math.min(sp, 60) * .42 : m === 'swim' ? 62 + sp : 58 + sp * .75, side = m === 'walk' ? (in1 ? .30 : .42) : 0;
   D *= Cam.zoom; if (Cam.view === 1) { D *= .55; side *= 1.1; }
@@ -98,6 +100,23 @@ function updateCamera(dt, pp, yaw) {
   _b.copy(Cam.fwd).negate(); const o = _a.copy(Cam.focus).addScaledVector(Cam.right, side * Math.min(1, Cam.arm / 2)); const L = camHit(o, _b, D); Cam.arm = L < Cam.arm ? damp(Cam.arm, L, 22, dt) : damp(Cam.arm, L, 3.2, dt); if (Cam.arm > L + .25) Cam.arm = L + .1;
   Dreamer.see(sstep(.55, 1.25, Cam.arm)); Cam.pos.copy(o).addScaledVector(_b, Cam.arm); keepSide(Cam.pos, pp);
   const bank = m === 'fly' ? -P.roll * .20 : m === 'swim' ? -P.roll * .08 : 0; placeCam(Cam.pos, Cam.yaw, Cam.pitch, Cam.roll + bank, F, dt, .12); catchUp(dt);
+}
+// the eyes: set in the hood, carried by the step, leaning with the body in water and air
+const eye = { bob: 0, side: 0, sy: 0, land: 0, lean: 0, y: 0, tilt: 0 };
+function eyes(dt, pp, yaw) {
+  camAxes(); const m = P.mode, sp = P.speed, walk = m === 'walk', ph = Dreamer.phase, A = walk && P.grounded ? clamp(sp / 5.5, 0, 1.1) : 0; eye.bob = damp(eye.bob, A, 8, dt);
+  // small steps and stairs are smoothed; a landing bends the knees
+  if (walk && P.grounded && Math.abs(pp.y - eye.sy) < 1.2) eye.sy = damp(eye.sy, pp.y, 15, dt); else eye.sy = damp(eye.sy, pp.y, 60, dt); if (Math.abs(pp.y - eye.sy) > 1.2) eye.sy = pp.y;
+  if (P.land) { eye.land = Math.max(eye.land, P.land * .22); P.land = 0; } eye.land = damp(eye.land, 0, 7, dt);
+  const want = walk ? 0 : clamp((P.pitch - .12) / 1.2); eye.lean = damp(eye.lean, want, 5, dt); const L = eye.lean;
+  // the head leads when the body lies forward: from above the feet to ahead of the hips
+  const c = Math.cos(Cam.pitch), hx = Cam.fwd.x, hy = Cam.fwd.y, hz = Cam.fwd.z; void c; _a.set(pp.x, eye.sy + .95, pp.z); const up = lerp(EYE - .95, .27, L), fw = lerp(.11 + .15 * sstep(.35, 1.2, -Cam.pitch), .30, L); _b.set(hx * fw, up + hy * fw * L, hz * fw); const len = _b.length(); _b.multiplyScalar(1 / len); const free = camHit(_a, _b, len + .14) - .14; Cam.pos.copy(_a).addScaledVector(_b, Math.max(.12, Math.min(len, free)));
+  Cam.pos.y += -Math.abs(Math.cos(ph)) * .050 * eye.bob + .025 * eye.bob - eye.land; Cam.pos.addScaledVector(Cam.right, Math.sin(ph) * .026 * eye.bob);
+  if (walk && camHit(_a, _b.set(0, 1, 0), EYE - .95 + .12) < EYE - .95) Cam.pos.y -= .1;
+  // at the waterline the eyes are either out or under, never cut in half
+  const t = U.uTime.value, w = waterAt(Cam.pos, t); if (w > -1e8) { if (m === 'swim' && Cam.up) { const k = w + .17; if (Cam.pos.y < k && Cam.pitch > -.62) Cam.pos.y = k; else if (Math.abs(Cam.pos.y - w) < .12) Cam.pos.y = w - .12; } else if (m === 'swim') { if (Cam.pos.y > w - .16) Cam.pos.y = w - .16; } else if (Cam.pos.y < w + .12) Cam.pos.y = w + .12; }
+  const F = m === 'fly' ? 74 + Math.min(sp, 60) * .30 : m === 'swim' ? 72 + sp : 72 + sp * .7, bank = m === 'fly' ? -P.roll * .16 : m === 'swim' ? -P.roll * .06 : Math.sin(ph) * .0035 * eye.bob; eye.tilt = damp(eye.tilt, bank, 6, dt);
+  Cam.focus.copy(_a); Cam.arm = 1; placeCam(Cam.pos, Cam.yaw, Cam.pitch, Cam.roll + eye.tilt, F, dt, .05); catchUp(dt); camAxes(); Dreamer.eye(Cam.pos, Cam.right, _b.crossVectors(Cam.right, Cam.fwd), Cam.fwd, pp);
 }
 // when the way of moving changes, the lens glides to its new place instead of cutting
 function catchUp(dt) { if (Cam.offT <= 0) return; if (Cam.offT === 1) { Cam.off.sub(Cam.pos); if (Cam.off.lengthSq() > 400) { Cam.offT = 0; return; } } Cam.offT = Math.max(0, Cam.offT - dt / .75); const t = Cam.offT, k = t * t * (3 - 2 * t); camera.position.addScaledVector(Cam.off, k); }
