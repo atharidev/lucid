@@ -2,10 +2,12 @@
 const Roads = (() => {
   const r = rng(6161), q = Tracks.mk(), a = V3(), b = V3(), mat = mkMat({ side: THREE.DoubleSide, vs: 'attribute vec4 aT;varying vec3 vP,vN;varying vec2 vU;varying vec4 vT;void main(){vP=position;vN=normal;vU=uv;vT=aT;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fs: TRAIL + `varying vec3 vP,vN;varying vec2 vU;varying vec4 vT;
+    // chippings in tar: every stone its own grey and its own tilt, never the same twice; gone before they are smaller than a pixel
+    vec3 chip(vec2 p){vec2 i=floor(p),f=p-i;float d=9.;vec2 b=vec2(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),o=vec2(h21(i+g),h21(i+g+57.3))*.8+.1;float l=length(g+o-f);if(l<d){d=l;b=i+g;}}return vec3(h21(b+11.7),h21(b+3.1),ss(.62,.18,d));}
     float bar(float d,float w){float f=fwidth(d)+1e-5;return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.*w/f+.15);}
     void main(){ vec3 P=vP,N=normalize(vN),V=normalize(cameraPosition-P);if(N.y<0.)N=-N;float dist=distance(P,cameraPosition),x=vU.x,s=vU.y,hw=vT.x,kd=floor(vT.y+.5),K=vT.z,op=vT.w,ax=abs(x),e=ax-hw;
-      vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=texture(uNoise,P.xz*.61),n4=texture(uNoise,P.xz*7.3);float wt=wetAt(P);vec4 tr=trailAt(P);
-      float pud=ss(.54,.64,n1.r*.62+n2.a*.38)*wt,grain=mix(n4.b,.5,ss(6.,26.,dist)); bool pass_=kd>.5&&kd<1.5,lap=kd<.5;
+      vec4 n1=texture(uNoise,P.xz*.011),n2=texture(uNoise,P.xz*.083),n3=texture(uNoise,P.xz*.61),n4=vec4(.5,0.,.5,0.);{float px=max(fwidth(P.x),fwidth(P.z)),k=ss(.012,.003,px);if(k>0.){vec3 h=chip(P.xz*mat2(.8,.6,-.6,.8)*105.);n4=mix(n4,vec4(h.y,h.x,h.z*(.45+.75*h.x),h.z),k);}}float wt=wetAt(P);vec4 tr=trailAt(P);
+      float pud=ss(.54,.64,n1.r*.62+n2.a*.38)*wt,grain=n4.b; bool pass_=kd>.5&&kd<1.5,lap=kd<.5;
       vec3 alb=mix(vec3(.044,.045,.050),vec3(.064,.064,.069),n2.r)*(.75+.5*grain); float ro=mix(.86,.44+.2*n2.a,wt); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5);alb*=1.-.45*ss(.014,.004,ck)*ss(40.,14.,dist)*(lap?.4:1.);} alb+=.08*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud);
       // rubber: where everybody goes, darker and smoother towards the inside of a bend, in long streaks
       { float ln_=clamp(K*26.,-1.,1.)*-(hw-1.6),w=exp(-pow((x-ln_)/(hw*.42),2.)); float st=texture(uNoise,vec2(x*.43,s*.006)).r*.6+texture(uNoise,vec2(x*1.7,s*.013)).a*.4; float rb=(lap?1.:pass_?.75:.2)*w*ss(.004,.03,abs(K))+(lap?.35:.15)*w; alb*=1.-rb*(.30+.48*ss(.42,.62,st)); ro=mix(ro,.62,rb*.5*(1.-wt)); }
@@ -15,7 +17,7 @@ const Roads = (() => {
       if(lap&&e>0.&&op<.5){ float on=ss(.006,.016,abs(K)); float c=step(.5,fract(s/2.4)); vec3 kc=mix(vec3(.62,.035,.03),vec3(.70),c); alb=mix(alb,kc*(.55+.5*n3.r),on*step(e,.8)); ro=mix(ro,.55,on); }
       else if(e>0.&&op<.5)alb=mix(alb,vec3(.13,.13,.13)*(.7+.6*n3.r),.7*step(e,.8));
       float sh=ss(.72,.95,e)*(1.-step(.5,op)); if(sh>0.){ vec3 dirt=mix(vec3(.13,.105,.075),vec3(.20,.17,.13),n3.r),gs=mix(vec3(.060,.085,.035),vec3(.13,.125,.050),n1.a)*(.6+.8*n3.r); vec3 g=mix(dirt,gs,ss(.9,2.6,e+n2.r*1.4-.4)); alb=mix(alb,g,sh);ro=mix(ro,.93,sh);pud*=1.-sh; }
-      if(lap&&hw>4.5){} alb=mix(alb,alb*.55,pud);ro=mix(ro,.045,pud); vec3 Nb=bump(N,P.xz*7.7,.20*(1.-pud)*ss(12.,2.,dist)+.003);Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006); if(sh>0.)Nb=bump(Nb,P.xz*.52,.3*sh*ss(60.,10.,dist));
+      if(lap&&hw>4.5){} alb=mix(alb,alb*.55,pud);ro=mix(ro,.045,pud); vec3 Nb=normalize(N+vec3(n4.r-.5,0.,n4.g-.5)*.55*n4.a*(1.-pud));Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006); if(sh>0.)Nb=bump(Nb,P.xz*.52,.3*sh*ss(60.,10.,dist));
       if(pass_&&e<-.4&&abs(K)>.045){ float g=sin(s*20.)*ss(24.,6.,dist)*ss(.045,.06,abs(K)); alb*=1.-.16*step(.3,g); } // grooves that rumble in the hairpins
       vec3 c=shadeP(P,Nb,V,alb,ro,0.,1.,envAt(P,Nb,V,ro),mix(mix(.55,1.75,wt),1.25,pud)); { vec3 hl=headLight(P,normalize(N+(Nb-N)*2.2));float st=step(.72,n4.g)*n4.a*ss(30.,4.,dist);c+=hl*(1.-.72*pud)*(.045+.07*grain+.45*st+pt*.35)*(1.-.4*tr.g); } gl_FragColor=vec4(atmos(c,P),1.); }` });
   const group = new THREE.Group(), pieces = [], stuff = new Map(), geo = (x, z) => { const k = Math.floor(x / 170) + ',' + Math.floor(z / 170); let g = stuff.get(k); if (!g) stuff.set(k, g = new Geo()); return g; }; scene.add(group); /* what stands by the road is built in squares of 170 m, and only the near ones are drawn */
