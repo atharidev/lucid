@@ -1,28 +1,47 @@
 // ---------- sound: every bit of it made here, from noise, pulses and pressure. No notes, no beat. ----------
-// The engine: two firing pulses for every turn of the shaft, sent down two resonating pipes.
-// Six engines, worked out pulse by pulse: every bang leaves its cylinder, runs down the pipe, meets itself coming back.
-// np bangs a turn, pat how even the cylinders are, tm how even their timing, w length of a bang, d1 d2 the pipes, k1 k2 how much comes back,
-// buzz the rotary's rasp, ig ia ib the intake (loudness, its note when shut and when open), cam where the wild cam comes in, wh wf the turbo, lump how it idles, dv how hard the pipe is driven
+// Six engines, worked out bang by bang. Every cylinder opens its valve at its own place in the firing order, the pressure runs
+// down its own length of manifold, two groups of cylinders meet in the collector, a turbine (if there is one) blunts it, and the
+// long pipe and the silencer throw part of it back. The intake breathes on its own side. Nothing here is a recording.
+// n bangs in rev turns of the shaft; order 1-5-3-6-2-4 (sixes), 1-4-2-5-3-6 (V6), 1-3-4-2 (fours), front and rear rotor (13B)
+// dl how long each runner is (ms, in firing order), bd how much later the second group arrives, va how evenly they burn
+// ri how sharply the port opens, bl how long the blow lasts, hu the push of the piston after it, tb what the turbine lets through (Hz)
+// d1 k1 the long pipe, d2 k2 the silencer (round trip, ms; share thrown back), dr how hard it is driven, br brightness, ns rush of gas
+// ig the intake: ia note when shut, ib when open, iq its ring; cam where the wild cam or the second throat opens, cg how much it adds
+// wh wf wg the turbo's whistle, lu how it hunts at idle, id its idle, top the red line, gn evens out the loudness
 const ROTARY = `const VO=[
-{np:2,pat:[1,.88],tm:[0,0],w:.085,d1:.0056,d2:.00335,k1:.56,k2:.50,buzz:.42,ig:0,ia:500,ib:900,cam:0,wh:.034,wf:2600,wg:6400,lump:1,dv:1,top:8000,lo:.0},
-{np:3,pat:[1,.93,.97,.84,.95,.88],tm:[0,.012,-.01,.018,-.012,.006],w:.13,d1:.0074,d2:.0043,k1:.60,k2:.46,buzz:.12,ig:.30,ia:330,ib:760,cam:0,wh:.030,wf:3000,wg:6900,lump:.34,dv:1.10,top:8000,lo:.25},
-{np:3,pat:[1,.97,.95,.96,.98,.93],tm:[0,.006,-.006,.006,-.004,.004],w:.16,d1:.0091,d2:.0052,k1:.63,k2:.42,buzz:.07,ig:.18,ia:260,ib:560,cam:0,wh:.050,wf:2100,wg:5600,lump:.30,dv:1.18,top:7500,lo:.42},
-{np:3,pat:[1,.80,.98,.78,1,.82],tm:[0,.03,0,.03,0,.03],w:.115,d1:.0062,d2:.0037,k1:.55,k2:.52,buzz:.20,ig:.62,ia:420,ib:1150,cam:5700,wh:0,wf:0,wg:0,lump:.22,dv:.95,top:8200,lo:.14},
-{np:2,pat:[1,.84,.95,.78],tm:[0,.02,-.015,.02],w:.15,d1:.0070,d2:.0041,k1:.58,k2:.48,buzz:.10,ig:.20,ia:300,ib:640,cam:0,wh:.036,wf:2700,wg:6200,lump:.52,dv:1.22,top:7600,lo:.36},
-{np:2,pat:[1,.86,.96,.82],tm:[0,.02,-.01,.02],w:.12,d1:.0058,d2:.0034,k1:.52,k2:.50,buzz:.24,ig:.80,ia:380,ib:1050,cam:5200,wh:0,wf:0,wg:0,lump:.62,dv:1.02,top:8400,lo:.10}];
-class Rotary{constructor(sr){this.sr=sr;this.ph=0;this.n=0;this.amp=1;this.jit=0;this.b1=new Float32Array(4096);this.b2=new Float32Array(4096);this.i=0;this.l1=0;this.l2=0;this.dc=0;this.px=0;this.r=900;this.t=0;this.b=0;this.o=0;this.s1=0;this.s2=0;this.hp=0;this.lv=0;this.seed=1234567;this.br=0;this.q1=0;this.q2=0;this.cm=0;this.sb=0;this.wp=0;}
-rnd(){this.seed=(this.seed*1664525+1013904223)|0;return (this.seed>>>0)/4294967296;}
-run(out,rpm,thr,boost,on,kind){const V=VO[Math.max(0,Math.min(5,kind|0))],sr=this.sr,N=out.length,L=V.pat.length;for(let k=0;k<N;k++){this.r+=(rpm-this.r)*.0022;this.t+=(thr-this.t)*.0016;this.b+=(boost-this.b)*.0008;this.o+=(on-this.o)*(on>this.o?.0009:.00016);const r=this.r,t=this.t,rn=Math.min(1.1,r/V.top),idle=Math.max(0,Math.min(1,1-(r-950)/1700))*V.lump;
-const cm=V.cam&&r>V.cam?1:0;this.cm+=(cm-this.cm)*.0006;const C=this.cm;
-this.ph+=r*V.np/60/sr*(1+this.jit);if(this.ph>=1){this.ph-=1;this.n=(this.n+1)%L;let a=1-idle*(.10+.55*this.rnd());if(idle>.25&&this.rnd()<.17*idle)a*=.10;a*=V.pat[this.n]-(kind<1&&(this.n&1)?.26*idle:0);this.amp+=(a-this.amp)*.85;this.jit=(this.rnd()-.5)*(.018+.20*idle)+V.tm[this.n];}
-const p=this.ph,w=V.w+.10*(1-t)+.05*rn;const x=(p<.03?p/.03:Math.exp(-(p-.03)/w))*this.amp;const nz=this.rnd()*2-1;this.br+=(nz-this.br)*.09;const drive=.30+.70*t;let s=(x-.22)*drive+nz*x*(.10+.30*rn)*drive+this.br*.10*(.3+t);
-const i=this.i,D1=Math.floor(sr*V.d1),D2=Math.floor(sr*V.d2);this.l1+=(this.b1[(i-D1)&4095]-this.l1)*(.30+.30*t);this.l2+=(this.b2[(i-D2)&4095]-this.l2)*(.42+.30*t);const y1=s-this.l1*V.k1,y2=s-this.l2*V.k2;this.b1[i]=y1;this.b2[i]=y2;this.i=(i+1)&4095;
-let y=y1*.62+y2*.52;const bz=Math.tanh(7*(x-.38))*Math.pow(rn,2.6)*V.buzz*(.4+.6*t)*(1+.8*C);y=Math.tanh(y*(1.25+1.7*t+rn*.9)*V.dv)*.72+bz;
-if(V.ig>0){const fi=(V.ia+(V.ib-V.ia)*rn)*(1+.22*C),g=2*Math.sin(Math.PI*Math.min(.12,fi/sr)),e=(p<.5?Math.sin(p*6.2832):0)*this.amp+nz*.16;this.q1+=g*this.q2;const h2=e-this.q1-.34*this.q2;this.q2+=g*h2;y+=Math.tanh(this.q2*.9)*V.ig*t*(.18+.82*rn*rn)*(1+.75*C);}
-if(V.lo>0){this.sb+=(x-.22-this.sb)*.03;y+=this.sb*V.lo*(.5+.9*t)*(1.15-.5*rn);}
-const h=y-this.px;this.px=y;this.dc=this.dc*.9975+h;y=this.dc;this.lv+=(y-this.lv)*(.16+.30*t+.38*rn);y=this.lv*(.74+.18*t+.14*rn)*(1+.25*idle);
-if(V.wh>0){const f=2*Math.sin(Math.PI*Math.min(.16,(V.wf+V.wg*this.b)/sr));this.s1+=f*this.s2;const hi=nz-this.s1-.13*this.s2;this.s2+=f*hi;y+=this.s2*this.b*this.b*V.wh*(.35+.65*t);}
-out[k]=y*this.o;}}}`;
+{n:2,rev:1,dl:[.0,.35],bd:.0,va:[1,.93],ri:.010,bl:.150,hu:.34,hw:.62,tb:6200,d1:9.9,k1:.38,d2:1.42,k2:.52,dr:1.55,br:1.45,ns:.34,ig:.10,ia:260,ib:620,iq:.5,cam:0,cg:0,wh:.050,wf:2900,wg:6200,lu:1,id:1000,top:8000,sb:.10,gn:0.8},
+{n:6,rev:2,dl:[.0,.25,.12,.42,.22,.10],bd:.22,va:[1,.94,.98,.92,.97,.95],ri:.006,bl:.046,hu:.40,hw:.32,tb:3600,d1:11.6,k1:.44,d2:2.85,k2:.46,dr:1.25,br:.95,ns:.24,ig:.34,ia:240,ib:640,iq:.36,cam:0,cg:0,wh:.040,wf:3300,wg:6700,lu:.30,id:950,top:8000,sb:.24,gn:0.92},
+{n:6,rev:2,dl:[.0,.15,.08,.22,.12,.06],bd:.18,va:[1,.98,.97,.99,.98,.97],ri:.009,bl:.060,hu:.50,hw:.33,tb:2300,d1:13.6,k1:.50,d2:3.9,k2:.44,dr:1.35,br:.70,ns:.26,ig:.16,ia:200,ib:460,iq:.42,cam:0,cg:0,wh:.075,wf:2000,wg:5200,lu:.22,id:900,top:7500,sb:.46,gn:0.9},
+{n:6,rev:2,dl:[.0,.0,.03,.03,.05,.05],bd:.14,va:[1,.97,.99,.98,1,.98],ri:.004,bl:.040,hu:.36,hw:.34,tb:0,d1:9.8,k1:.38,d2:2.35,k2:.42,dr:1.05,br:1.12,ns:.15,ig:.66,ia:310,ib:1000,iq:.42,cam:5800,cg:.40,wh:0,wf:0,wg:0,lu:.16,id:950,top:8250,sb:.14,gn:1.02},
+{n:4,rev:2,dl:[.0,.32,.12,.46],bd:.0,va:[1,.94,.97,.90],ri:.008,bl:.064,hu:.46,hw:.33,tb:2900,d1:10.7,k1:.46,d2:3.2,k2:.50,dr:1.50,br:.86,ns:.30,ig:.22,ia:220,ib:560,iq:.40,cam:0,cg:0,wh:.052,wf:2800,wg:6000,lu:.46,id:950,top:7600,sb:.34,gn:0.84},
+{n:4,rev:2,dl:[.0,.18,.18,.0],bd:.70,va:[1,.94,.97,.92],ri:.004,bl:.048,hu:.38,hw:.34,tb:0,d1:8.8,k1:.36,d2:1.90,k2:.44,dr:1.15,br:1.22,ns:.20,ig:.80,ia:330,ib:980,iq:.40,cam:4400,cg:.35,wh:0,wf:0,wg:0,lu:.50,id:1050,top:8400,sb:.10,gn:0.86}];
+class Rotary{constructor(sr){this.sr=sr;this.c=0;this.i=0;this.sd=1234567;this.r=900;this.t=0;this.b=0;this.o=0;this.cm=0;this.am=new Float32Array(8).fill(1);this.jt=new Float32Array(8);this.up=new Float32Array(8);this.b0=new Float32Array(4096);this.b1=new Float32Array(4096);this.b2=new Float32Array(4096);
+this.l1=this.l2=this.tl=this.t2=this.q1=this.q2=this.w1=this.w2=this.w3=this.w4=this.px=this.dc=this.lv=this.nl=this.sb=this.hx=this.h2=this.mb=this.md=this.hunt=0;this.kd=-1;}
+rnd(){this.sd=(this.sd*1664525+1013904223)|0;return (this.sd>>>0)/4294967296;}
+run(out,rpm,thr,boost,on,kind){const V=VO[Math.max(0,Math.min(5,kind|0))],sr=this.sr,N=out.length,n=V.n,cs=1/(60*V.rev);const D0=Math.max(1,sr*V.bd*.001|0),D1=sr*V.d1*.001|0,D2=sr*V.d2*.001|0,TB=V.tb?1-Math.exp(-6.2832*V.tb/sr):1,rot=V.rev===1;
+for(let k=0;k<N;k++){this.r+=(rpm-this.r)*.0024;this.t+=(thr-this.t)*.0022;this.b+=(boost-this.b)*.0008;this.o+=(on-this.o)*(on>this.o?.0009:.00016);const r=Math.max(120,this.r),t=this.t,rn=Math.min(1.1,r/V.top),idle=Math.max(0,Math.min(1,1-(r-V.id)/1500))*(1-t*.7),over=(1-t)*Math.min(1,Math.max(0,(r-V.id-700)/1800));
+const cm=V.cam&&r>V.cam&&t>.35?1:0;this.cm+=(cm-this.cm)*.0011;const C=this.cm*V.cg,hz=r*cs;this.c+=hz/sr;if(this.c>=1){this.c-=1;this.hunt+=((this.rnd()-.5)*1.6-this.hunt)*.35;}
+// the exhaust side, cylinder by cylinder
+const nz=this.rnd()*2-1;this.nl+=(nz-this.nl)*.35;const ld=.48+.52*t,ri=V.ri*(1.35-.35*t),bl=V.bl*(1.12-.12*t);let A=0,B=0,I=0,fl=0;
+for(let j=0;j<n;j++){let u=this.c-j/n-V.dl[j]*.001*hz-this.jt[j];u-=Math.floor(u);
+if(u<this.up[j]-.5){const im=V.lu*idle;let a=V.va[j]*(1+(this.rnd()-.5)*(.05+.35*im+.16*over));if(im>.05){if(rot){const h=Math.sin(this.hunt*6);if(this.rnd()<im*(.22+.34*h))a*=.12;else a*=1+.35*im;}else if(this.rnd()<.10*im)a*=.45;}if(over>.3&&this.rnd()<.12*over)a*=.35+this.rnd()*1.5;this.am[j]=a;this.jt[j]=(this.rnd()-.5)*(.004+.030*im+.006*over)/n*4;}this.up[j]=u;
+if(u<V.hw){let p=u<ri?u/ri:Math.exp(-(u-ri)/bl);const hp=Math.sin(3.14159*u/V.hw);p=p*(.55+.45*ld)+V.hu*hp*(.5+.5*t);p*=this.am[j];fl+=p;if(j&1)B+=p;else A+=p;}
+let v=u-.5;if(v<0)v+=1;if(v<.30)I-=Math.sin(3.14159*v/.30)*(.92+.08*this.am[j]);}
+if(V.bd>0){const w=this.b0[(this.i-D0)&4095];this.b0[this.i]=B;B=w;}let s=A+B*.94;
+if(V.tb){this.tl+=(s-this.tl)*TB;this.t2+=(this.tl-this.t2)*Math.min(1,TB*1.8);s=this.t2*.86+s*.14;}
+s=(s*ld*(1-.25*over)+this.nl*fl*V.ns*(.25+.75*t)*(.35+.65*rn));
+// the long pipe, then the silencer; both ends open, so what comes back is turned over
+const i=this.i;this.l1+=(this.b1[(i-D1)&4095]-this.l1)*(.20+.16*t);const y1=s-this.l1*V.k1;this.b1[i]=y1;this.l2+=(this.b2[(i-D2)&4095]-this.l2)*(.40+.25*t);const y2=y1*.8-this.l2*V.k2*(1+.12*C);this.b2[i]=y2;this.i=(i+1)&4095;
+// out in the open: only the change in the flow is heard, and a hard blow steepens on its way
+this.dc+=(y2-this.dc)*.012;let y=y2-this.dc;const hi=y-this.px;this.px=y;y=y*.62+hi*(1.4+2.2*V.br*(.35+.65*t)*(1+.7*C));const g=V.dr*(1.25+.35*t+.25*rn);y=Math.tanh(y*g+.10*g)-Math.tanh(.10*g);
+this.lv+=(y-this.lv)*Math.min(1,(.100+.085*t+.175*rn*V.br)*(1+.35*C));this.hx+=(this.lv-this.hx)*Math.min(1,(.18+.18*t+.28*rn*V.br)*(1+.3*C));y=this.hx*(.80+.20*t)*1.5;
+if(V.sb>0){this.sb+=(y2-this.dc-this.sb)*.022;y+=Math.tanh(this.sb*.8)*V.sb*(.45+.75*t)*(1.2-.5*rn);}
+// the intake: the plenum rings at its own note, louder and higher when it is wide open
+if(V.ig>0){const fi=(V.ia+(V.ib-V.ia)*rn)*(1+.12*C),f=2*Math.sin(3.14159*Math.min(.12,fi/sr)),e=I*.55+nz*.05;this.q1+=f*this.q2;const h=e-this.q1-V.iq*this.q2;this.q2+=f*h;y+=Math.tanh(this.q2*1.05)*V.ig*t*(.12+.70*rn)*(1+1.1*C)*.55;}
+// chains, gears, injectors
+this.md+=.42*this.mb;const mh=nz*(.4+.6*Math.abs(I))-this.md-.5*this.mb;this.mb+=.42*mh;y+=this.mb*(.010+.020*rn);
+if(V.wh>0){const f=2*Math.sin(3.14159*Math.min(.155,(V.wf+V.wg*this.b*.62)/sr));this.w1+=f*this.w2;const h=nz-this.w1-.055*this.w2;this.w2+=f*h;this.w3+=f*this.w4;const h4=this.w2-this.w3-.35*this.w4;this.w4+=f*h4;y+=this.w4*this.b*this.b*V.wh*(.25+.75*t)*.20;}
+out[k]=y*V.gn*(.66+.40*rn)*(1+.55*idle)*this.o;}}}`;
 const Snd = (() => {
   let A = null, out, water, wet, rev, ready = false, hushed = false, noiseB, brownB, eng = null, engP, amb = {}, slots = [], t0 = 0; const O = { skim: 0 }, a = V3(), b = V3(), R = Math.random;
   const vol = () => (store.s.mute ? 0 : Math.pow(store.s.vol / 100, 1.6) * .95) * (hushed ? .12 : 1);
@@ -105,7 +124,7 @@ const Snd = (() => {
     to(amb.rain.g, Dream.rain.amt * (1 - un) * (ik ? .15 : 1) * (Dream.rain.v > .3 ? .11 : .05), .3); const fv = Dream.fold.v, mv = Math.abs(fv - (st.fold || 0)) / Math.max(dt, .004); st.fold = fv; set(amb.stone.p, a.set(-300, 25, c.z)); to(amb.stone.g, clamp(mv * 1.6) * 1.5 * air, .25);
     const m = Dream.near; if (m.i >= 0 && m.d < 60) { put(amb.mem.p, m.pos, .05); to(amb.mem.g, .30 * sstep(60, 3, m.d) * (.55 + .45 * Math.sin(t * 2.3) * Math.sin(t * .71)), .1); to(amb.mem.f, 2300 + 900 * noise2(t * .6, 5), .1); } else to(amb.mem.g, 0, .3);
     // the car
-    put(amb.carP, Car.iPos, .02); put(engP, Car.iPos, .02); st.engOn = S.active && S.run ? 1 : 0; const inC = drive && Cam.view === 1; eng.set(S.rpm, S.active ? Math.max(S.thr, S.kickT > 0 ? 1 : 0) : 0, S.boost, st.engOn, Car.spec.voice); to(eng.g, (inC ? .55 : .74) * lerp(1, .42, sp) * (S.wet > .6 ? .5 : 1), .1); to(eng.eq, inC ? 2600 : S.wet > .6 ? 700 : 13000, .1);
+    put(amb.carP, Car.iPos, .02); put(engP, Car.iPos, .02); st.engOn = S.active && S.run ? 1 : 0; const inC = drive && Cam.view === 1; eng.set(S.rpm, S.active && !(S.limiter > 0 || S.shiftT > .02 && S.gear > 1) ? Math.max(S.thr, S.kickT > 0 ? 1 : 0) : 0, S.boost, st.engOn, Car.spec.voice); to(eng.g, (inC ? .55 : .74) * lerp(1, .42, sp) * (S.wet > .6 ? .5 : 1), .1); to(eng.eq, inC ? 2600 : S.wet > .6 ? 700 : 13000, .1);
     const g = S.grounded > .3 && S.fade > .5 ? 1 : 0, w = S.speed, hard = S.surf === 'asphalt' || S.surf === 'stone' || S.surf === 'tile' || S.surf === 'metal', sq = g * S.squeal, vv = clamp(w / 30), inn = inC ? .55 : 1; amb.sq.forEach((q, i) => { to(q.g, hard ? sq * sq * [1.5, 1.2, .8][i] * inn * (.75 + .25 * noise2(t * 9, i * 7)) : 0, .04); to(q.f, [760, 1090, 1530][i] * (.88 + .16 * vv + .05 * noise2(t * 5, i * 3) + .06 * sq), .05); }); to(amb.scrub.g, hard ? sq * .30 * inn : 0, .05);
     to(amb.roll.g, g * (hard ? 1 : .5) * vv * .75 * inn, .08); to(amb.roll.f, 220 + w * 14, .1); to(amb.sand.g, g * (S.surf === 'sand' || S.surf === 'grass' ? clamp(w / 14) * .42 + clamp(S.slipR - .8) * .22 : 0) * inn, .07); to(amb.wash.g, g * (S.surf === 'water' ? clamp(w / 12) * .40 : hard && ng > .5 ? vv * .12 : 0) * inn, .06); to(amb.glass.g, g * (S.surf === 'glass' ? (.015 + .05 * vv + sq * .09) : 0), .08); to(amb.glass.f, 4300 + w * 60 + 500 * noise2(t * 3, 1), .1);
     O.skim = damp(O.skim, 0, 5, dt); to(amb.wake.g, O.skim * .20, .06);
@@ -124,9 +143,11 @@ const Snd = (() => {
     cloth(p) { burst(p, { f: 900, f1: 1700, q: .6, at: .12, d: .30, v: .10, ref: 1.5 }); burst(p, { f: 2600, q: .8, at: .05, d: .12, v: .05, delay: .22, ref: 1.5 }); },
     lock(p, i) { if (i === 0) { for (let k = 0; k < 4; k++) burst(p, { f: 3100 + k * 260, q: 5, at: .001, d: .018, v: .20, delay: k * .017, ref: 1.6 }); knock(p, 210, .05, .30, .1, .06); burst(p, { f: 1250, q: 3, d: .05, v: .34, delay: .06, ref: 1.6 }); } else if (i === 1) { for (let k = 0; k < 3; k++) burst(p, { f: 4300 - k * 300, q: 7, at: .001, d: .014, v: .22, delay: k * .035, ref: 1.6 }); burst(p, { f: 2100, q: 4, at: .001, d: .045, v: .55, delay: .115, ref: 1.8, echo: .15 }); knock(p, 150, .07, .5, .15, .115); } else { burst(p, { f: 2900, q: 3, at: .001, d: .02, v: .30, ref: 1.6 }); burst(p, { f: 1500, q: 4, at: .001, d: .025, v: .22, delay: .09, ref: 1.6 }); burst(p, { f: 480, q: 9, at: .08, d: .75, v: .12, delay: .10, ref: 1.6 }); } },
     fire(p) { knock(p, 58, .26, .9, .5); burst(p, { f: 210, f1: 120, type: 'lowpass', at: .01, d: .35, v: .8, ref: 5, echo: .5 }); burst(p, { f: 1300, q: .5, at: .002, d: .08, v: .4, ref: 5, echo: .6 }); },
-    engineOn(v) { if (v) { for (let i = 0; i < 6; i++) { const d = .03 + i * .098; burst(Car.iPos, { f: 560 + (i & 1) * 90, q: 3.2, at: .02, d: .07, v: .26, delay: d, ref: 3 }); burst(Car.iPos, { f: 1900, q: 6, at: .01, d: .08, v: .10, delay: d, ref: 3 }); knock(Car.iPos, 92, .06, .22, .1, d); } } else burst(Car.iPos, { f: 240, type: 'lowpass', d: .4, v: .25 }); },
-    shift(upS, thr) { const p = Car.iPos; burst(p, { f: 900, q: 1.8, d: .03, v: .20 }); knock(p, 105, .06, .28, .1); if (upS && thr > .7) burst(p, { f: 520, q: .7, d: .07, v: .34, echo: .4, delay: .05 }); },
-    blowoff(k) { const p = Car.iPos; burst(p, { f: 4200, f1: 1500, q: .7, at: .012, d: .30 + .22 * k, v: .26 * k, ref: 5, echo: .4 }); for (let i = 0; i < 5; i++) burst(p, { f: 1900 - i * 150, q: 1.8, d: .035, v: .15 * k * (1 - i * .15), delay: .05 + i * .043, ref: 5 }); },
+    // the starter: compression slows it once for every cylinder; the rotary has none to speak of and just whirrs round
+    engineOn(v) { if (v) { const k = Car.spec.voice, m = [9, 9, 8, 9, 6, 6][k], gap = [.060, .066, .074, .064, .098, .092][k], f0 = [690, 560, 500, 610, 540, 640][k], th = k ? 1 : .45; for (let i = 0; i < m; i++) { const d = .03 + i * gap; burst(Car.iPos, { f: f0 + (i & 1) * 90, q: 3.2, at: .02, d: gap * .7, v: .26, delay: d, ref: 3 }); burst(Car.iPos, { f: f0 * 3.4, q: 6, at: .01, d: gap * .8, v: .10, delay: d, ref: 3 }); knock(Car.iPos, 92, .06, .22 * th, .1, d); } } else burst(Car.iPos, { f: 240, type: 'lowpass', d: .4, v: .25 }); },
+    shift(upS, thr) { const p = Car.iPos, k = Car.spec.voice; burst(p, { f: [900, 760, 700, 1150, 860, 1020][k], q: 1.8, d: .03, v: .20 }); knock(p, [105, 92, 86, 124, 104, 118][k], .06, .28, .1); if (upS && thr > .7 && Car.spec.turbo) burst(p, { f: 520, q: .7, d: .07, v: .34, echo: .4, delay: .05 }); },
+    // the air the turbo had ready and nobody wanted: wh how loud the rush, f0 f1 where it falls from and to, ln how long; fl flutter, how many beats, how far apart
+    blowoff(k) { const [wh, f0, f1, ln, fl, nb, gp, ff] = [[.30, 4300, 1500, .30, .08, 4, .040, 1900], [.10, 3600, 1700, .18, .24, 9, .046, 1500], [.32, 3000, 900, .46, .07, 4, .062, 1200], [0, 0, 0, 0, 0, 0, 0, 0], [.22, 4600, 1900, .22, .17, 7, .036, 2100], [0, 0, 0, 0, 0, 0, 0, 0]][Car.spec.voice]; if (!wh) return; const p = Car.iPos; burst(p, { f: f0, f1, q: .7, at: .012, d: ln * (.6 + .6 * k), v: wh * k, ref: 5, echo: .4 }); for (let i = 0; i < nb; i++) burst(p, { f: ff * (1 - i * .055), q: 1.8, d: gp * .8, v: fl * k * (1 - i / nb * .8), delay: .04 + i * gp * (1 + i * .05), ref: 5 }); },
     pop(p, k) { burst(p, { f: 1500 + R() * 900, q: .5, at: .001, d: .035 + R() * .03, v: .75 * k, ref: 6, echo: .8 }); knock(p, 95 + R() * 40, .06, .55 * k, .5); },
     thud(p, k) { knock(p, 62, .22, .9 * k, .4); burst(p, { f: 700, type: 'lowpass', d: .16, v: .7 * k, echo: .4 }); burst(p, { f: 2600, q: 1.6, d: .06, v: .22 * k, echo: .3 }); },
     arrive(p) { burst(p, { f: 500, f1: 2600, q: .6, at: .7, d: .5, v: .28, ref: 5, echo: .4 }); burst(p, { f: 200, type: 'lowpass', d: .25, v: .35, delay: .68, ref: 4 }); },
