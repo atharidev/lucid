@@ -24,8 +24,8 @@ West of town the hills begin: four circuits (Ebisu, Meihan, Nikko, Tsukuba) and 
 | V | your own eyes or the view from outside, on foot and in the car |
 | H | headlamps |
 | R / F | gear up / down, if you choose manual |
-| X | watch the last drive again |
-| B | start the run again |
+| X | start the run again |
+| B | watch the last drive again (replay) |
 | P | photo mode (Enter saves a PNG) |
 | M | mute |
 | Esc | settings |
