@@ -43,3 +43,10 @@ export const shots = {
   // ---- quiet again
   e1: { time: 'night', sky: 'rain', len: 7, pre: 2, set: `TR.hold(0,-104,60,.35,{off:0});TR.lens=()=>{const t=TR.lt;TR.round(2.75+t*.02,5+t*.55,.25+t*.28,[0,0,.2+t*.12],38)};` },
 };
+// pictures of each car for previews/cars: day and lamps on, all round, and from the driver's seat
+export const VIEWS = { front: [.62, 4.7, .28], rear: [2.55, 4.8, .32], side: [1.57, 5.4, .1], nose: [0, 5, .1], tail: [3.14, 5, .15], off: [-.75, 4.9, 1.5] };
+for (let n = 0; n < 6; n++) for (const [k, time, sky] of [['day', 'noon', 'dry'], ['lamps', 'night', 'rain']]) {
+  const at = time === 'noon' ? `const q=L.Tracks.by.ebisu.pad;TR.hold(${n},q.x,q.z,q.a+.6,{y:q.y,lamps:false});` : `TR.hold(${n},-206,4,-1.57);TR.near=16;`;
+  shots[`c${n}_${k}`] = { time, sky, len: .1, pre: 3, set: at + `const W=Object.values(${JSON.stringify(VIEWS)});TR.lens=()=>{const v=W[Math.max(0,Math.min(5,Math.round(TR.lt*60)))];TR.round(v[0],v[1],v[2],[0,0,.05],40);};` };
+  if (k === 'day') shots[`c${n}_seat`] = { time, sky, len: .1, pre: 3, set: at + `TR.lens=dt=>{L.Cam.view=1;L.Cam.seatY=0;L.Cam.seatP=.10;L.Car.S.seq=9;L.Car.S.fit=1;L.Car.camera(dt||.016);};` };
+}

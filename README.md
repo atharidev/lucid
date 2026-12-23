@@ -8,6 +8,10 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 
 - **Play:** open `index.html` in a current desktop browser (needs WebGL2 and an internet connection for Three.js).
 - **Build:** `node build.mjs` joins `src/` into `index.html`.
+- **Your own badges:** put pictures into `assets/badges/<car>/`; names and sizes are in `assets/badges/README.md`.
+- **Trailer:** `node tools/trailer/rec.mjs all` records the shots inside the game, `mix.mjs` makes the sound, `cut.swift` the film, `check.swift` watches it (macOS, Google Chrome).
+
+West of town the hills begin: four circuits (Ebisu, Meihan, Nikko, Tsukuba) and two mountain passes (Haruna, Irohazaka), with drift points, runs against the clock, a ghost of your best run and replays. Esc has a list of places to drive to, the hour, the weather and three levels of driving help.
 
 | Key | Does |
 | --- | --- |
@@ -20,6 +24,8 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 | V | your own eyes or the view from outside, on foot and in the car |
 | H | headlamps |
 | R / F | gear up / down, if you choose manual |
+| X | watch the last drive again |
+| B | start the run again |
 | P | photo mode (Enter saves a PNG) |
 | M | mute |
 | Esc | settings |
@@ -27,3 +33,5 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 Gamepads work too. The picture adjusts itself to the computer it runs on; Esc has the settings.
 
 Mazda, Nissan, Toyota, Honda, their model names and 7-Eleven are trademarks of their owners. This is a non-commercial fan project with no connection to them. The cars and the shop are modelled in code; no game or manufacturer files are used.
+
+The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.

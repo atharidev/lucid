@@ -26,6 +26,10 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 18 | Lamp light in wet air turned one street into orange milk | town at night in rain | fixed: it glows and stays clear |
 | 19 | A walker who changed their mind at a crossing could crash the frame, about once in ten minutes | crowd | fixed |
 | 20 | Walkers went through a car that had stopped across a crossing | crowd | fixed: they walk round it |
+| 21 | The summit lot of Haruna was always buried in white mist: the haze that hides the far ends of the beach also covered the mountains | Haruna, all hours | fixed: it stays on the coast |
+| 22 | Number plates turned black at some angles; drains in the track walls and the start banners flickered | cars, all tracks | fixed: the layers no longer touch |
+| 23 | Near-black gloves on a near-black dash: the hands could not be seen at dusk or night | every cockpit | fixed: worn grey-brown leather with a soft edge |
+| 24 | In a replay from the driver's seat the left hand never left the gear lever | replay | fixed |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 
@@ -34,3 +38,5 @@ Known and left: in 80 simulated minutes of town traffic two turning cars touched
 Menus, travel, saving and loading, 3,470 reckless drives over the whole map, 96 clean laps (six cars, twelve roads), all six districts at four times of day and weathers, traffic for 80 simulated minutes, 54 trips with replays (memory flat at 80 MB), gamepad, photo mode, the opening, sea and space: nothing new found.
 
 1920x1080, High, frames in four seconds (60 a second is the ceiling of the test screen): town at night in rain 241, car meet 241, Meihan at night in rain 240, Haruna 239, Irohazaka 238.
+
+After fixes 21 to 24 (found while filming the trailer): menus, replay, world edges and the black-frame check again without a fault; 4,969 more reckless drives, 7 stuck, six of them on the steep earth around the coast tunnel; town and meet at night in rain, Haruna summit, Ebisu, Meihan and the coast at 60 frames a second at 1920x1080, High.
