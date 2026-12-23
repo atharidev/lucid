@@ -5,12 +5,15 @@ const humSpots = [], Trees = [], Scenic = {}, vents = [], crossLamps = [], rooft
 const EW = [[2, 10], [-58, 6], [-118, 7], [-182, 6], [62, 6], [122, 7], [186, 6]], NS = [[-118, 8], [-168, 6], [-215, 8], [-290, 6], [-345, 7], [-400, 6]], RAIL = -242;
 const NEONC = [[1, .28, .20], [1, .20, .45], [.25, .75, 1], [1, .62, .28], [.45, 1, .75], [.75, .45, 1]];
 const CR = rng(2024);
+const district = (x, z) => x < -300 && Math.abs(z) < 130 ? 'old' : z < -84 ? 'office' : z > 84 ? 'home' : 'neon';
 {
   const r = CR, PAL = [[.62, .58, .52], [.50, .52, .55], [.66, .60, .50], [.42, .40, .42], [.55, .45, .40], [.70, .68, .64], [.36, .40, .46], [.58, .50, .46], [.47, .52, .50]];
   const signLight = (x, y, z, c, k = 1) => { if (humSpots.length % 3 < 2) humSpots.push([x, y, z, 'neon']); else humSpots.push([x, y, z, 'none']); signLamp(x, y, z, c, k); }, signLamp = (x, y, z, c, k) => lamp(x, y, z, c[0], c[1], c[2], 9, 1.5 * k);
+  // four quarters: neon shops round the main street, tall offices to the south, tiled houses to the north, an old timber quarter in the west
+  const DIST = { neon: { pal: PAL, F: [3, 7], K: ['shop', 'shop', 'flat', 'office'] }, office: { pal: [[.50, .55, .60], [.42, .46, .52], [.60, .63, .66], [.34, .38, .44], [.55, .56, .55], [.68, .70, .72]], F: [5, 9], K: ['office', 'office', 'office', 'flat', 'shop'] }, home: { pal: [[.72, .68, .60], [.76, .73, .68], [.66, .60, .50], [.58, .62, .60], [.70, .62, .54], [.80, .78, .74]], F: [2, 4], K: ['house', 'house', 'house', 'flat', 'shop'] }, old: { pal: [[.36, .26, .19], [.44, .32, .22], [.30, .23, .19], [.52, .42, .32], [.40, .30, .24]], F: [2, 3], K: ['house', 'shop', 'house', 'shop'] } };
   // draws in a frame where the building front faces +z; width w along x, depth d to -z
   function building(X, Z, yaw, w, d, base, floors, kind, corner = 0) {
-    const g = chunkOf(X, Z), seed = r() * .999, col = r.pick(PAL), H = floors * 3.1 + (kind === 'house' ? 0 : .5), sin = Math.round(Math.sin(yaw)), cos = Math.round(Math.cos(yaw));
+    const g = chunkOf(X, Z), seed = r() * .999, col = r.pick(DIST[district(X, Z)].pal), H = floors * 3.1 + (kind === 'house' ? 0 : .5), sin = Math.round(Math.sin(yaw)), cos = Math.round(Math.cos(yaw));
     const W = (x, z) => [X + x * cos + z * sin, Z - x * sin + z * cos], solid = (x0, y0, z0, x1, y1, z1, s) => { const a = W(x0, z0), b = W(x1, z1); return World.add(a[0], base + y0, a[1], b[0], base + y1, b[1], s); }, L = (x, y, z, c, R, k) => { const p = W(x, z); lamp(p[0], base + y, p[1], c[0], c[1], c[2], R, k); };
     g.at(X, base, Z, yaw); const hw = w / 2; const tint = () => g.m(col[0], col[1], col[2], { t: T_.facade, seed });
     tint().box(-hw, 0, -d, hw, H, 0, 'nsew'); solid(-hw, 0, -d, hw, H, 0, 'stone'); g.m(.30, .31, .33, { t: T_.concrete });
@@ -56,7 +59,7 @@ const CR = rng(2024);
   for (const [x0, x1] of xE) for (const [z0, z1] of zE) {
     const w = x1 - x0, d = z1 - z0; if (w < 6 || d < 10) continue; const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     if (x1 > -240 && z0 === 65 && x0 < -190 && x1 < -165 && x1 > -180) { terrace(x0, z0, x1, z1); continue; }
-    slab(x0, z0, x1, z1); const near = Math.abs(cz) < 80 && cx > -300, F = near ? [3, 7] : [2, 6], K = near ? ['shop', 'shop', 'flat', 'office'] : ['shop', 'flat', 'flat', 'house', 'house', 'office'];
+    slab(x0, z0, x1, z1); const { F, K } = DIST[district(cx, cz)];
     if (cx > -168 && cz < 0 && cz > -58) { row(x0, x1, z0, Math.PI, 22, CITY_Y + .15, [2, 5], K); building(-159.5, -4.6, 0, 9.4, 17, CITY_Y + .15, 6, 'shop'); continue; }
     const dep = d / 2 - .9; if (w < 16) { row(x0, x1, z1, 0, dep, CITY_Y + .15, F, K); row(x0, x1, z0, Math.PI, dep, CITY_Y + .15, F, K); continue; }
     row(x0, x1, z1, 0, dep, CITY_Y + .15, F, K); row(x0, x1, z0, Math.PI, dep, CITY_Y + .15, F, K);
