@@ -39,11 +39,11 @@ const Hands = (() => {
   // soft black leather. The forearm is a closed shape that thins out into the dark: q hand space, w metres past the wrist
   const vs = 'attribute vec2 aH;varying vec3 vP,vN,vQ;varying vec2 vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vQ=position;vN=mat3(modelMatrix)*normal;vH=aH;gl_Position=projectionMatrix*viewMatrix*w;}';
   const fs = `varying vec3 vP,vN,vQ;varying vec2 vH;uniform float uShow,uCab;
-  vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return vec3(.030,.030,.034)*(.55+.75*h)*mix(.30,1.,cav);}
+  vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float g=texture(uNoise,u*21.).b,h=texture(uNoise,u*47.+.3).g;bump=(vec3(g,h,texture(uNoise,u*21.+.41).b)-.5)*.34;ro=.44+.22*g;return mix(vec3(.030,.030,.034),vec3(.105,.092,.080),step(.01,uCab))*(.55+.75*h)*mix(.30,1.,cav); /* in a car: worn brown-grey leather, so they read against a black dash */}
   void main(){ float k=1.-ss(-.005,.105,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro;vec3 al=gloveA(vQ,N,vH.x,ro,bp);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp*.5);
     vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x)); float ng=nightAt(vP);
     if(uCab>.01)c+=al*(cabL(transpose(mat3(uCarM)),(uCarM*vec4(vP,1.)).xyz+vec3(0.,.5,0.),M)*.85+vec3(.62,.40,.26)*uCab*.30);
-    c+=uGlowC*pow(max(1.-max(dot(N,V),0.),0.),3.)*mix(.075,.035,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
+    c+=uGlowC*pow(max(1.-max(dot(N,V),0.),0.),mix(3.,2.2,step(.01,uCab)))*mix(.075,.17,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
     gl_FragColor=vec4(atmos(c,vP),A);}`;
   const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab } }, vs, fs });
   return { geo, grip, free, mat };

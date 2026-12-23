@@ -304,7 +304,7 @@ vec3 atmos(vec3 col,vec3 P){
   vec3 hz=hazeCol(rd);
   hz+=vec3(.010,.009,.020)*n*hf;
   // the far ends of the land dissolve into sea mist, and from the stars the world below is only a glow
-  if(P.y<200.){ f=max(f,ss(590.,735.,abs(P.z))*ss(coast(P.z)+200.,coast(P.z)+10.,P.x)); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
+  if(P.y<200.){ float hl=ss(-470.,-640.,P.x); /* the mountains reach further: only their last few steps go */ f=max(f,max(ss(mix(590.,768.,hl),mix(735.,797.,hl),abs(P.z))*ss(coast(P.z)+200.,coast(P.z)+10.,P.x),ss(-2405.,-2437.,P.x))); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
   col=mix(col,hz,sat(f));
   if(uCloudFog>.001){
     vec3 cc=mix(vec3(.62,.42,.42),vec3(.10,.085,.19),max(ss(200.,250.,ro.y),nightSky(rd)));
