@@ -88,7 +88,7 @@ const Traffic = (() => {
     if (P.mode !== 'drive' && Math.abs(P.pos.y - CITY_Y) < 2) add(P.pos.x, P.pos.z, P.vel.x, P.vel.z, .4, 'you');
     for (const c of Garage.L) if (c !== Garage.cur && c.here && Math.abs(c.pos.y - CITY_Y) < 3) { a_.set(0, 0, 1).applyQuaternion(c.q); for (const l of [-1.3, 1.3]) add(c.pos.x + a_.x * l, c.pos.z + a_.z * l, 0, 0, .95, 'car'); }
     for (const v of V) if (v.side || Math.abs(v.sh || 0) > .4 || v.turn && v.v < 1.2) { add(v.x, v.z, v.vx, v.vz, 1.3, 'pass'); ob[ob.length - 1].self = v; }
-    if (typeof Crowd !== 'undefined') for (const p of Crowd.crossing) add(p.x, p.z, p.vx, p.vz, .45, 'walker');
+    if (typeof Crowd !== 'undefined') for (const p of Crowd.crossing) add(p.x, p.z, p.vx || 0, p.vz || 0, .45, 'walker');
   }
   const a_ = V3();
   function drive(v, want, gap, lead, dt) { // the usual way people follow each other: closer when slow, further when fast

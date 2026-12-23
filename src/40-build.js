@@ -88,6 +88,8 @@ class Geo {
   at(x, y, z, yaw = 0) { this.ox = x; this.oy = y; this.oz = z; this.cs = Math.cos(yaw); this.sn = Math.sin(yaw); return this; }
   v(x, y, z, nx, ny, nz, u0 = 0, v0 = 0) { const c = this.cs, s = this.sn; this.p.push(this.ox + x * c + z * s, this.oy + y, this.oz - x * s + z * c); this.n.push(nx * c + nz * s, ny, -nx * s + nz * c); this.uv.push(u0, v0); this.c.push(...this.col); this.a.push(...this.mat); return this.p.length / 3 - 1; }
   quad(a, b, c, d, r) { const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const w = Math.hypot(ux, uy, uz), h = Math.hypot(vx, vy, vz); const [u0, v0, u1, v1] = r ? (Array.isArray(r) ? r : [r.u0, r.v0, r.u1, r.v1]) : [0, 0, w, h]; const k = this.v(...a, nx, ny, nz, u0, v0); this.v(...b, nx, ny, nz, u1, v0); this.v(...c, nx, ny, nz, u1, v1); this.v(...d, nx, ny, nz, u0, v1); this.i.push(k, k + 1, k + 2, k, k + 2, k + 3); return this; }
+  // everything another one holds
+  take(o) { const b = this.p.length / 3; for (const k of ['p', 'n', 'uv', 'c', 'a']) { const A = this[k], B = o[k]; for (let i = 0; i < B.length; i++) A.push(B[i]); } for (const i of o.i) this.i.push(i + b); return this; }
   // faces: letters of the sides to draw; n = +z, s = -z, e = +x, w = -x, t, b
   box(x0, y0, z0, x1, y1, z1, faces = 'nsewtb', r) {
     const W = x1 - x0, H = y1 - y0, D = z1 - z0, f = c => faces.includes(c);

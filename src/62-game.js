@@ -33,7 +33,7 @@ const Game = (() => {
     Car.place(...s); Car.S.gear = 2; Car.S.fade = 0; Cam.catch = true; Cam.yaw = s[3]; P.pos.copy(Car.pos).setY(Car.pos.y - h); P.prev.copy(P.pos); Snd.arrive(Car.pos); G.freed = (G.freed || 0) + 1;
   }
   function call() {
-    if (P.mode === 'drive') { free(); return; } Garage.solid(Garage.cur, false); const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; G.called++; Snd.arrive(Car.pos);
+    if (P.mode === 'drive') { free(); return; } Garage.solid(Garage.cur, false); const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; Car.S.popK = 1; Car.S.popW = 1; G.called++; Snd.arrive(Car.pos);
     for (let i = 0; i < 60; i++) { const an = Math.random() * TAU, r = 1.2 + Math.random() * 1.6; Fx.spark(s[0] + Math.cos(an) * r, s[1] - .3 + Math.random() * 1.2, s[2] + Math.sin(an) * r, Math.cos(an) * .4, .3 + Math.random() * .8, Math.sin(an) * .4, .014, 1 + Math.random(), 1, .78, .52, 1.3, .8, -.2); }
   }
   // ---- hints: each is offered only when it means something, then never again
@@ -112,7 +112,7 @@ const Game = (() => {
     if (G.state === 'photo') { if (took('shoot') || took('use')) G.shot = true; I.ev.length = 0; ph.yaw -= I.lx; ph.pitch = clamp(ph.pitch - I.ly, -1.5, 1.5); I.lx = I.ly = 0; return; }
     if (G.state === 'replay') { Replay.step(dt); I.ev.length = 0; return; } if (G.state !== 'play') return; G.t += dt; if (took('replay')) { if (!Replay.start()) I.ev.length = 0; return; } if (took('again')) Courses.restart();
     if (took('use')) { if (P.mode === 'drive') leave(); else if (nearCar()) enter(); else G.touch?.(); }
-    if (P.mode === 'drive' && Car.S.flip > 2.5) free(); if (took('call')) call(); const vw = took('view'); if (vw && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; store.s.inside = !!Cam.view; store.save(); G.viewed = true; } if (vw && P.mode !== 'drive') { Cam.out = !Cam.out; Cam.catch = true; Cam.arm = .35; Cam.focus.set(0, -9999, 0); store.s.out = Cam.out; store.save(); G.viewed2 = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.lampK > .5);
+    if (P.mode === 'drive' && Car.S.flip > 2.5) free(); if (took('call')) call(); const vw = took('view'); if (vw && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; store.s.inside = !!Cam.view; store.save(); G.viewed = true; } if (vw && P.mode !== 'drive') { Cam.out = !Cam.out; Cam.catch = true; Cam.arm = .35; Cam.focus.set(0, -9999, 0); store.s.out = Cam.out; store.save(); G.viewed2 = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.popW ?? Car.S.lampK > .5);
     if (P.mode === 'drive') G.driven += Car.S.speed > 2 ? dt : 0; if (P.mode === 'walk') G.walked += P.speed * dt; if (P.mode === 'fly') { G.flown = true; G.flyT = (G.flyT || 0) + dt; }
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }

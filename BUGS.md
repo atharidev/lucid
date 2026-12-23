@@ -30,6 +30,14 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 22 | Number plates turned black at some angles; drains in the track walls and the start banners flickered | cars, all tracks | fixed: the layers no longer touch |
 | 23 | Near-black gloves on a near-black dash: the hands could not be seen at dusk or night | every cockpit | fixed: worn grey-brown leather with a soft edge |
 | 24 | In a replay from the driver's seat the left hand never left the gear lever | replay | fixed |
+| 25 | People walked stiffly, slid, swung wide and bumped the walls | crowd | fixed: the whole walk was made again, feet stay where they are put |
+| 26 | Pop-up lamps were open shells with loose parts: thin lid, no floor, no sides | RX-7, NSX, AE86 | fixed: a closed housing with real lamps, hinged at its rear edge, in a real opening |
+| 27 | Pop-up lamps rose without a sound, and shone before they were up | RX-7, NSX, AE86 | fixed: a motor both ways; the light comes up with the lamp |
+| 28 | A false step ran across the nose of the NSX | NSX | fixed |
+| 29 | Cars at the meet had no lids at all where their pop-up lamps should be | car meet | fixed |
+| 30 | All six cars had the same plain wheel, and hands lay on it without gripping | cockpits | fixed: six racing wheels, fingers close round the rim at every angle |
+| 31 | The wheel waiting to be fitted lay half inside the dashboard | cockpits | fixed: each car has its own clear place |
+| 32 | (made and caught in this pass) town cars vanished for good after a person crossed in front of them | town traffic | fixed |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 
@@ -40,3 +48,5 @@ Menus, travel, saving and loading, 3,470 reckless drives over the whole map, 96 
 1920x1080, High, frames in four seconds (60 a second is the ceiling of the test screen): town at night in rain 241, car meet 241, Meihan at night in rain 240, Haruna 239, Irohazaka 238.
 
 After fixes 21 to 24 (found while filming the trailer): menus, replay, world edges and the black-frame check again without a fault; 4,969 more reckless drives, 7 stuck, six of them on the steep earth around the coast tunnel; town and meet at night in rain, Haruna summit, Ebisu, Meihan and the coast at 60 frames a second at 1920x1080, High.
+
+After 25 to 32: menus (every control, travel, replay, saving), gamepad, window sizes, all six cars entered and left, sea and space; 5,194 reckless drives, 6 stuck, 5 of them on the steep earth around the coast tunnel; 14,400 steps of town crowd and traffic; the black-frame check at night in rain; 60 frames a second at 1920x1080, High, in six places. Worst single frame 30 ms, at the car meet.
