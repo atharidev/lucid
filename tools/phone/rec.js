@@ -1,0 +1,2 @@
+window.R={Buffer:[],Texture:[],Renderbuffer:[],Program:[],Shader:[],VertexArray:[],Framebuffer:[]};for(const k in R){const p=WebGL2RenderingContext.prototype,o=p['create'+k];p['create'+k]=function(...a){const r=o.apply(this,a);R[k].push(r);window.GL=this;return r;}}
+window.kill=k=>{const n=R[k].length;for(const x of R[k])GL['delete'+k](x);R[k].length=0;GL.finish();return k+' '+n;};window.halt=()=>{window.requestAnimationFrame=()=>0;return 1};

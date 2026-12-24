@@ -106,7 +106,7 @@ const Game = (() => {
   $('bGates').addEventListener('click', () => { settings(false); Courses.travel('games'); }); $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.signs = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
   function level(v) { lvl = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
-  function quality(v) { S.q = v; level(v); }
+  function quality(v) { S.q = v; delete S.frail; level(v); }
   // The picture follows the frame rate. Sharpness gives way first, a little; detail only when the game is truly slow, one step at a time, and it comes back once there is room.
   // Nothing chosen here is remembered: S.q is what the player asked for, lvl is what this moment can carry. (A 100 Hz screen shows an 11 ms frame for 20 ms: that is not a slow computer.)
   const TIER = ['low', 'medium', 'high'], FLOOR = { high: .76, medium: .72, low: .55 }, DROP = { high: 21.5, medium: 25 };

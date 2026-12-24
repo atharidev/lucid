@@ -1,3 +1,4 @@
+Places.here();
 // ---------- the hourglass over the desert: two chambers, two places, and sand that runs from one into the other ----------
 const Glass = (() => {
   const C = V3(300, 60, 0), H = 46, FULL = 2.35, X = { C, H, R: 30.4, fill: 0, want: 0, map: 0, th: 0, pour: 1, on: false, root: new THREE.Group(), maps: [], FULL };

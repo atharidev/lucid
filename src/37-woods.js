@@ -1,3 +1,4 @@
+Places.here();
 // ---------- the woods of the highlands: cedar, broadleaf, and maples that have turned where the stacked hairpins are ----------
 // A tree near you has branches; further off it is a shape in the haze. The two cross over in a sprinkle of dots, so no tree jumps.
 { // height, clearance from the nearest road, how thick the wood stands, how far autumn has come: one small map the ground, grass and trees all read
@@ -7,7 +8,7 @@
     const open = kd === 0 ? 15 : 3.4, n = fbm2(x * .0075 + 9, z * .0075, 3) * .5 + .5, sl = terrainN(x, z, TMPN).y; let w = sstep(open, open + (kd === 0 ? 16 : 5), rd) * sstep(.62, .76, sl) * sstep(-470, -520, x) * sstep(7, 12, h); w *= kd === 1 ? 1 : lerp(sstep(.42, .60, n), 1, sstep(20, 46, rd) * .35); West.wood[k] = w;
     const d = Math.hypot(Math.max(box[0] - x, x - box[1], 0), Math.max(box[2] - z, z - box[3], 0)); West.fall[k] = 1 - sstep(20, 170, d + n * 60 - 30);
     a[k * 4] = f(h); a[k * 4 + 1] = f(rd); a[k * 4 + 2] = f(w); a[k * 4 + 3] = f(West.fall[k]); }
-  const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uWMap.value = t;
+  const t = new THREE.DataTexture(a, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uWMap.value = shed(t);
 }
 const Woods = (() => {
   const r = rng(2207), group = new THREE.Group(), NEAR = 105, tiles = [], trunks = []; let dens = -1; scene.add(group);
@@ -45,3 +46,4 @@ const Woods = (() => {
     for (const o of near) { o.g.instanceCount = o.n; o.m.visible = o.n > 0; for (const at of [o.I, o.J]) { at.clearUpdateRanges(); at.addUpdateRange(0, o.n * 4); at.needsUpdate = true; } } }
   return { update, group, near, tiles, trunks, get count() { return tiles.reduce((s, t) => s + t.l.length, 0); } };
 })();
+Places.here('hills');

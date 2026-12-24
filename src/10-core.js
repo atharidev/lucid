@@ -26,11 +26,28 @@ const curveOf = pts => z => { let i = 0; while (i < pts.length - 2 && z > pts[i 
 
 const DEBUG = new URLSearchParams(location.search).has('debug');
 
+// ---------- phones and tablets ----------
+// A phone's browser closes a page that asks for too much memory, without a word. So on a phone the same dream is made of smaller pictures, nothing is held twice, and whatever the graphics card has is let go here.
+const LITE = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1 || matchMedia('(hover: none) and (pointer: coarse)').matches;
+// Was the last visit cut off? The mark is on while the page is up and off whenever it is left or put aside, so a mark still on means the browser closed it.
+const Boot = (() => {
+  const K = 'lucid.boot'; let n = 0, on = false; if (!LITE) return { n: 0, frail: false, ok() {}, calm() {} };
+  try { const d = JSON.parse(localStorage.getItem(K) || 'null'); if (d && d.on && Date.now() - d.at < 432e5) n = Math.min(9, (d.n || 0) + 1); } catch { /* private window */ }
+  const mark = v => { on = v; try { localStorage.setItem(K, JSON.stringify({ on: v ? 1 : 0, n, at: Date.now() })); } catch { /* private window */ } };
+  mark(document.visibilityState !== 'hidden'); addEventListener('pagehide', () => mark(false)); addEventListener('pageshow', () => mark(true)); document.addEventListener('visibilitychange', () => mark(document.visibilityState !== 'hidden')); setInterval(() => { if (on) mark(true); }, 60000);
+  return { n, frail: n > 0, ok() { n = 0; mark(on); }, calm() { mark(false); }, back() { mark(true); } };
+})();
+// a quiet word and one button, instead of trying again and again
+const askBack = (t, s, b) => { Boot.calm(); const e = document.getElementById('again'); e.querySelector('b').textContent = t; e.querySelector('p').textContent = s; const k = e.querySelector('button'); k.textContent = b; e.classList.add('on'); k.focus(); return new Promise(r => { k.onclick = () => { e.classList.remove('on'); Boot.back?.(); r(); }; }); };
+if (Boot.n > 2) await askBack('The dream was interrupted', 'This phone closed it more than once while it was loading. Closing other tabs or apps helps. It will start in its lightest form.', 'Try again');
+// a picture the graphics card holds needs no second copy here
+const shed = t => { if (LITE) t.onUpdate = () => { t.onUpdate = null; const d = t.image; if (d.getContext) d.width = d.height = 1; else if (d.data) d.data = null; }; return t; };
+
 // Saved between visits: settings and the memories already found.
 const store = {
-  s: { vol: 80, mute: false, q: 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: 'beginner', time: 'dream', sky: 'dream', ghost: true,
+  s: { vol: 80, mute: false, q: LITE ? 'medium' : 'high', auto: true, sens: 100, inv: false, gear: 'auto', assist: 'beginner', time: 'dream', sky: 'dream', ghost: true,
     padSens: 100, padCurve: 'soft', padDead: 12, padInv: false, padHand: 'right', padMap: null, vib: true, aimHelp: 'light', aimBtn: 'hold', tSens: 100, tSize: 100, tAlpha: 70, tHand: 'right', tInv: false, tSteer: 'slide', tGas: 'hold' }, mem: [], signs: [], best: {}, inv: [], yen: 3000, dust: {},
-  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; if (!d.s && (matchMedia('(hover: none) and (pointer: coarse)').matches || /iPhone|iPad|Android/.test(navigator.userAgent))) this.s.q = 'medium';
+  load() { try { const d = JSON.parse(localStorage.getItem('lucid.v1') || '{}'); Object.assign(this.s, d.s); if (d.s && !d.s.v && d.s.auto !== false) this.s.q = 'high'; this.s.v = 2; if (LITE && !(d.s?.v3 > 0)) { this.s.q = 'medium'; this.s.auto = true; this.s.v3 = 1; } if (Boot.frail) this.s.frail = Date.now(); if (LITE && this.s.frail && Date.now() - this.s.frail < 6048e5) this.s.q = 'low'; else if (this.s.frail) { delete this.s.frail; this.s.q = 'medium'; }
     if (!Array.isArray(this.s.padMap) || this.s.padMap.length !== 16 || new Set(this.s.padMap).size !== 16) this.s.padMap = null; if (typeof this.s.assist === 'boolean') this.s.assist = this.s.assist ? 'beginner' : 'sim'; delete this.s.res; if (d.best && typeof d.best === 'object') Object.assign(this.best, d.best); if (Array.isArray(d.inv)) this.inv = d.inv.slice(0, 60); if (d.yen >= 0) this.yen = Math.min(9999999, Math.floor(d.yen)); if (d.dust && typeof d.dust === 'object') this.dust = d.dust; this.signs = Array.isArray(d.signs) ? d.signs.filter(v => typeof v === 'string').slice(0, 40) : []; this.mem = Array.isArray(d.mem) ? d.mem.filter(i => i >= 0 && i < 12) : []; } catch { /* private window: keep defaults */ } },
   ghost(id) { try { return JSON.parse(localStorage.getItem('lucid.ghost.' + id) || 'null'); } catch { return null; } }, keep(id, d) { try { localStorage.setItem('lucid.ghost.' + id, JSON.stringify(d)); } catch { /* no room, or a private window */ } if (typeof Courses !== 'undefined') Courses.forget(id); },
   save() { try { localStorage.setItem('lucid.v1', JSON.stringify({ s: this.s, mem: this.mem, signs: this.signs, best: this.best, inv: this.inv, yen: this.yen, dust: this.dust })); } catch { /* storage unavailable */ } },
@@ -42,6 +59,13 @@ const QUAL = {
   medium: { px: 1.25, msaa: 2, shadow: 1536, taps: 4, vol: 10, planar: .4,  cube: 96,  meet: 5, parts: .75, grass: .7,  dist: .8 },
   high:   { px: 1.5,  msaa: 4, shadow: 2048, taps: 9, vol: 16, planar: .55, cube: 128, parts: 1,   grass: 1,   dist: 1 },
 };
+// the same three steps on a phone, inside what a phone can hold
+if (LITE) Object.assign(QUAL, {
+  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 5,  planar: 0,   cube: 64, meet: 0, parts: .4, grass: .3,  dist: .55 },
+  medium: { px: 1.25, msaa: 2, shadow: 1024, taps: 4, vol: 8,  planar: .35, cube: 64, meet: 1, parts: .6, grass: .55, dist: .7 },
+  high:   { px: 1.5,  msaa: 2, shadow: 1024, taps: 4, vol: 12, planar: .4,  cube: 96, meet: 2, parts: .8, grass: .8,  dist: .85 },
+});
+const FRAIL = LITE && !!store.s.frail; // the last visits did not hold: the smallest pictures of all
 let Q = QUAL[store.s.q] || QUAL.high;
 const QB = QUAL.high, dens = []; // everything is planted at full density; lower settings show a share of it
 const share = (o, n, key) => { dens.push([o, n, key]); return o; };

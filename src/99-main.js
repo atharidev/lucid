@@ -2,7 +2,12 @@
 applyDensity(); buildTargets(true);
 let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); Game.rest(); }
 addEventListener('resize', resize); resize();
-let lost = 0; canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = 1; }); canvas.addEventListener('webglcontextrestored', () => { if (lost) location.reload(); }); // the graphics card was taken away and given back: begin again rather than show black
+// The graphics card can be taken away: too much asked of it, or another app needed it. Begin again once, calmly; if it goes again soon after, wait for a touch instead of starting over and over.
+let lost = 0, away = false;
+function fromBlack() { if (lost !== 1 || away || document.hidden) return; lost = 2; store.save(); let t = 0; try { t = +sessionStorage.getItem('lucid.lost') || 0; sessionStorage.setItem('lucid.lost', Date.now()); } catch { t = Date.now(); } if (Date.now() - t > 18e4) location.reload(); else askBack('The dream went dark', 'The graphics stopped twice in a row. Closing other tabs or apps helps. Everything you found is kept.', 'Begin again').then(() => location.reload()); }
+canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (away || lost) return; lost = 1; setTimeout(fromBlack, 3500); }); canvas.addEventListener('webglcontextrestored', fromBlack); document.addEventListener('visibilitychange', () => { if (lost === 1) setTimeout(fromBlack, 600); });
+// A phone keeps a page you have left, picture and all, beside the next one. Give the pictures back on the way out, and begin fresh if somebody returns to it.
+if (LITE) { addEventListener('pagehide', () => { away = true; try { renderer.getContext().getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* already gone */ } }); addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); }
 const goWord = () => Arcade.from ? I.touch ? 'Tap to come back' : I.pad ? `Press ${Pad.name(0)} to come back` : 'Click to come back' : I.touch ? 'Tap to fall asleep' : I.pad ? `Press ${Pad.name(0)} to fall asleep` : 'Click to fall asleep'; let warm = false, warmN = 0; let last = performance.now(), acc = 0, simT = 0; const H = 1 / 120, rp = V3(), keyDir = V3(), wind = V3();
 const seenFrom = V3();
 function atmosphere(dt) {
@@ -17,7 +22,7 @@ function atmosphere(dt) {
 }
 let mirCar = null; const seatOf = () => { const c = P.mode === 'drive' && Cam.view === 1 && Q.mirrors !== 0 ? Garage.cur.m : null; if (mirCar && mirCar !== c) mirCar.cu.uMirK.value = 0; return mirCar = c; }; // whose mirrors are alive
 function tick(now) {
-  requestAnimationFrame(tick); let dt = Math.min(.1, (now - last) / 1000); last = now; frame(dt);
+  if (lost || away) return; requestAnimationFrame(tick); let dt = Math.min(.1, (now - last) / 1000); last = now; frame(dt);
 }
 function frame(raw) {
   if (Dust.on) return Dust.frame(raw);
@@ -34,7 +39,7 @@ function frame(raw) {
 }
 if (DEBUG) window.L = { Dust, Prizes, Sands, Range, Glass, Runner, Hand, Arms, Guns, Shots, Till, Dreamt, Konbini, Goods, Geo, builtMat, builtMat2, Hands, Touch, Pad, Nav, Signs, GATE, ARCADE, Arcade, Scenic, Endless, Gates, Clock, LOOP, Distant, Trackside, Atlas, Woods, Courses, Replay, Shop, terrainN, Tracks, Roads, West, terrainY, groundAt, World, Meet, Traffic, Crowd, Mirrors, Badges, fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
 // build every shader now, so nothing stutters the first time it comes into view
-renderer.setRenderTarget(rtMain); const compiled = renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null);
+renderer.setRenderTarget(rtMain); const compiled = LITE ? 0 : renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null);
 $('title').addEventListener('click', Game.begin);
 const KEEP = new URLSearchParams(location.search).has('title');
 if (DEBUG && !KEEP) { $('title').style.display = 'none'; Game.state = 'play'; Opening.finish(true); }
@@ -44,4 +49,17 @@ function fetchAll() {
   renderShadow(P.pos, U.uMoonDir.value, 62); renderer.setRenderTarget(rtMain); renderer.render(scene, camera); renderer.setRenderTarget(null); camera.layers.mask = m;
   for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
 }
-P.prev.copy(P.pos); Promise.all([compiled, Badges.load()]).then(() => { Arcade.wake(); fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });
+// on a phone a few at a time, with a breath between, so that the copies here can go before the next ones come
+async function fetchSome(only) {
+  const all = [], list = [], m = camera.layers.mask, rest = t => new Promise(r => setTimeout(r, t || 16)); scene.traverse(o => all.push(o)); for (const o of only || all) if (o.geometry && o.material && (only || !o.userData.pl)) { lighten(o.geometry); list.push(o); }
+  const send = async put => {
+    const M = new Set(); for (const o of put) for (const x of [].concat(o.material)) M.add(x); const fresh = put.filter(o => [].concat(o.material).some(x => M.delete(x))); renderer.setRenderTarget(rtMain); const c = renderer.compileAsync({ traverse: f => fresh.forEach(f), traverseVisible() {} }, camera, scene); renderer.setRenderTarget(null); await c.catch(() => {});
+    const was = all.map(o => o.visible), cull = put.map(o => o.frustumCulled); for (const o of all) o.visible = true; for (const o of put) { o.layers.enable(30); o.frustumCulled = false; } camera.layers.mask = 1 << 30;
+    renderer.setRenderTarget(rtMain); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.getContext().flush();
+    camera.layers.mask = m; put.forEach((o, i) => { o.layers.disable(30); o.frustumCulled = cull[i]; }); all.forEach((o, i) => { o.visible = was[i]; }); await rest();
+  };
+  let put = [], big = 0; const kinds = new Set(); for (const o of list) { put.push(o); for (const k in o.geometry.attributes) big += o.geometry.attributes[k].array?.byteLength || 0; for (const x of [].concat(o.material)) kinds.add(x); if (big > 5e6 || put.length > 90 || kinds.size > 7) { await send(put); put = []; big = 0; kinds.clear(); } } if (put.length) await send(put);
+}
+// what lies ahead of you
+const ahead = () => { if (Dust.on) return Places.warm('dust'); const c = camera.position; if (c.x < -400 && c.y < 400) Places.warm('hills'); if (c.y > 60 || c.x > 180) Places.warm('space'); if (c.y < 0 || c.x > -60 && c.y < 30) Places.warm('sea'); const g = Gates.next; if (g) Places.warm(g.dust ? 'dust' : g.id === 'sea' ? 'sea' : g.id === 'stars' ? 'space' : 'hills'); };
+P.prev.copy(P.pos); Promise.all([compiled, Badges.load()]).then(async () => { Arcade.wake(); if (LITE) { Places.here(); await fetchSome(); Places.open(); setInterval(ahead, 400); } else fetchAll(); setTimeout(() => Boot.ok(), 45000); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });

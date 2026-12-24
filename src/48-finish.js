@@ -1,5 +1,5 @@
-for (const [key, g0] of chunks) { const g = Endless.split(key, g0); if (!g) continue; addStatic(g, { pad: 40 }); }
-Endless.mount(); Endless.guest(townTrees, 420); Roads.mount(); bakeLamps(); Endless.walls();
+for (const [key, g0] of chunks) { const g = Endless.split(key, g0); if (g !== g0) g0.free(); if (!g) continue; addStatic(g, { pad: 40 }); } chunks.clear();
+Endless.mount(); Endless.guest(townTrees, 420); Places.here(); Roads.mount(); Places.here('hills'); bakeLamps(); Endless.walls();
 // ---------- the town and the coast, seen from the hills: what stands behind a ridge is not drawn ----------
 const Distant = (() => {
   const L = []; let at = 0, all = true; for (const m of scene.children) { if (!m.isMesh || m.isInstancedMesh || m.matrixAutoUpdate || m.userData.tile && (m.position.x || m.position.z) || m.parent !== scene) continue; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingSphere, b = g.boundingBox; if (!(s.radius < 160) || s.center.x < -640 || b.max.y > 170) continue; L.push({ m, k: m.layers.mask, x: s.center.x, z: s.center.z, r: s.radius, top: b.max.y, on: true }); }

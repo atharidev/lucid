@@ -1,16 +1,16 @@
 // ---------- the other cars at the meet. Each is a table of outlines read off scale drawings (in the drawing's own pixels), plus its panels ----------
 const Panels = (() => {
-  const S = 2048, K = S / 4.8, KF = 512; let cv = null;
-  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c.getContext('2d', { willReadFrequently: true }); };
+  const S = 2048, K = S / 4.8, KF = 512, z = FRAIL ? .25 : LITE ? .375 : 1, N = S * z; let cv = null; // drawn in the full size's own numbers, z times as large
+  const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c.getContext('2d', { willReadFrequently: true }); };
   const hx = v => Math.round(255 * clamp(v));
   // a surface: colour, w window, e light, h height, p paint, g gloss (glass over it; on paint: carbon)
   const mat = o => [o.c || '#fff', `rgb(${hx(o.w || 0)},${hx(o.e || 0)},${hx(o.h ?? .5)})`, `rgb(${hx(o.p || 0)},${hx(o.g || 0)},0)`];
   const M = { paint: { p: 1 }, dark: { p: 1, c: '#2b2b2e' }, black: { c: '#1c1c1f' }, mat: { c: '#141416' }, carbon: { p: 1, g: 1 }, glass: { w: 1, c: '#000' }, hole: { w: 1, e: 1, c: '#000' }, gap: { c: '#060607', h: .1 }, duct: { c: '#0a0a0b', h: .3 }, clear: { c: '#b9bdc6', g: 1, h: .5 }, red: { c: '#a5120d', g: 1, e: .55 }, redD: { c: '#4d0705', g: 1, e: .10 }, amber: { c: '#c8641a', g: 1, e: .10 }, white: { c: '#a4a7ad', g: 1, e: .9 }, bulb: { c: '#fff4e2', g: 1, e: 1 }, chrome: { c: '#e6e8ee', g: .3 } };
   const pts = s => s.trim().split(/\s+/).map(q => q.split(',').map(Number));
   return { M, pts, draw(d, fn) {
-    cv = cv || [mk(), mk(), mk()]; const [C, A, B] = cv, base = mat(M.paint); cv.forEach((c, i) => { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = base[i]; c.fillRect(0, 0, S, S); c.lineJoin = c.lineCap = 'round'; });
+    cv = cv || [mk(), mk(), mk()]; const [C, A, B] = cv, base = mat(M.paint); cv.forEach((c, i) => { c.setTransform(z, 0, 0, z, 0, 0); c.fillStyle = base[i]; c.fillRect(0, 0, S, S); c.lineJoin = c.lineCap = 'round'; });
     let mm = .26667, sym = false, cx = 0, flip = 1, on = false;
-    const view = (fx, fy, gx, gy, x0, y0, w, h, m, s, c, fl) => { cv.forEach(k => { if (on) k.restore(); k.save(); k.setTransform(1, 0, 0, 1, 0, 0); k.beginPath(); k.rect(x0, y0, w, h); k.clip(); const X = gx(fx(0)), Y = gy(fy(0)); k.setTransform(gx(fx(1)) - X, 0, 0, gy(fy(1)) - Y, X, Y); }); on = true; mm = m; sym = s; cx = c; flip = fl; };
+    const view = (fx, fy, gx, gy, x0, y0, w, h, m, s, c, fl) => { cv.forEach(k => { if (on) k.restore(); k.save(); k.setTransform(z, 0, 0, z, 0, 0); k.beginPath(); k.rect(x0, y0, w, h); k.clip(); const X = gx(fx(0)), Y = gy(fy(0)); k.setTransform((gx(fx(1)) - X) * z, 0, 0, (gy(fy(1)) - Y) * z, X * z, Y * z); }); on = true; mm = m; sym = s; cx = c; flip = fl; };
     const path = (c, P, r, mir) => { const q = mir ? P.map(p => [2 * cx - p[0], p[1], p[2]]) : P, n = q.length; c.beginPath(); if (!r) { q.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); return; } c.moveTo((q[n - 1][0] + q[0][0]) / 2, (q[n - 1][1] + q[0][1]) / 2); for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n], z = q[(i + n - 1) % n], l = Math.min(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(a[0] - z[0], a[1] - z[1])) * .48; c.arcTo(a[0], a[1], b[0], b[1], Math.min(a[2] ?? r, l * 1.4)); } c.closePath(); };
     const each = (m, f) => { const s = mat(m); for (const mir of sym ? [false, true] : [false]) cv.forEach((c, i) => f(c, s[i], mir, i)); };
     const T = {
@@ -37,9 +37,9 @@ const Panels = (() => {
       text(s, x, y, size, font, m) { const o = mat(m); cv.forEach((c, i) => { c.save(); c.translate(x, y); c.font = `${font} ${size}px Arial, Helvetica, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = o[i]; c.fillText(s, 0, 0); c.restore(); }); },
     };
     fn(T, M); cv.forEach(c => c.restore()); on = false;
-    const a = C.getImageData(0, 0, S, S).data, b = A.getImageData(0, 0, S, S).data, n = B.getImageData(0, 0, S, S).data, ta = new Uint8Array(a), tb = new Uint8Array(b); for (let i = 0; i < a.length; i += 4) { ta[i + 3] = n[i]; tb[i + 3] = n[i + 1]; }
-    return [ta, tb].map(q => { const t = new THREE.DataTexture(q, S, S); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; });
-  } };
+    const a = C.getImageData(0, 0, N, N).data, b = A.getImageData(0, 0, N, N).data, n = B.getImageData(0, 0, N, N).data, ta = new Uint8Array(a), tb = new Uint8Array(b); for (let i = 0; i < a.length; i += 4) { ta[i + 3] = n[i]; tb[i + 3] = n[i + 1]; }
+    return [ta, tb].map(q => { const t = new THREE.DataTexture(q, N, N); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LITE ? 4 : 8; t.needsUpdate = true; return shed(t); });
+  }, done() { if (cv) for (const c of cv) c.canvas.width = c.canvas.height = 1; cv = null; } };
 })();
 
 // a body from its tables: lower shell, deck, two end faces, and a greenhouse grown out of it
@@ -86,7 +86,7 @@ const Fleet = (() => {
   const build = d => {
     d.Z = p => (640 - p) / 266.667; d.Y = p => (378.5 - p) / 266.667 * (d.sy || 1) + d.oy; d.ZT = p => d.Z(p + (d.tdx || 0)); d.XT = p => (649.5 - p) / 266.667 * (d.kx || 1); d.XF = p => (p - (d.fcx || 320)) / 320 * d.fk; d.YF = p => ((d.fgy || 447.5) - p) / 320 * d.fk + (d.foy ?? d.oy); d.XR = p => (960 - p) / 320 * d.rk; d.YR = p => ((d.rgy || 447.5) - p) / 320 * d.rk + (d.roy ?? d.oy);
     const F = shellOf(d), body = Shop.skin(F, d.nE || 46, 88, 84, 1.25, -1.45, .5, d.el), [tA, tB] = Panels.draw(d, d.draw), { wh, hub } = Shop.rims({ R: d.C.R, ...d.rim, cap: Badges.at(d.key, 'cap') }), [dy, dz] = d.pit, F2 = { yAt: (x, z, y = .5) => F.yAt(x, z + dz, y) - dy, xAt: (y, z) => F.xAt(y + dy, z + dz), zF: F.zF, zR: F.zR };
-    if (d.tw) for (const g of [wh, hub]) for (let i = 0; i < g.p.length; i += 3) g.p[i] *= d.tw;
+    if (d.tw) for (const g of [wh, hub]) for (let i = 0; i < g.nv * 3; i += 3) g.p[i] *= d.tw;
     const kit = fitOut(F, d), pop = d.pop ? Lamps.popper(F, d.pop) : null; if (pop) kit.take(pop.well);
     const B = d.pop ? d.pop.line : null, m = Shop.assemble({ C: d.C, body, kit, wh, hub, cab: Shop.cabin(F2, d.cab), pit: d.pit, lids: pop, gen: true, gear: { gtr: 'r34', ae86: 'ae', s15: 's15', supra: 'sup', nsx: 'nsx' }[d.key], cu: { tA: u(tA), tB: u(tB), uPa: u(V3(...d.pa)), uPb: u(V3(...d.pb)), uPc: u(V3(...d.pc)), uFlk: u(d.flk ?? 1), uArch: u(new THREE.Vector4(d.C.ax, d.ar, d.ar, d.C.R)), uPopK: u(0), uPop: u(new THREE.Vector4(...(B ? [(B[0][0] + B[2][0]) / 2, (B[0][1] + B[2][1]) / 2, (B[2][0] - B[0][0]) / 2 + .0025, (B[2][1] - B[0][1]) / 2 + .0025] : [9, 9, .01, .01]))), uPopR: u(d.pop ? d.pop.r : 0), uPopY: u(pop ? pop.low : 9), uLf: u(Lamps.pack(d.lf)), uLr: u(Lamps.pack(d.lr)), uLz: u(new THREE.Vector4(d.lf ? d.lf.z[0] : 0, d.lf ? d.lf.z[1] : 0, d.lr ? d.lr.z[0] : 0, d.lr ? d.lr.z[1] : 0)) } }); m.F = F;
     { const L = d.lf, R = d.lr, mean = (q, k) => q.reduce((a, v) => a + v[k], 0) / q.length, hu = L && L.units.filter(k => k[3] === 'proj' || k[3] === 'cup'), ru = R && R.units.filter(k => k[3] === 'red'), rc = R && R.cells && R.cells[0], P = d.pop, H = P ? pop.glow : [mean(hu, 0), mean(hu, 1), 0], T = ru && ru.length ? [mean(ru, 0), mean(ru, 1), 0] : rc ? [(rc[0] + rc[1]) / 2, (rc[2] + rc[3]) / 2, 0] : [.60, .82, 0]; if (!P) H[2] = F.zF(H[0], H[1]) + .02; T[2] = F.zR(T[0], T[1]) - .03; m.glow = [H, T]; } return m;
@@ -208,6 +208,6 @@ const Fleet = (() => {
       const { kit, alu, F } = K; void F; kit.m(.60, .08, .06, { t: 0, me: .5, ro: .4 }).box(-.24, .66, -1.20, .24, .735, -.86); alu(.25); for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .13, s = i < 3 ? 1 : -1; kit.tube([[x, .72, -1.03 + s * .02], [x, .765, -1.03 + s * .06], [x, .745, -1.03 + s * .14]], .022, 8); } } };
 
   const specs = [r34, sup, nsx, s15, ae];
-  const cars = [Object.assign(CarModel, { name: 'RX-7' })]; for (const d of specs) cars.push(Object.assign(build(d), { name: d.name }));
+  const cars = [Object.assign(CarModel, { name: 'RX-7' })]; for (const d of specs) cars.push(Object.assign(build(d), { name: d.name })); Panels.done();
   return { cars };
 })();

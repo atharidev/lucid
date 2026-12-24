@@ -1,3 +1,4 @@
+Places.here();
 // ---------- beside the course: start gantries, paddocks, floodlights, boards, and the lettered signs of the hairpins ----------
 const Trackside = (() => {
   const r = rng(5150), a = V3(), b = V3(), { L, by } = Tracks, lights = [], people = [];
@@ -48,3 +49,4 @@ const Trackside = (() => {
     for (const l of lights) { const k = l.on ? 1 : 0; if (l.slot === undefined) { if (!k) continue; for (let s = 0; s < 6; s++) if (!lights.some(o => o.slot === s)) { l.slot = s; l.k = 0; break; } if (l.slot === undefined) continue; } l.k = clamp(l.k + (k ? dt : -dt) * 2.6); F[l.slot].set(l.x, l.y, l.z, l.k * 2.5); if (!k && l.k <= 0) { F[l.slot].w = 0; delete l.slot; } } }
   return { lights, people, update, paddock, cone };
 })();
+Places.here('hills');

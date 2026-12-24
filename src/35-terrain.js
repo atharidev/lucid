@@ -2,13 +2,13 @@
   const k = SITE.konbini[1]; k.y = -36.6;
   for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) { const x = TX0 + i * TS, z = TZ0 + j * TS, d = Math.max(Math.abs(x - k.x) - 13, Math.abs(z - k.z - 3) - 13); if (d < 14) { const id = j * TN + i; HG[id] = lerp(k.y - .16, HG[id], sstep(0, 14, d)); } }
   const hf = new Uint16Array(TN * TN); for (let i = 0; i < hf.length; i++) hf[i] = THREE.DataUtils.toHalfFloat(HG[i]);
-  const t = new THREE.DataTexture(hf, TN, TN, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uHMap.value = t;
+  const t = new THREE.DataTexture(hf, TN, TN, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uHMap.value = shed(t);
 }
 const HUV = 'vec2 huv(vec2 p){return (vec2(p.x-(-640.),p.y-(-800.))/2.5+.5)/641.;} float hmap(vec2 p){return textureLod(uHMap,huv(p),0.).r;}\n';
 
 // ---------- tracks: footprints and tyre marks (r), rubber (g), wake foam (b), on a wrapping 100 m tile ----------
 const TRK = 100;
-const trailRT = [0, 1].map(() => new THREE.WebGLRenderTarget(2048, 2048, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+const trailRT = [0, 1].map(() => new THREE.WebGLRenderTarget(LITE ? 1024 : 2048, LITE ? 1024 : 2048, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
 U.uTrail.value = trailRT[0].texture;
 const trail = (() => {
   const MAX = 240, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);

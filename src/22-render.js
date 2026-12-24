@@ -27,11 +27,29 @@ const U = {
   uKon: u([V3(0, -9999, 0), V3(0, -9999, 0), V3(0, -9999, 0)]), uKonL: u([1, 1, 1]), uMem: u(new Array(12).fill(0)), uAtlas: u(blank), uBadge: u(blank), uMir: u(blank), uMirM: u([new Matrix4(), new Matrix4(), new Matrix4()]),
 };
 // Whatever a material works out, only real numbers reach the picture. One broken pixel in a reflection is blurred into blocks and turns the glass and paint around you black.
-const MIRS = 1024;
+const MIRS = LITE ? 512 : 1024;
 const SAFE = '\nvoid main(){draw_();vec4 c=gl_FragColor;gl_FragColor=c.r<6e4&&c.g<6e4&&c.b<6e4&&c.r>-6e4&&c.g>-6e4&&c.b>-6e4&&c.a>-9.&&c.a<9.?c:vec4(0.);}';
 function mkMat({ vs, fs, uniforms = {}, ...o }) {
   return new THREE.ShaderMaterial({ vertexShader: VLIB + vs, fragmentShader: LIB + fs.replace(/void main\(\)/, 'void draw_()') + SAFE, uniforms: Object.assign(uniforms, U), ...o });
 }
+
+// ---------- far places: on a phone their shaders and shapes are made ready when you come near, not at the start ----------
+const Places = (() => {
+  const L = {}, ready = {}; let on = false, busy = null; if (!LITE) return { here() {}, near() {}, base: [], async warm() {}, L };
+  return { L, base: null, here(k) { scene.traverse(o => { if (o.userData.pl === undefined) { o.userData.pl = k || ''; if (k) (L[k] ||= []).push(o); } }); }, open() { on = true; },
+    async warm(k) { if (!on || ready[k] || !L[k]) return busy; ready[k] = 1; const was = busy; return busy = (async () => { await was; await fetchSome(L[k]); ready[k] = 2; busy = null; })(); }, is: k => !on || !L[k] || ready[k] === 2 };
+})();
+
+// ---------- a phone keeps a shape only once: on the graphics card ----------
+const drop = a => { if (a && a.array.length && a.usage === THREE.StaticDrawUsage) a.array = new a.array.constructor(0); };
+// once it is there, the lists here go. keep: still needed for a while; only: the one list that stays
+function lighten(g) {
+  if (!LITE || !g || g.userData.lit || g.userData.keep) return g; g.userData.lit = 1; if (!g.attributes.position) return g; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
+  const N = g.attributes.normal; if (N && N.isBufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && N.count > 2000 && N.usage === THREE.StaticDrawUsage) { let v = N.slim; if (!v) { const a = N.array, o = new Int16Array(N.count * 4); for (let i = 0, k = 0; k < o.length; i += 3, k += 4) { o[k] = a[i] * 32767; o[k + 1] = a[i + 1] * 32767; o[k + 2] = a[i + 2] * 32767; } v = N.slim = new THREE.BufferAttribute(o, 4, true); } g.setAttribute('normal', v); }
+  if (g.index && g.index.array instanceof Uint32Array && g.attributes.position.count < 65536 && !g.index.version) { const I = g.index; g.setIndex(I.slim ||= new THREE.BufferAttribute(Uint16Array.from(I.array), 1)); }
+  const f = function () { this.onUploadCallback = () => {}; drop(this); }; for (const k in g.attributes) { const a = g.attributes[k]; if (k !== g.userData.only && a.isBufferAttribute && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage && a.array.byteLength > 24000) a.onUpload(f); } if (g.index && g.index.array.byteLength > 12000) g.index.onUpload(f); return g;
+}
+const shedShape = g => { if (!LITE) return; if (!g.boundingBox) g.computeBoundingBox(); for (const k in g.attributes) drop(g.attributes[k]); drop(g.index); };
 
 // ---------- noise textures ----------
 {
@@ -50,7 +68,7 @@ function mkMat({ vs, fs, uniforms = {}, ...o }) {
     const i = (y * N + x) * 4, g = (a, b) => h[((b + N) % N) * N + (a + N) % N];
     B[i] = clamp(.5 + (g(x - 1, y) - g(x + 1, y)) * 7) * 255; B[i + 1] = clamp(.5 + (g(x, y - 1) - g(x, y + 1)) * 7) * 255; B[i + 2] = clamp((h[y * N + x] - .5) * 1.7 + .5) * 255; B[i + 3] = 255;
   }
-  for (const [k, d] of [['uNoise', A], ['uNorm', B]]) { const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U[k].value = t; }
+  for (const [k, d] of [['uNoise', A], ['uNorm', B]]) { const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; U[k].value = shed(t); }
 }
 
 // ---------- full-screen helper ----------
@@ -62,7 +80,7 @@ const FSV = 'varying vec2 vUv;void main(){vUv=position.xy*.5+.5;gl_Position=vec4
 const fsMat = (fs, uniforms, lib = false) => new THREE.ShaderMaterial({ vertexShader: FSV, fragmentShader: (lib ? LIB : 'precision highp float;') + 'varying vec2 vUv;\n' + fs, uniforms: lib ? Object.assign(uniforms, U) : uniforms, depthTest: false, depthWrite: false });
 
 // ---------- nebula, painted once into a cube map ----------
-const nebulaRT = new THREE.WebGLCubeRenderTarget(512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const nebulaRT = new THREE.WebGLCubeRenderTarget(LITE ? 256 : 512, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 {
   const m = fsMat(`uniform vec3 F,R,T;
   float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -95,7 +113,7 @@ const HF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.Lin
 let rtMain, rtVol, rtVolB, rtBloom = [], rtShadow, rtShadowN, rtPlanar, cubeA, cubeB;
 let vw = 0, vh = 0, resScale = 1;
 function buildTargets(full) {
-  const dpr = Math.min(window.devicePixelRatio || 1, Q.px);
+  const dpr = Math.min(window.devicePixelRatio || 1, Q.px, LITE ? Math.sqrt(1.05e6 / (innerWidth * innerHeight)) : 9);
   const w = Math.max(320, Math.round(innerWidth * dpr * resScale)), h = Math.max(200, Math.round(innerHeight * dpr * resScale));
   if (!full && w === vw && h === vh) return;
   vw = w; vh = h;

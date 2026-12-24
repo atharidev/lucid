@@ -1,3 +1,4 @@
+Places.here();
 // ---------- the highlands west of town: eight by eight tiles, coarser the further away they are ----------
 const West = (() => {
   const CX = 9, CZ = 8, seg = 80, n = seg + 1, group = new THREE.Group(), tiles = []; scene.add(group);
@@ -12,3 +13,4 @@ const West = (() => {
   function update(c) { const on = c.x < 260 && c.y > -4 && !U.uCityW.value.x; group.visible = on; if (on) for (const t of tiles) { const d = Math.max(Math.abs(t.x - c.x), Math.abs(t.z - c.z)); t.m.geometry = t.g[d < 330 ? 0 : d < 700 ? 1 : 2]; } }
   return { update, tiles, group };
 })();
+Places.here('hills');

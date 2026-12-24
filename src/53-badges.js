@@ -1,6 +1,7 @@
 // ---------- badges: every emblem, wheel cap, steering wheel and number plate has its own slot. A picture in assets/badges/<car>/<slot>.png takes its place ----------
 const Badges = (() => {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 1600; const x = c.getContext('2d'), CARS = ['rx7', 'gtr', 'supra', 'nsx', 's15', 'ae86'];
+  const c = document.createElement('canvas'); c.width = LITE ? 1024 : 2048; c.height = LITE ? 800 : 1600; const x = c.getContext('2d'), CARS = ['rx7', 'gtr', 'supra', 'nsx', 's15', 'ae86'];
+  if (LITE) x.scale(.5, .5);
   // slot: x, y, w, h inside the car's own row
   const SLOTS = { front: [0, 0, 256, 256], rear: [256, 0, 256, 256], cap: [512, 0, 256, 256], horn: [768, 0, 256, 256], name: [1024, 0, 512, 128], script: [1024, 128, 512, 128], plate: [1536, 0, 512, 256] };
   const at = (car, slot) => { const [a, b, w, h] = SLOTS[slot], y = CARS.indexOf(car) * 256 + b, e = slot === 'plate' ? 0 : 1.5; return { u0: (a + e) / 2048, u1: (a + w - e) / 2048, v0: 1 - (y + h - e) / 1600, v1: 1 - (y + e) / 1600, a: w / h }; };
@@ -30,6 +31,6 @@ const Badges = (() => {
   // your own pictures: any size, fitted into the slot, see-through where the PNG is see-through
   const put = (car, slot, im) => draw(car, slot, (q, W, H) => { q.clearRect(0, 0, W, H); const k = slot === 'plate' ? 0 : Math.min(W / im.naturalWidth, H / im.naturalHeight), w = k ? im.naturalWidth * k : W, h = k ? im.naturalHeight * k : H; q.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); });
   const OWN = /*__BADGES__*/{}, web = location.protocol.startsWith('http');
-  const load = () => { const L = []; for (const k of CARS) for (const s in SLOTS) { const u = OWN[k + '/' + s] || (web ? `assets/badges/${k}/${s}.png` : null); if (u) L.push(new Promise(r => { const im = new Image(); im.onload = () => { try { put(k, s, im); } catch { } r(1); }; im.onerror = () => r(0); im.src = u; })); } return Promise.all(L).then(a => { if (a.some(v => v)) tex.needsUpdate = true; }); };
+  const load = () => { const L = []; for (const k of CARS) for (const s in SLOTS) { const u = OWN[k + '/' + s] || (web ? `assets/badges/${k}/${s}.png` : null); if (u) L.push(new Promise(r => { const im = new Image(); im.onload = () => { try { put(k, s, im); } catch { } r(1); }; im.onerror = () => r(0); im.src = u; })); } return Promise.all(L).then(a => { if (a.some(v => v)) tex.needsUpdate = true; shed(tex); }); };
   return { at, load, put, SLOTS, CARS, canvas: c, tex };
 })();

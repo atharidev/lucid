@@ -61,6 +61,7 @@ body:has(#panel.on) #toast,body:has(#panel.on) #hint,body:has(#panel.on) #say{op
 .keys{color:var(--dim);font-size:13px;line-height:1.75;margin:20px 0 0}
 .keys b{font-weight:500;color:var(--fg)}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+#again{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));background:#01060b;text-align:center}#again.on{display:flex}#again b{font-weight:300;font-size:clamp(24px,3.4vw,38px)}#again p{margin:0;max-width:34em;font-size:16px;line-height:1.5;color:var(--dim)}#again button{min-height:48px;padding:0 26px;font:inherit;font-size:17px;color:var(--fg);background:none;border:1px solid var(--line);border-radius:999px;cursor:pointer}#again button:hover,#again button:focus-visible{border-color:var(--fg)}
 #fatal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:10vw;background:#01060b;font-size:18px}
 #run{position:fixed;top:4.6vh;left:50%;transform:translateX(-50%);display:flex;gap:26px;align-items:baseline;opacity:0;transition:opacity .6s;pointer-events:none;white-space:nowrap;text-shadow:0 1px 12px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}
 #run.on,#chain.on,#toast.on{opacity:1}#run span{color:var(--dim)}#run b{font-weight:400;font-size:22px;min-width:3.2em;text-align:center}
@@ -188,6 +189,7 @@ body[data-dev=touch] #dradar{width:104px;height:104px;top:calc(env(safe-area-ins
 <div class="acts"><button type="button" class="main" id="dplay">Drop in</button><button type="button" id="dnew">Start over</button><button type="button" id="dback">Change match</button><button type="button" id="dset">Settings</button><button type="button" id="dleave">Leave through the gate</button></div>
 <div id="dlev"><span></span><u><i></i></u></div><div id="dfin" role="group" aria-label="Weapon finish"></div><p id="dhow"></p><p id="drec"></p></div></div>
 <div id="stats"></div>
+<div id="again" role="alertdialog" aria-live="assertive"><b></b><p></p><button type="button"></button></div>
 <div id="fatal"></div>
 <script>/* the picture engine comes from a CDN: say so if it cannot be reached */addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT'||/module|import|fetch/i.test(e.message||'')){var g=document.getElementById('go');if(g)g.textContent='Could not load Three.js. Check your internet connection, then reload.';}},true);</script>
 <script type="module">
