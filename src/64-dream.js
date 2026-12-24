@@ -5,12 +5,14 @@ const Dream = (() => {
   const inView = (x, y, z, rad = 0) => { a.set(x - camera.position.x, y - camera.position.y, z - camera.position.z); const l = a.length(); if (l < rad + .5) return true; const t = Math.tan(camera.fov * Math.PI / 360), half = Math.atan(t * Math.hypot(1, camera.aspect)); return Math.acos(clamp(a.dot(f) / l, -1, 1)) < half + Math.asin(Math.min(1, rad / l)) + .06; };
 
   // ---- streets folding up into the sky
-  const fold = { v: 0, want: 0, t: 0 };
+  // Out of sight it is simply done; but whoever goes on looking sees the whole street rise, slowly and complete
+  const fold = { v: 0, want: 0, t: 0, eye: 0 }, FP = new THREE.Vector4(), VP = new Matrix4();
+  function foldSeen() { VP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const cz = camera.position.z; for (const e of [U.uFold.value, fold.want]) for (const x of [-272, -300, -340, -390, -450, -540, -700, -900, -1250]) for (const dz of [-1200, -600, -300, -140, -50, 0, 50, 140, 300, 600, 1200]) for (const y of [4, 30]) { Folded.at(x, y, cz + dz, a, e); FP.set(a.x, a.y, a.z, 1).applyMatrix4(VP); if (FP.w > 0 && Math.abs(FP.x) < FP.w * 1.12 && Math.abs(FP.y) < FP.w * 1.12) return true; } return false; }
   function folding(dt) {
     const c = P.pos, here = c.x < -100 && c.y < 90 && spaceAt(c.y) < .1; fold.t += here ? dt : 0;
-    if (!fold.want && here && c.x > -205 && fold.t > 26) { fold.want = 1; fold.t = 0; } if (fold.want && (fold.t > 95 || !here)) { fold.want = 0; fold.t = 0; } if (c.x < -226) { if (fold.v > 0) fold.want = 0; fold.t = 0; }
-    if (fold.v !== fold.want) { const z = clamp(camera.position.z, -330, 230); const seen = [-330, (z - 330) / 2, z, (z + 230) / 2, 230].some(q => inView(-275, 20, q, 18) || inView(-380, 60, q, 60)); if (!seen) fold.v = fold.want ? Math.min(1, fold.v + dt * .9) : Math.max(0, fold.v - dt * .9); else if (c.x < -226) fold.v = Math.max(0, fold.v - dt * .30); }
-    const e = fold.v * fold.v * (3 - 2 * fold.v); U.uFold.value = e; const cull = e < .002 || ![-330, camera.position.z, 230].some(q => inView(-275, 20, q, 40) || inView(-380, 70, q, 90)); for (const m of westChunks) m.frustumCulled = cull;
+    if (!fold.want && here && c.x > -205 && fold.t > 26) { fold.want = 1; fold.t = 0; } if (fold.want && (fold.t > 95 || !here)) { fold.want = 0; fold.t = 0; } const near = c.x < -205 && c.x + Math.min(0, P.vel.x) * 3 < -230; if (near) { if (fold.v > 0) fold.want = 0; fold.t = 0; }
+    if (fold.v !== fold.want) { const seen = foldSeen(); fold.eye = seen ? fold.eye + dt : 0; if (!seen) fold.v = fold.want; else if (near) fold.v = Math.max(0, fold.v - dt * .32); else if (fold.eye > 2.5 || fold.v > 0 && fold.v < 1) fold.v = fold.want ? Math.min(1, fold.v + dt / 7.5) : Math.max(0, fold.v - dt / 7.5); } else fold.eye = 0;
+    U.uFold.value = fold.v * fold.v * (3 - 2 * fold.v); Folded.sync();
   }
   // ---- rain that falls upward: it is only ever already falling when you turn round
   const rain = { on: false, v: -.62, ph: 0, force: 0, t: 8, s: Motes.un.uSect.value, amt: 0 };

@@ -7,7 +7,7 @@ uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPl
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
-uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;uniform vec4 uFl[6];uniform float uFlOn;
+uniform sampler2D uNoise,uNorm,uHMap,uTrail,uPlanar;uniform vec4 uFl[6];uniform float uFlOn;uniform vec4 uPt;uniform vec3 uPtC;
 uniform samplerCube uCube,uNebula;
 uniform sampler3D uLV,uLD;
 uniform sampler2DShadow uShadow,uShadowF;
@@ -15,6 +15,11 @@ uniform vec3 uKon[3];
 uniform float uKonL[3];
 uniform float uMem[12],uTrain; uniform mat4 uCarM; uniform float uCarA;
 
+// A street that has been folded into the sky is painted as it lies on the ground: its own lamps, its own wet asphalt. fA: how far it is turned here, fR: where that is in the world.
+float fA=0.; vec3 fR=vec3(0.);
+vec3 fUp(vec3 v){float c=cos(fA),s=sin(fA);return vec3(v.x*c+v.y*s,v.y*c-v.x*s,v.z);}
+vec3 fDn(vec3 v){float c=cos(fA),s=sin(fA);return vec3(v.x*c-v.y*s,v.x*s+v.y*c,v.z);}
+#define UNFOLD if(vFl.w>.0005){fA=vFl.w;fR=P;P=vFl.xyz;N=fDn(N);V=fDn(V);}
 float sat(float x){return clamp(x,0.,1.);}
 float ss(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 vec3 ss(vec3 a,vec3 b,vec3 x){vec3 t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
@@ -192,7 +197,7 @@ vec3 konLight(vec3 P,vec3 N){ P=home(P);
   }
   return s;
 }
-vec3 headLight(vec3 P,vec3 N){
+vec3 headLight(vec3 P,vec3 N){ if(fA>0.){P=fR;N=fUp(N);}
   vec3 s=vec3(0.);
   if(uHeadOn>.01){ // two lamps, worked out in the car's own space: a wide pool, a hot middle, a flat cutoff that climbs towards the kerb
     vec3 cp=(uCarM*vec4(P,1.)).xyz;
@@ -209,7 +214,7 @@ vec3 headLight(vec3 P,vec3 N){
   return s;
 }
 float shadowAt(vec3 P,vec3 N){
-  if(uTaps<.5)return 1.;
+  if(uTaps<.5||fA>.35)return 1.; float fs_=0.; if(fA>0.){fs_=ss(.02,.35,fA);P=fR;N=fUp(N);}
   float nk=0.,ns=1.; // the fine layer, a few metres round the eye
   if(uTaps>5.){ vec3 f=(uShadowN*vec4(P+N*.012,1.)).xyz; vec2 k=abs(f.xy-.5)*2.; nk=ss(1.,.82,max(k.x,k.y))*step(f.z,1.)*step(0.,f.z);
     if(nk>0.){ ns=0.; f.z-=.00016; for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)ns+=texture(uShadowF,f+vec3(float(i),float(j),0.)*(1.5/2048.)); ns/=9.; if(nk>=1.)return ns; } }
@@ -220,7 +225,7 @@ float shadowAt(vec3 P,vec3 N){
   if(uTaps<5.){
     s=texture(uShadow,q+vec3(-r,-r,0.))+texture(uShadow,q+vec3(r,-r,0.))+texture(uShadow,q+vec3(-r,r,0.))+texture(uShadow,q+vec3(r,r,0.)); s*=.25;
   } else { for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)s+=texture(uShadow,q+vec3(float(i)*r*1.4,float(j)*r*1.4,0.)); s/=9.; }
-  return mix(mix(s,1.,edge),ns,nk);
+  return mix(mix(mix(s,1.,edge),ns,nk),1.,fs_);
 }
 vec3 ambient(vec3 P,vec3 N,float ng,float sp){
   float u=N.y*.5+.5;
@@ -257,7 +262,7 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   float vis=.25/mix(nl*nv+.02,1.,a*.5+.02);
   vec3 direct=kc*sh*nl;
   vec3 diffC=alb*(1.-me);
-  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N); if(tn>0.)pl+=tunL(P,N)*tn; if(uFlOn>.01)pl+=flood(P,N);
+  vec3 pl=volLight(P,N)*(1.-uw)+konLight(P,N)+headLight(P,N); if(tn>0.)pl+=tunL(P,N)*tn; if(uFlOn>.01)pl+=flood(P,N); if(uPt.w>0.){vec3 pv=uPt.xyz-P;float pd=dot(pv,pv);pl+=uPtC*(.25+.75*max(dot(N,pv/sqrt(pd+.001)),0.))/(1.+pd*.45)*ss(uPt.w*uPt.w,0.,pd);}
   vec3 o=diffC*(direct*.95+(amb+pl)*ao);
   o+=direct*F*min(D_ggx(nh,a)*vis,14.);
   vec3 Fe=F0+(max(vec3(1.-ro),F0)-F0)*pow(max(1.-nv,0.),5.);
@@ -266,7 +271,7 @@ vec3 shadeP(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao,vec3 env,fl
   return o;
 }
 vec3 envAt(vec3 P,vec3 N,vec3 V,float ro){
-  vec3 R=reflect(-V,N);
+  vec3 R=reflect(-V,N); if(fA>0.)R=fUp(R);
   return uPass>.5?skyLo(R):textureLod(uCube,R,ro*5.5).rgb;
 }
 // the light that comes into a car through its glass: what stands outside each window, blurred, falling on whatever faces that window. A: car to world, q: place in the car
@@ -286,7 +291,7 @@ vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shad
 vec3 hazeCol(vec3 rd){return skyLo(normalize(vec3(rd.x,abs(rd.y)*.35+.025,rd.z)));}
 vec3 mistCol(vec3 rd){return skyLo(normalize(vec3(rd.x*.6,.32,rd.z*.6)))*1.25+vec3(.010,.010,.018);}
 vec3 atmos(vec3 col,vec3 P){
-  vec3 ro=cameraPosition,v=P-ro; float d=length(v); vec3 rd=v/max(d,1e-4);
+  vec3 ro=cameraPosition,v=(fA>0.?fR:P)-ro; float d=length(v); vec3 rd=v/max(d,1e-4);
   if(uUnder>.5){
     if(inKon(P)&&inKon(ro))return col;
     vec3 ext=mix(mix(vec3(.095,.031,.026),vec3(.060,.021,.017),ss(-30.,-90.,ro.y)),vec3(.05,.022,.018),uDeepStar);
@@ -306,7 +311,7 @@ vec3 atmos(vec3 col,vec3 P){
   float f=1.-exp(-dw*den*mix(.55,1.,hf));
   f=max(f,(1.-exp(-dw*dw*2.2e-7))*(1.-sp));
   vec3 hz=hazeCol(rd);
-  hz+=vec3(.010,.009,.020)*n*hf;
+  hz+=vec3(.010,.009,.020)*n*hf; if(fA>0.)hz=mix(hz,skyLo(rd),ss(.05,.9,fA)); /* what hangs overhead fades into the sky that is behind it */
   // the far ends of the land dissolve into sea mist, and from the stars the world below is only a glow
   if(P.y<200.){ /* the hills end at the rim of their map; the town and the beach go on into the haze */ if(P.x<coast(P.z)+200.)f=max(f,ss(1050.,1600.,d)); if(uCityW.z>.001)f=max(f,uCityW.z*ss(190.,300.,d)*ss(16.,34.,P.y)*step(-104.,P.x)); /* the road in the sky is only over one of the towns: near the seam it hides in the haze */ if(uCityW.x<.5)f=max(f,max(ss(768.,797.,abs(P.z))*ss(-560.,-640.,P.x),ss(-2405.,-2437.,P.x))); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
   if(uWave.w>.001&&P.y<150.){ // behind the running ring the city shows how it is drawn: lines of light, level by level
@@ -332,10 +337,11 @@ const VLIB = /* glsl */`
 precision highp float; precision highp int;
 uniform float uTime,uFold; uniform vec4 uCityW; uniform vec3 uFocus; uniform float uMem[12];
 const float FX=-262.; uniform vec4 uWave; /* x, z, how far it has run, how strong */ float ss_(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
+varying vec4 vFl; // where it lies when the street is flat, and how far it is turned
 vec3 foldP(vec3 p,inout vec3 n){
   if(uWave.w>.001&&p.y<150.){float l=length(p.xz-uWave.xy),q=(l-uWave.z+9.)/11.;p.y+=exp(-q*q)*uWave.w*exp(-l*.006)*max(p.y-5.,0.)*.17;} // only up and down: what hangs on a wall stays on it
-  float a=FX-p.x; if(uFold<.002||a<=0.||p.y>150.)return p;
-  float k=uFold*.0105,th=a*k,tm=2.15,ex=0.; if(th>tm){ex=(th-tm)/k;th=tm;}
+  vFl=vec4(p,0.); float a=FX-p.x; if(uFold<.002||a<=0.||p.y>150.)return p;
+  float k=uFold*.0105,th=a*k,tm=2.15,ex=0.; if(th>tm){ex=(th-tm)/k;th=tm;} vFl.w=th;
   float c=cos(th),s=sin(th),h=p.y-4.,r=1./k-h;
   vec3 q=vec3(FX-s*r-c*ex,4.+1./k-c*r+s*ex,p.z);
   n=vec3(n.x*c+n.y*s,-n.x*s+n.y*c,n.z);

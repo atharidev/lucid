@@ -14,12 +14,12 @@ const Traffic = (() => {
   ];
   const vs = `attribute vec4 aC,aM,iC,iB;varying vec3 vP,vN,vL,vO;varying vec2 vU;varying vec4 vC,vM,vI,vB;void main(){vec3 p=position,n=normal.xyz;float ty=floor(aM.w*255.+.5);
   if(ty==6.||ty==7.){float c=cos(iB.w),s=sin(iB.w),ay=uv.x,az=uv.y;p.y-=ay;p.z-=az;p.yz=vec2(c*p.y-s*p.z,s*p.y+c*p.z);n.yz=vec2(c*n.y-s*n.z,s*n.y+c*n.z);p.y+=ay;p.z+=az;}
-  mat4 M=modelMatrix*instanceMatrix;vec4 w=M*vec4(p,1.);vP=w.xyz;vN=normalize(mat3(M)*n);vL=position;vO=normal.xyz;vU=uv;vC=aC;vM=aM*vec4(1.,1.,1.,255.);vI=iC;vB=iB;gl_Position=projectionMatrix*viewMatrix*w;}`;
-  const fs = `uniform vec4 uA,uW,uF,uR;uniform vec3 uX;varying vec3 vP,vN,vL,vO;varying vec2 vU;varying vec4 vC,vM,vI,vB;
+  mat4 M=modelMatrix*instanceMatrix;vec4 w=M*vec4(p,1.);vN=normalize(mat3(M)*n);w.xyz=foldP(w.xyz,vN);vP=w.xyz;vL=position;vO=normal.xyz;vU=uv;vC=aC;vM=aM*vec4(1.,1.,1.,255.);vI=iC;vB=iB;gl_Position=projectionMatrix*viewMatrix*w;}`;
+  const fs = `varying vec4 vFl;uniform vec4 uA,uW,uF,uR;uniform vec3 uX;varying vec3 vP,vN,vL,vO;varying vec2 vU;varying vec4 vC,vM,vI,vB;
   float ln(float d,float w){float f=fwidth(d)+1e-5;return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.*w/f+.2);}
   float bx(vec2 p,vec4 b){vec2 c=(b.zw+b.xy)*.5,h=(b.zw-b.xy)*.5,q=abs(p-c)-h+.03;return min(max(q.x,q.y),0.)+length(max(q,0.))-.03;}
   float inn(float d){return clamp(.5-d/(fwidth(d)+1e-5),0.,1.);}
-  void main(){ if(vI.w<.999&&h21(gl_FragCoord.xy)>vI.w)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=normalize(cameraPosition-P),N=normalize(vN),q=vL;float ax=abs(q.x),dist=distance(P,cameraPosition);
+  void main(){ if(vI.w<.999&&h21(gl_FragCoord.xy)>vI.w)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=normalize(cameraPosition-P),N=normalize(vN),q=vL;float ax=abs(q.x),dist=distance(P,cameraPosition); UNFOLD
     vec3 al=vC.rgb*vC.rgb,em=vec3(0.);float ro=vM.x,me=vM.y,ng=max(nightAt(P),tun(P)),lit=ss(.25,.7,ng)*step(-.5,vB.x),ao=1.,cl=0.;
     if(ty==1.){ // the shell: glass, lamps, gaps drawn on it
       if(ax>uA.y*.72&&(length(vec2(q.z-uX.x,q.y-uX.y))<uX.y+.055||length(vec2(q.z+uX.x,q.y-uX.y))<uX.y+.055))discard;
@@ -62,7 +62,7 @@ const Traffic = (() => {
     T.mesh = inst(g.build(), mat, MAX, true, ['iC', 'iB']); g.free();
   }
   // light on the road in front, a dark patch underneath
-  const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), beam = inst(flat.clone(), mkMat({ vs: 'attribute vec4 iC;varying vec2 u;varying vec3 vP;varying float k;void main(){u=uv;k=iC.x;vec4 w=instanceMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fs: 'varying vec2 u;varying vec3 vP;varying float k;void main(){float y=1.-u.y,x=(u.x-.5)*2.;float w=mix(.35,1.,y);float a=exp(-x*x/(w*w)*3.2)*ss(0.,.10,y)*pow(1.-y,1.6)*(.75+.25*texture(uNoise,vP.xz*.3).r);gl_FragColor=vec4(vec3(1.,.88,.68)*a*k*.42,1.);}', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 96, false, ['iC']), dark = inst(flat.clone(), mkMat({ vs: 'attribute vec4 iC;varying vec2 u;varying float k;void main(){u=uv*2.-1.;k=iC.x;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}', fs: 'varying vec2 u;varying float k;void main(){vec2 d=abs(u);float a=ss(1.,.62,d.x)*ss(1.,.80,d.y);gl_FragColor=vec4(0.,0.,0.,a*.72*k);}', transparent: true, depthWrite: false }), 96, false, ['iC']); beam.renderOrder = 5; dark.renderOrder = 4;
+  const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), beam = inst(flat.clone(), mkMat({ vs: 'attribute vec4 iC;varying vec2 u;varying vec3 vP;varying float k;void main(){u=uv;k=iC.x;vec3 n=vec3(0.);vec4 w=instanceMatrix*vec4(position,1.);vP=w.xyz;w.xyz=foldP(w.xyz,n);gl_Position=projectionMatrix*viewMatrix*w;}', fs: 'varying vec2 u;varying vec3 vP;varying float k;void main(){float y=1.-u.y,x=(u.x-.5)*2.;float w=mix(.35,1.,y);float a=exp(-x*x/(w*w)*3.2)*ss(0.,.10,y)*pow(1.-y,1.6)*(.75+.25*texture(uNoise,vP.xz*.3).r);gl_FragColor=vec4(vec3(1.,.88,.68)*a*k*.42,1.);}', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), 96, false, ['iC']), dark = inst(flat.clone(), mkMat({ vs: 'attribute vec4 iC;varying vec2 u;varying float k;void main(){u=uv*2.-1.;k=iC.x;vec3 n=vec3(0.);vec4 w=instanceMatrix*vec4(position,1.);w.xyz=foldP(w.xyz,n);gl_Position=projectionMatrix*viewMatrix*w;}', fs: 'varying vec2 u;varying float k;void main(){vec2 d=abs(u);float a=ss(1.,.62,d.x)*ss(1.,.80,d.y);gl_FragColor=vec4(0.,0.,0.,a*.72*k);}', transparent: true, depthWrite: false }), 96, false, ['iC']); beam.renderOrder = 5; dark.renderOrder = 4;
 
   // ---- lanes: approaching node (i, j) in direction d
   const V = [], lanes = new Map(), key = (i, j, d) => (i * 16 + j) * 4 + d, inside = (i, j) => i >= 0 && j >= 0 && i < NX && j < NZ && (j > 1 || i < 3) /* the new quarter ends at the rails */, half = (i, j, d) => (d < 2 ? XS[i][1] : ZS[j][1]) / 2, off = (i, j, d) => (d < 2 ? ZS[j][1] : XS[i][1]) * .25 + .05;

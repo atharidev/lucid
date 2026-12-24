@@ -1,4 +1,4 @@
-for (const [key, g0] of chunks) { const g = Endless.split(key, g0); if (!g) continue; const m = addStatic(g, { pad: 40 }); if (m && m.geometry.boundingSphere.center.x < -225) westChunks.push(m); }
+for (const [key, g0] of chunks) { const g = Endless.split(key, g0); if (!g) continue; addStatic(g, { pad: 40 }); }
 Endless.mount(); Endless.guest(townTrees, 420); Roads.mount(); bakeLamps(); Endless.walls();
 // ---------- the town and the coast, seen from the hills: what stands behind a ridge is not drawn ----------
 const Distant = (() => {

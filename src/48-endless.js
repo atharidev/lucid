@@ -1,4 +1,14 @@
-const westChunks = []; // these can be folded into the sky, so they are never culled while that happens
+// these can be folded into the sky. Where each of them hangs then is worked out here, so that it is drawn, and drawn finely, whenever it can be seen: from the first moment
+const westChunks = [];
+const Folded = (() => {
+  const FX = -262, TM = 2.15; let was = 0;
+  const at = (x, y, z, o, e = U.uFold.value) => { const a = FX - x; o.set(x, y, z); if (e < .002 || a <= 0) return o; const k = e * .0105; let th = a * k, ex = 0; if (th > TM) { ex = (th - TM) / k; th = TM; } const c = Math.cos(th), s = Math.sin(th), r = 1 / k - (y - 4); return o.set(FX - s * r - c * ex, 4 + 1 / k - c * r + s * ex, z); };
+  const p = V3(), q = V3();
+  function place(m) { const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, S = m.boundingSphere || (m.boundingSphere = new THREE.Sphere()), dx = m.position.x, dz = m.position.z, z = (b.min.z + b.max.z) / 2 + dz, B = new THREE.Box3(); for (let i = 0; i <= 6; i++) for (const y of [b.min.y, b.max.y]) B.expandByPoint(at(lerp(b.min.x, b.max.x, i / 6) + dx, y, z, p)); B.getCenter(S.center); S.radius = Math.hypot(B.getSize(q).length() / 2, (b.max.z - b.min.z) / 2) * 1.03 + 6; S.center.x -= dx; S.center.z -= dz; S.center.y -= m.position.y; m.userData.fold = S; }
+  // everything that bends: found once, whatever it was built by
+  const inst = []; let found = false; function find() { found = true; westChunks.length = 0; for (const m of scene.children) { if (!m.isMesh || !m.material.vertexShader?.includes('foldP(')) continue; if (m.isInstancedMesh) { if (m.frustumCulled) inst.push(m); continue; } if (!m.frustumCulled || m.matrixAutoUpdate) continue; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (g.boundingBox.min.x + m.position.x < FX) westChunks.push(m); } }
+  return { at, sync() { const e = U.uFold.value; if (e === was) return; if (!found) find(); was = e; for (const m of inst) m.frustumCulled = e < .002; for (const m of westChunks) if (e < .002) { delete m.boundingSphere; m.userData.fold = null; } else place(m); } };
+})();
 // ---------- a town without an edge ----------
 // North of the last street stands the first one of the south: whoever walks on comes back, and never sees where. The same houses are drawn again on every side, as they are when
 // near, as plain shapes further off. To the west the copies run out to the sky; the hills with the racing roads are only there once a bank of mist has been crossed.
@@ -13,7 +23,7 @@ const Endless = (() => {
     const [cx, cz] = key.split(',').map(Number); if (cx < 0 || cx > 3 || cz < 0 || cz > 6) return g; const p = g.p, inn = (u, v, w) => { const x = (p[u * 3] + p[v * 3] + p[w * 3]) / 3, z = (p[u * 3 + 2] + p[v * 3 + 2] + p[w * 3 + 2]) / 3; return x < x1 && x > -433.5 ? z > z0 && z < z1 ? 1 : 2 : 0; };
     const A = pick(g, (u, v, w) => inn(u, v, w) === 1), B = pick(g, (u, v, w) => inn(u, v, w) === 0); if (A.i.length) info.push({ cx, cz, A, B: thin(A, 1.1, .22) }); return B.i.length ? B : null;
   }
-  const add = (g, k, m, o) => { const e = new THREE.Mesh(g, builtMat); e.position.set(-X * k, 0, T * m); e.updateMatrix(); e.updateMatrixWorld(true); e.matrixAutoUpdate = false; e.visible = false; e.userData.tile = true; scene.add(e); all.push(e); if (-X * k + g.boundingSphere.center.x < -225) westChunks.push(e); return Object.assign(e, o || {}); };
+  const add = (g, k, m, o) => { const e = new THREE.Mesh(g, builtMat); e.position.set(-X * k, 0, T * m); e.updateMatrix(); e.updateMatrixWorld(true); e.matrixAutoUpdate = false; e.visible = false; e.userData.tile = true; scene.add(e); all.push(e); return Object.assign(e, o || {}); };
   function mount() {
     const parts = info.map(q => { lone.take(thin(q.B, 7, 1.4)); const g = q.A.build(), l = q.B.build(); q.A.free(); q.B.free(); for (const s of [g, l]) s.computeBoundingBox(); return { cx: q.cx, cz: q.cz, g, l, x: g.boundingSphere.center.x, z: g.boundingSphere.center.z, r: g.boundingSphere.radius, w0: g.boundingBox.min.x, w1: g.boundingBox.max.x }; }); info = [];
     { const p = lone.p, f = pick(lone, (u, v, w) => [u, v, w].every(i => p[i * 3] > -342 && p[i * 3] < -248.5 && p[i * 3 + 2] < -236 && p[i * 3 + 1] > 4.5)); for (let i = 0; i < f.p.length; i += 3) f.p[i] += 98; lone.take(f); } // from afar the open lot is built over
@@ -37,7 +47,7 @@ const Endless = (() => {
     cw.z = c.x < -150 && c.y < 120 ? sstep(62, 26, Math.min(Math.abs(c.z - z1), Math.abs(c.z - z0))) : 0;
     if (on !== was) { was = on; for (const m of hills) { if (on) { m.userData.k ??= m.layers.mask; m.layers.mask = 0; } else if (m.userData.k !== undefined) m.layers.mask = m.userData.k; } }
     const gone = c.y > 330 || U.uUnder.value > .5, det = DET * (Q.grass < .7 ? .7 : 1) * (c.y > 90 ? .72 : 1); for (const [m, w] of plain) m.visible = !gone && (!w || on);
-    for (const t of tiles) { const hide = gone || !on && t.k > 1; if (t.far) { t.far.visible = !hide && (on || t.k === 0); continue; } for (const p of t.parts) { const h = hide || !on && p.hill, d = Math.hypot(p.x - c.x, p.z - c.z) - p.q.r * .8; p.on = d < det + (p.on ? 14 : 0) && c.y < 150; p.det.visible = !h && p.on; p.low.visible = !h && !p.on; } }
+    for (const t of tiles) { const hide = gone || !on && t.k > 1; if (t.far) { t.far.visible = !hide && (on || t.k === 0); continue; } for (const p of t.parts) { const h = hide || !on && p.hill, S = p.det.userData.fold, d = S ? Math.hypot(S.center.x + p.det.position.x - c.x, S.center.y - c.y, S.center.z + p.det.position.z - c.z) - S.radius : Math.hypot(p.x - c.x, p.z - c.z) - p.q.r * .8; p.on = d < (S ? Math.max(det, 240) : det) + (p.on ? 14 : 0) && c.y < 150; p.det.visible = !h && p.on; p.low.visible = !h && !p.on; } }
     for (const g of guests) g.e.visible = !gone && Math.hypot(g.x - c.x, g.z - c.z) < g.reach; void high;
   }
   const put = []; lean.push((s, c) => { if (s) { for (const m of all) if (m.visible) { const b = m.geometry.boundingSphere, d = Math.hypot(b.center.x + m.position.x - c.x, b.center.z + m.position.z - c.z) - b.radius; if (d > 90) { m.visible = false; put.push(m); } } for (const [m] of plain) if (m.visible) { m.visible = false; put.push(m); } } else { for (const m of put) m.visible = true; put.length = 0; } });

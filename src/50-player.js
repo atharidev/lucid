@@ -18,7 +18,8 @@ const Dreamer = (() => {
       const k = 1 - w; if (k > .001) { const F = clamp((S.fly + S.air) / (S.fly + S.air + S.swim + .001)), sx = clamp((cr(0) - .105) / .32), ax = lerp(lerp(.30 + .05 * q, cr(0), R), .43 + .02 * q, F), ay = lerp(lerp(-.27 + .025 * Math.sin(t * 1.7 + s), cr(1), R), -.255 + .016 * Math.sin(t * 2.3 + s), F), az = lerp(lerp(.45, cr(2), R), .47, F) + .02;
         hp.copy(E.pos).addScaledVector(E.r, s * ax).addScaledVector(E.u, ay).addScaledVector(E.f, az); hf.copy(E.f).addScaledVector(E.r, s * lerp(lerp(.0, .55 * sx - .15, R), .42, F)).addScaledVector(E.u, lerp(.10, .22 + .04 * q, F)).normalize(); hu.copy(E.u).addScaledVector(E.r, -s * lerp(.55 * sx * R, .12, F)).addScaledVector(E.f, -.35 * sx * R * (1 - F)); h.p.lerp(hp, k); h.f.lerp(hf, k).normalize(); h.u.lerp(hu, k); }
       hx.crossVectors(h.u, h.f).normalize(); h.u.crossVectors(h.f, hx).normalize(); const mir = hx.dot(E.r) * s > 0 ? 1 : 1; void mir; // the thumb points inwards: mirrored for one hand
-      hm.makeBasis(hx.multiplyScalar(s), h.u, h.f).setPosition(h.p); h.m.matrixAutoUpdate = false; h.m.matrix.copy(hm); }
+      hm.makeBasis(hx.multiplyScalar(s), h.u, h.f).setPosition(h.p); h.m.matrixAutoUpdate = false; h.m.matrix.copy(hm); if (h.held) { h.held = false; h.m.geometry = open ? gOpen : gLoose; } }
+    Hand.place(hands, E, dt); if (Hand.any) mHand.uniforms.uShow.value = 1;
   }
 
   // gloves for the figure: the same two hands, worn at the wrists
