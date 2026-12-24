@@ -158,10 +158,10 @@ function renderShadow(focus, dir, ext, near = false) {
   shCam.position.addScaledVector(TMP2, Math.round(px / tx) * tx - px).addScaledVector(TMP3, Math.round(py / tx) * tx - py); shCam.updateMatrixWorld();
   (near ? U.uShadowN : U.uShadowM).value.copy(bias).multiply(shCam.projectionMatrix).multiply(shCam.matrixWorldInverse);
   const keep = []; const vis = m => { for (let o = m; o; o = o.parent) if (!o.visible) return false; return true; };
-  for (const m of casters) { if (!vis(m)) continue; keep.push(m, m.material, m.parent); m.material = m.userData.sm; }
+  const full = []; for (const m of casters) { if (!vis(m)) continue; keep.push(m, m.material, m.parent); m.material = m.userData.sm; const g = m.userData.sg; if (g && g !== m.geometry) { full.push(m, m.geometry); m.geometry = g; } } // sg: a lighter shape is enough for a shadow
   const kids = shScene.children; kids.length = 0; for (let i = 0; i < keep.length; i += 3) kids.push(keep[i]);
   renderer.setRenderTarget(near ? rtShadowN : rtShadow); renderer.clear(true, true, false); renderer.render(shScene, shCam);
-  for (let i = 0; i < keep.length; i += 3) keep[i].material = keep[i + 1];
+  for (let i = 0; i < keep.length; i += 3) keep[i].material = keep[i + 1]; for (let i = 0; i < full.length; i += 2) full[i].geometry = full[i + 1];
 }
 
 // ---------- planar mirror: wet streets, shop floors, the pool among the stars ----------
@@ -173,7 +173,7 @@ function plSkip(y) {
   if (!plList) { plList = []; scene.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.frustumCulled || !m.geometry.attributes.position) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); plList.push(m); }); }
   for (const m of plList) { if (!m.visible) continue; const g = m.geometry; plS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld); const d = plS.center.distanceTo(plCam.position), flat = Math.abs(m.matrixWorld.elements[5] - 1) < 1e-3, top = flat ? g.boundingBox.max.y + m.matrixWorld.elements[13] : plS.center.y + plS.radius; if (top < y + .04 || plS.radius < d * .035) { m.visible = false; plHid.push(m); } }
 }
-let planarHook = null; // what stands in the puddles need not be what stands above them
+let planarLight = null, planarHook = null; // what stands in the puddles need not be what stands above them
 function renderPlanar(y) {
   const flip = v => v.set(v.x, -v.y, v.z);
   camera.getWorldPosition(TMP1); const dy = TMP1.y - y; if (dy < .02) return false;
@@ -186,7 +186,7 @@ function renderPlanar(y) {
   const p = plCam.projectionMatrix, e = p.elements; qv.set((Math.sign(clipV.x) + e[8]) / e[0], (Math.sign(clipV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
   clipV.multiplyScalar(2 / clipV.dot(qv)); e[2] = clipV.x; e[6] = clipV.y; e[10] = clipV.z + 1; e[14] = clipV.w; plCam.projectionMatrixInverse.copy(p).invert();
   U.uPass.value = 2; const on = U.uPlanarOn.value; U.uPlanarOn.value = 0; U.uPlanar.value = blank;
-  plSkip(y); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); planarHook && planarHook(true); renderer.render(scene, plCam); planarHook && planarHook(false); for (const m of plHid) m.visible = true; plHid.length = 0;
+  plSkip(y); planarLight?.(true); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); planarHook && planarHook(true); renderer.render(scene, plCam); planarHook && planarHook(false); planarLight?.(false); for (const m of plHid) m.visible = true; plHid.length = 0;
   U.uPlanar.value = rtPlanar.texture; U.uPlanarOn.value = on; U.uPass.value = 0; return true;
 }
 
