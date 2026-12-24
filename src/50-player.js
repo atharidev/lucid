@@ -42,12 +42,18 @@ const Dreamer = (() => {
   // hand: thumb forward, back of the hand outwards, fingers down the arm
   const HM = { L: new Matrix4().makeBasis(V3(0, 0, 1), V3(-1, 0, 0), V3(0, -1, 0)), R: new Matrix4().makeBasis(V3(0, 0, 1), V3(1, 0, 0), V3(0, -1, 0)) };
   const hand = (k, s, ax, ay, az) => { bone('hand' + k, B_['fore' + k], 0, -D.fore - .004, 0, ax, ay, az); };
+  // where the shoes touch, the ground is darker: one soft patch under each sole and a wide faint one under the body
+  const spots = [0, 1, 2].map(i => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { k: u(0) }, vertexShader: 'varying vec2 q;void main(){q=position.xz*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float k;varying vec2 q;void main(){float r=1.-min(1.,dot(q,q));gl_FragColor=vec4(.004,.004,.010,k*r*r);}' })); m.layers.set(2); m.frustumCulled = false; m.renderOrder = 1; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); return m; }), sG = { n: V3() }, sX = V3(), sZ = V3(), sP = V3(), sM = V3();
+  function tread(on) { sM.set(0, 0, 0); let low = 0; for (let i = 0; i < 3; i++) { const m = spots[i]; if (!on) { m.visible = false; continue; }
+      if (i < 2) { const B = B_[i ? 'footR' : 'footL']; sP.set(0, -D.ank, .055).applyMatrix4(B); sM.addScaledVector(sP, .5); sZ.set(0, 0, 1).transformDirection(B); } else { sP.copy(sM); sZ.set(0, 0, 1).transformDirection(Bm); }
+      const g = groundAt(sP.x, sP.y + .3, sP.z, .3, sG), h = Math.max(0, sP.y - g.y), k = i < 2 ? clamp(1 - h / .16) : low; if (i < 2) low = Math.max(low, k); m.material.uniforms.k.value = uK.value * k * (i < 2 ? .86 : .42); m.visible = k > .01; if (!m.visible) continue;
+      const n = g.n; sZ.addScaledVector(n, -sZ.dot(n)).normalize(); sX.crossVectors(n, sZ); m.matrix.makeBasis(sX.multiplyScalar(i < 2 ? .22 + h : .95), n, sZ.multiplyScalar(i < 2 ? .46 + h : 1.05)).setPosition(sP.x, g.y + .008, sP.z); m.matrixWorld.copy(m.matrix); } }
   function flesh() { F_.pose(); for (const g of gl) { g.m.matrix.multiplyMatrices(B_['hand' + g.k], HM[g.k]); } headAt.set(0, 1.66, 0).applyMatrix4(B_.head); }
   return {
     mesh, rig, S, stride, fig: F_, gl, gMat: Hands.mat, bones: B_, headAt, get phase() { return ph; }, get inside() { return own > .5; },
     snap() { show = 1; F_.reset(); fresh = true; }, see(k) { uK.value = k; }, own(k) { own = k; }, eye(p, r, u, f) { E.pos.copy(p); E.r.copy(r); E.u.copy(u); E.f.copy(f); }, warp() { F_.reset(); }, shift(fn) { F_.shift(fn); fn(headAt); },
     // who is on screen this frame: the hands or the figure, never both
-    dress() { const d = P.mode === 'drive', out = d ? Cam.view !== 1 || Game.state === 'photo' && camera.position.distanceToSquared(headAt) > .3 : own < .5; mesh.visible = out && uK.value > .02; F_.tails.visible = !d; rig.visible = !out && !d; mGl.uniforms.uShow.value = uK.value; },
+    dress() { const d = P.mode === 'drive', out = d ? Cam.view !== 1 || Game.state === 'photo' && camera.position.distanceToSquared(headAt) > .3 : own < .5; mesh.visible = out && uK.value > .02; F_.tails.visible = !d; rig.visible = !out && !d; tread(mesh.visible && P.mode === 'walk' && !(P.wade > 0)); mGl.uniforms.uShow.value = uK.value; },
     repose() { if (this.last) { this.update(.002, ...this.last); for (let i = 0; i < 60; i++) F_.ends(1 / 60, wind, 6, U.uTime.value + i / 60); } },
     // sitting in a car: hull is the car's frame, a and b where the hands are
     sit(M, seat, hL, hR) {
