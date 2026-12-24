@@ -105,6 +105,7 @@ const terrainMat = mkMat({
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); if (cx < 2) g.boundingSphere.radius += 260;
     const m = new THREE.Mesh(g, terrainMat); m.matrixAutoUpdate = false; m.renderOrder = 2; scene.add(m); if (cx < 3) caster(m);
+    if (LITE) { const s = 4, o = new Uint16Array((seg / s) ** 2 * 6), t = new THREE.BufferGeometry(); let e = 0; for (let j = 0; j < seg; j += s) for (let i = 0; i < seg; i += s) { const k = j * n + i; o[e++] = k; o[e++] = k + n * s; o[e++] = k + s; o[e++] = k + s; o[e++] = k + n * s; o[e++] = k + n * s + s; } t.setAttribute('position', g.attributes.position); t.setAttribute('normal', g.attributes.normal); t.setIndex(new THREE.BufferAttribute(o, 1)); t.boundingSphere = g.boundingSphere; g.userData.mate = t; m.userData.whole = g; m.userData.thin = t; thin.push(m); }
   }
 }
 let farFloor; { // the open sea floor and hills beyond the map edge

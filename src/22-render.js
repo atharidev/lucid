@@ -45,7 +45,7 @@ const drop = a => { if (a && a.array.length && a.usage === THREE.StaticDrawUsage
 // once it is there, the lists here go. keep: still needed for a while; only: the one list that stays
 function lighten(g) {
   if (!LITE || !g || g.userData.lit || g.userData.keep) return g; g.userData.lit = 1; if (!g.attributes.position) return g; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
-  const N = g.attributes.normal; if (N && N.isBufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && N.count > 2000 && N.usage === THREE.StaticDrawUsage) { let v = N.slim; if (!v) { const a = N.array, o = new Int16Array(N.count * 4); for (let i = 0, k = 0; k < o.length; i += 3, k += 4) { o[k] = a[i] * 32767; o[k + 1] = a[i + 1] * 32767; o[k + 2] = a[i + 2] * 32767; } v = N.slim = new THREE.BufferAttribute(o, 4, true); } g.setAttribute('normal', v); if (N.array.length) { const b = N.array; N.array = new Float32Array(0); giveBack(b); } }
+  const N = g.attributes.normal; if (N && N.isBufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && N.count > 2000 && N.usage === THREE.StaticDrawUsage) { let v = N.slim; if (!v) { const a = N.array, o = new Int16Array(N.count * 4); for (let i = 0, k = 0; k < o.length; i += 3, k += 4) { o[k] = a[i] * 32767; o[k + 1] = a[i + 1] * 32767; o[k + 2] = a[i + 2] * 32767; } v = N.slim = new THREE.BufferAttribute(o, 4, true); } g.setAttribute('normal', v); g.userData.mate?.setAttribute('normal', v); if (N.array.length) { const b = N.array; N.array = new Float32Array(0); giveBack(b); } }
   if (g.index && g.index.array instanceof Uint32Array && g.attributes.position.count < 65536 && !g.index.version) { const I = g.index; g.setIndex(I.slim ||= new THREE.BufferAttribute(Uint16Array.from(I.array), 1)); }
   const f = function () { this.onUploadCallback = () => {}; drop(this); }; for (const k in g.attributes) { const a = g.attributes[k]; if (k !== g.userData.only && a.isBufferAttribute && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage && a.array.byteLength > 24000) a.onUpload(f); } if (g.index && g.index.array.byteLength > 12000) g.index.onUpload(f); return g;
 }
@@ -152,12 +152,13 @@ let cubeFace = -12;
 const cubeCam = new THREE.PerspectiveCamera(-90, 1, .5, 1600);
 const CF = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, -1]], [[0, -1, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]].map(a => a.map(b => V3(...b)));
 const cubePos = V3();
+const thin = [], thinly = on => { for (const m of thin) m.geometry = on ? m.userData.thin : m.userData.whole; }; // on a phone the ground in a reflection is made of wider steps
 const lean = []; // what a reflection 128 pixels wide can do without steps aside for it
 function renderCube(focus) {
   const f = ((cubeFace % 6) + 6) % 6; if (f === 0) cubePos.copy(focus);
   cubeCam.position.copy(cubePos); cubeCam.up.copy(CF[f][1]); cubeCam.lookAt(TMP1.copy(cubePos).add(CF[f][0])); cubeCam.updateMatrixWorld();
   cubeB.texture.generateMipmaps = f === 5;
-  U.uPass.value = 1; renderer.setRenderTarget(cubeB, f); renderer.clear(true, true, false); lean.forEach(k => k(true, cubePos)); renderer.render(scene, cubeCam); lean.forEach(k => k(false, cubePos)); U.uPass.value = 0;
+  U.uPass.value = 1; renderer.setRenderTarget(cubeB, f); renderer.clear(true, true, false); thinly(true); lean.forEach(k => k(true, cubePos)); renderer.render(scene, cubeCam); lean.forEach(k => k(false, cubePos)); thinly(false); U.uPass.value = 0;
   if (f === 5) { const t = cubeA; cubeA = cubeB; cubeB = t; U.uCube.value = cubeA.texture; }
   cubeFace++;
 }
@@ -213,7 +214,7 @@ function renderPlanar(y) {
   const p = plCam.projectionMatrix, e = p.elements; qv.set((Math.sign(clipV.x) + e[8]) / e[0], (Math.sign(clipV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
   clipV.multiplyScalar(2 / clipV.dot(qv)); e[2] = clipV.x; e[6] = clipV.y; e[10] = clipV.z + 1; e[14] = clipV.w; plCam.projectionMatrixInverse.copy(p).invert();
   U.uPass.value = 2; const on = U.uPlanarOn.value; U.uPlanarOn.value = 0; U.uPlanar.value = blank;
-  plSkip(y); planarLight?.(true); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); planarHook && planarHook(true); renderer.render(scene, plCam); planarHook && planarHook(false); planarLight?.(false); for (const m of plHid) m.visible = true; plHid.length = 0;
+  plSkip(y); planarLight?.(true); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); planarHook && planarHook(true); thinly(true); renderer.render(scene, plCam); thinly(false); planarHook && planarHook(false); planarLight?.(false); for (const m of plHid) m.visible = true; plHid.length = 0;
   U.uPlanar.value = rtPlanar.texture; U.uPlanarOn.value = on; U.uPass.value = 0; return true;
 }
 
