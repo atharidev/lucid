@@ -11,12 +11,25 @@ export const shots = {
   s02: { time: 'night', sky: 'rain', len: 3.6, pre: 3, set: `L.P.pos.set(-150,4.2,6);L.P.prev.copy(L.P.pos);TR.free();TR.lens=()=>{const t=TR.lt;TR.round(.62-t*.03,5.6-t*.35,.02+t*.02,[0,0,.12],36)};return JSON.stringify([L.Car.pos,L.Car.yaw,L.Garage.L.map(c=>[c.pos.x|0,c.pos.z|0])]);` },
   s03: { time: 'night', sky: 'rain', len: 3.7, pre: 1, set: `L.store.s.inside=true;const c=L.Car;L.P.pos.set(c.pos.x+Math.cos(c.yaw)*1.6,4.2,c.pos.z-Math.sin(c.yaw)*1.6);L.P.prev.copy(L.P.pos);L.Game.state='play';L.Game.frozen=false;let on=0;TR.tick=t=>{if(!on&&t>-.55){on=1;L.Game.enter();}};` },
   s04: { time: 'night', sky: 'rain', len: 2.6, pre: 2.3, set: `const c=L.Car;L.P.pos.set(c.pos.x+Math.cos(c.yaw)*1.6,4.2,c.pos.z-Math.sin(c.yaw)*1.6);L.P.prev.copy(L.P.pos);let on=0;TR.tick=t=>{if(!on){on=1;L.store.s.inside=false;L.Game.enter();TR.free();}};TR.free();TR.lens=()=>{const t=TR.lt;TR.round(.42-t*.05,3.5-t*.12,-.06,[.9,0,.02],38)};` },
+  // people crossing on the light
+  s05: { time: 'night', sky: 'rain', len: 3.2, pre: 15.4, look: 6, set: `L.P.pos.set(-215,4.2,8.6);L.P.prev.copy(L.P.pos);TR.near=9;TR.free();TR.lens=()=>{const t=TR.lt;TR.look(V(-206.4-t*.35,4.95,.6+t*.25),V(-219,5.35,1.6),40)};` },
   // ---- six cars
   r1: { time: 'night', sky: 'rain', len: 2.2, pre: 2, set: `TR.hold(1,-206,4,-1.57); TR.near=14;let k=0;TR.tick=t=>{if(!k&&t>.25){k=1;L.Snd.rev?.(L.Car.pos,1,false);}};TR.lens=()=>{const t=TR.lt;TR.round(2.62+t*.10,4.3,-.02,[-1.2,0,.05],38)};` },
   r2: { time: 'night', sky: 'rain', len: 2.2, pre: 2, set: `TR.hold(2,-141,-3.4,.5);TR.lens=()=>{const t=TR.lt;TR.round(-.75+t*.10,4.6,.05,[.4,0,.08],38)};` },
   r3: { time: 'sunset', sky: 'dry', len: 2.2, pre: 2, set: `TR.hold(3,-104,40,0);TR.lens=()=>{const t=TR.lt;TR.round(-1.05-t*.09,4.7,-.02,[.1,0,.06],40)};` },
   r4: { time: 'noon', sky: 'dry', len: 2.2, pre: 2, set: `const q=L.Tracks.by.ebisu.pad;TR.hold(4,q.x,q.z,q.a+.6,{y:q.y});TR.lens=()=>{const t=TR.lt;TR.round(.7-t*.10,4.5,.0,[.3,0,.06],40)};` },
   r5: { time: 'night', sky: 'dry', len: 2.2, pre: 2, set: `const q=L.Tracks.by.haruna.pad;TR.hold(5,q.x,q.z,q.a+.4,{y:q.y});TR.lens=()=>{const t=TR.lt;TR.round(-.66+t*.10,4.3,.06+t*.05,[.3,0,.06],40)};` },
+  // ---- lamps that rise out of the bonnet
+  p0: { time: 'night', sky: 'rain', len: 2.4, pre: 3, set: `TR.hold(0,-206,4,-1.57,{lamps:false});TR.near=12;let k=0;TR.tick=t=>{if(!k&&t>.32){k=1;L.Car.S.lamps=true;}};TR.lens=()=>{const t=TR.lt;TR.round(.50-t*.09,3.25-t*.10,.10,[1.15,.22,.13],35)};` },
+  p3: { time: 'sunset', sky: 'dry', len: 2.4, pre: 3, set: `TR.hold(3,-104,40,0,{lamps:false});let k=0;TR.tick=t=>{if(!k&&t>.32){k=1;L.Car.S.lamps=true;}};TR.lens=()=>{const t=TR.lt;TR.round(-.62+t*.08,3.3-t*.08,.22,[1.2,-.30,.02],34)};` },
+  p5: { time: 'night', sky: 'dry', len: 2.4, pre: 3, set: `const q=L.Tracks.by.haruna.pad;TR.hold(5,q.x,q.z,q.a+.4,{y:q.y,lamps:false});let k=0;TR.tick=t=>{if(!k&&t>.32){k=1;L.Car.S.lamps=true;}};TR.lens=()=>{const t=TR.lt;TR.round(.40-t*.10,3.2-t*.10,.16,[1.2,.18,.13],35)};` },
+  // ---- six wheels, turned by hand
+  w0: { time: 'night', sky: 'rain', len: 2, pre: 3, set: `TR.hold(0,-206,4,-1.57,{steer:t=>-1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.near=8;TR.lens=()=>{const t=TR.lt;TR.seat([-1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
+  w1: { time: 'noon', sky: 'dry', len: 2, pre: 3, set: `const q=L.Tracks.by.ebisu.pad;TR.hold(1,q.x,q.z,q.a+.6,{y:q.y,steer:t=>1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.lens=()=>{const t=TR.lt;TR.seat([1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
+  w2: { time: 'sunset', sky: 'dry', len: 2, pre: 3, set: `TR.hold(2,-104,40,0,{steer:t=>-1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.lens=()=>{const t=TR.lt;TR.seat([-1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
+  w3: { time: 'noon', sky: 'dry', len: 2, pre: 3, set: `const q=L.Tracks.by.ebisu.pad;TR.hold(3,q.x,q.z,q.a+.6,{y:q.y,steer:t=>1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.lens=()=>{const t=TR.lt;TR.seat([1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
+  w4: { time: 'night', sky: 'rain', len: 2, pre: 3, set: `TR.hold(4,-206,4,-1.57,{steer:t=>-1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.near=8;TR.lens=()=>{const t=TR.lt;TR.seat([-1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
+  w5: { time: 'sunset', sky: 'dry', len: 2, pre: 3, set: `TR.hold(5,-104,40,0,{steer:t=>1*Math.sin((t+.25)*3.1)*.62,hands:1});TR.lens=()=>{const t=TR.lt;TR.seat([1*(.10-t*.09),-.13+t*.02,.10-t*.05],.42,40)};` },
   // ---- the coast road
   h1: { time: 'sunset', sky: 'dry', len: 3.6, pre: 2, set: road(1, -330, 44, 12, 4, `TR.look(TR.off(4.6-t*2.3,-3.1,-.12,4).add(TR.shake(t,.018)),V(p.x,p.y+.12,p.z+.6),46);`) },
   h2: { time: 'sunset', sky: 'dry', len: 3.4, pre: 2, set: road(2, 90, 46, 9, 2.7, `TR.look(TR.off(-5.4,mix(1.6,.2,ss(0,3,t)),.35,3).add(TR.shake(t,.02)),V(p.x-.2,p.y+.35,p.z+6),58);`) },

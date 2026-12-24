@@ -20,9 +20,11 @@ window.TR = {
   // a place beside, before or above the car: forward, left, up, in the direction it travels, from a smoothed path
   off(f, l, u, w = 6, dt = 0, r = this.on, hd = 0) { const s = this.at(r, this.t + dt, w), h = s.dir + hd; return V(s.p.x + Math.sin(h) * f + Math.cos(h) * l, s.p.y + u, s.p.z + Math.cos(h) * f - Math.sin(h) * l); },
   // a car that stands with its engine running, or asleep
-  hold(n, x, z, yaw, o = {}) { this.car(n); const y = o.y ?? this.floor(x, 6, z); SetCar(n, x, y, z, yaw); L.Car.vel.set(0, 0, 0); L.Car.S.lamps = o.lamps ?? true; if (o.off) { L.Car.S.run = 0; L.Car.S.active = false; L.P.mode = 'walk'; L.P.pos.set(x + 30, y, z); L.P.prev.copy(L.P.pos); } L.Game.pilot = () => { const I = L.I; I.analog = true; I.steer = o.steer || 0; I.thr = typeof o.thr === 'function' ? o.thr(this.lt) : o.thr || 0; I.brk = 0; I.jump = true; }; L.Car.S.we = 95; L.Car.S.gear = 2; this.free(); },
+  hold(n, x, z, yaw, o = {}) { this.car(n); const y = o.y ?? this.floor(x, 6, z); SetCar(n, x, y, z, yaw); L.Car.vel.set(0, 0, 0); L.Car.S.lamps = o.lamps ?? true; if (o.off) { L.Car.S.run = 0; L.Car.S.active = false; L.P.mode = 'walk'; L.P.pos.set(x + 30, y, z); L.P.prev.copy(L.P.pos); } L.Game.pilot = () => { const I = L.I; I.analog = true; I.steer = typeof o.steer === 'function' ? o.steer(this.lt) : o.steer || 0; I.thr = typeof o.thr === 'function' ? o.thr(this.lt) : o.thr || 0; I.brk = 0; I.jump = !o.hands; if (o.hands) L.Car.vel.set(0, L.Car.vel.y, 0); }; L.Car.S.we = 95; L.Car.S.gear = o.hands ? 1 : 2; this.free(); },
   // round a standing car: angle from its nose, distance, height
   round(a, d, h, l = [0, 0, 0], fov = 32, roll = 0) { const c = L.Car, yw = c.yaw, p = c.iPos, A = yw + a; this.look(V(p.x + Math.sin(A) * d, p.y + h, p.z + Math.cos(A) * d), V(p.x + Math.sin(yw) * l[0] + Math.cos(yw) * l[1], p.y + l[2], p.z + Math.cos(yw) * l[0] - Math.sin(yw) * l[1]), fov, roll); },
+  // from the driver's seat of a standing car, moved a little: right, up, back; pitch of the head, width of the lens
+  seat(o, pitch, fov, turn = 0) { L.Cam.view = 1; L.Cam.seatY = turn; L.Cam.seatP = pitch; L.Car.S.seq = 9; L.Car.S.fit = 1; L.Car.camera(1 / 60); const c = L.camera; c.position.add(V(o[0], o[1], o[2]).applyQuaternion(c.quaternion)); c.fov = fov; c.near = .02; c.updateProjectionMatrix(); },
   // nothing drives through the lens
   keep(d = 13) { const c = L.camera.position; for (const v of L.Traffic.V) if (Math.hypot(v.x - c.x, v.z - c.z) < d) v.fade = 0; },
   lens() {},
