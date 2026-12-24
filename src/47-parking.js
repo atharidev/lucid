@@ -3,7 +3,7 @@ const PA = { x0: -139, x1: -112, z0: -332, z1: -250, bays: [], coin: [] };
 {
   const Y = CITY_Y + .014, r = rng(4117), g = chunkOf(-126, -290), white = () => g.m(.78, .78, .75, { t: T_.paint }), line = (x0, z0, x1, z1) => { white(); g.quad([x0, Y, z1], [x1, Y, z1], [x1, Y, z0], [x0, Y, z0]); };
   // bays on both sides of one wide lane
-  for (let i = 0; i <= 12; i++) { const z = -326 + i * 5.2; line(-139, z - .06, -133.4, z + .06); line(-118.2, z - .06, -112.6, z + .06); if (i < 12) { PA.bays.push([-136.2, z + 2.6, Math.PI / 2], [-115.4, z + 2.6, -Math.PI / 2]); g.m(.60, .60, .60, { t: T_.concrete }); for (const x of [-138.7, -112.9]) for (const s of [-.75, .75]) { g.box(x - .09, CITY_Y, z + 2.6 + s - .28, x + .09, CITY_Y + .12, z + 2.6 + s + .28); } } }
+  const NB = 20, BW = 62.4 / NB; for (let i = 0; i <= NB; i++) { const z = -326 + i * BW; line(-139, z - .06, -133.4, z + .06); line(-118.2, z - .06, -112.6, z + .06); if (i < NB) { PA.bays.push([-136.2, z + BW / 2, Math.PI / 2], [-115.4, z + BW / 2, -Math.PI / 2]); g.m(.60, .60, .60, { t: T_.concrete }); for (const x of [-138.7, -112.9]) for (const s of [-.75, .75]) { g.box(x - .09, CITY_Y, z + BW / 2 + s - .28, x + .09, CITY_Y + .12, z + BW / 2 + s + .28); } } }
   line(-139.06, -326, -138.94, -263.6); line(-112.66, -326, -112.54, -263.6);
   // arrows down the lane
   for (const [z, d] of [[-270, -1], [-292, -1], [-314, -1]]) { white(); g.quad([-128.1, Y, z + 2 * 1], [-127.9, Y, z + 2], [-127.9, Y, z - 1], [-128.1, Y, z - 1]); g.quad([-128.45, Y, z - .8], [-127.55, Y, z - .8], [-128, Y, z - 2.2], [-128, Y, z - 2.2]); void d; }

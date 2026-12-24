@@ -44,4 +44,4 @@ function fetchAll() {
   renderShadow(P.pos, U.uMoonDir.value, 62); renderer.setRenderTarget(rtMain); renderer.render(scene, camera); renderer.setRenderTarget(null); camera.layers.mask = m;
   for (let i = 0; i < was.length; i += 3) { was[i].visible = was[i + 1]; was[i].frustumCulled = was[i + 2]; }
 }
-P.prev.copy(P.pos); Promise.all([compiled, Badges.load()]).then(() => { fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });
+P.prev.copy(P.pos); Promise.all([compiled, Badges.load()]).then(() => { Arcade.wake(); fetchAll(); Dreamer.snap(); requestAnimationFrame(t => { last = t; tick(t); }); });

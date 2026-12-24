@@ -1,6 +1,6 @@
 // ---------- the people of the city: shadows in coats, with a thin light at the edge and nothing where a face would be ----------
 const Crowd = (() => {
-  const r = rng(7702), { XS, ZS, SIG, phase } = Traffic, NX = XS.length, NZ = ZS.length, Y = CITY_Y + .15, N = 84, NS_ = 60, a = V3();
+  const r = rng(7702), { XS, ZS, SIG, phase } = Traffic, NX = XS.length, NZ = ZS.length, Y = CITY_Y + .15, N = 84, NS_ = 104, a = V3();
   // ---- where they can walk: round every block, and over the road at its corners
   const gx = [...NS.map(s => [s[0], s[1], 'road']), [RAIL, 14, 'rail']].sort((p, q) => q[0] - p[0]), gz = [...EW, ...Scenic.E2].sort((p, q) => p[0] - q[0]), nodes = [], paths = [], blocks = [];
   const node = (x, z) => { nodes.push({ x, z, out: [] }); return nodes.length - 1; };

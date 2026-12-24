@@ -29,7 +29,7 @@ const Opening = (() => {
   function finish(cut) { if (O.done) return; O.done = true; speak(-1); Sign.mesh.visible = false; U.uFlOn.value = 0; O.on = false; K[0] = 1; for (const [i] of SPOT) wake(i, cut); Dream.rain.v = -.62; Dream.rain.force = 0; Dream.rain.t = 26; Dream.rain.on = true; Game.state = 'play'; Game.t = 0; I.ev.length = 0; I.keys.clear(); I.lx = I.ly = 0; Cam.yaw = Math.PI; Cam.pitch = -.045; Cam.catch = !cut; Dreamer.snap(); }
   function wake(i, quiet) { const c = Garage.L[i]; if (c.awake) return; c.awake = true; if (c === Garage.cur) Car.S.lamps = true; else c.want = 1; if (!quiet) { a.copy(c === Garage.cur ? Car.pos : c.pos); Snd.lampOn?.(a, !!c.m.pop); } }
   function update(dt) {
-    if (Game.state === 'title') { K[0] = 0; Dream.rain.force = 1; Dream.rain.v = 1; Sign.update(dt, true, 0); keepClear(); return; }
+    if (Game.state === 'title') { if (O.done) return; K[0] = 0; Dream.rain.force = 1; Dream.rain.v = 1; Sign.update(dt, true, 0); keepClear(); return; }
     if (!O.on) return; const p = O.t; O.t += dt; const t = O.t, hit = k => p < k && t >= k; speak(t); if (Sign.go < 1) { Sign.update(dt, false, t); keepClear(); }
     K[0] = flick(t); for (const k of TINK) if (hit(k)) Snd.tube?.(b.set(Kx.x, G + 3.6, Kx.z + 6), k > 2.5 ? 1 : .6); ORDER.forEach((i, n) => { if (hit(WAKE[n])) wake(i); });
     // then the rain forgets which way to fall
