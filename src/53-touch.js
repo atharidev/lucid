@@ -55,7 +55,7 @@ const Touch = (() => {
   function up(t) { const p = pt.get(t.identifier); if (!p) return; pt.delete(t.identifier); pinch = 0; if (p.kind === 'stick') { stick.id = null; stick.x = stick.y = stick.full = 0; ring.classList.remove('live'); knob.classList.remove('live'); rest(); } else if (p.b) off(p); else if (p.far < 9 && performance.now() - p.t < 230 && Game.state === 'play' && ctx() !== 'dust' && P.mode !== 'drive' && Game.can()) press('use'); }
   function release() { for (const p of pt.values()) off(p); pt.clear(); for (const k in held) held[k] = 0; stick.id = null; stick.x = stick.y = 0; aimT = false; ring.classList.remove('live'); knob.classList.remove('live'); }
   // The page never answers a finger by itself: nothing is marked, copied, zoomed, scrolled or pulled down
-  const no = e => { if (e.cancelable) e.preventDefault(); }, ui = e => e.target.closest?.('#panel,#title,[data-layer]');
+  const no = e => { if (e.cancelable) e.preventDefault(); }, ui = e => e.target.closest?.('#panel,#title,#games,[data-layer]');
   for (const n of ['contextmenu', 'selectstart', 'dragstart', 'gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, no, { passive: false });
   document.addEventListener('touchstart', e => { setDev('touch'); Snd.wake?.(); if (ui(e)) return; no(e); if (!playing() && Game.state !== 'open') return; for (const t of e.changedTouches) down(t); }, { passive: false });
   document.addEventListener('touchmove', e => { if (ui(e) && e.touches.length < 2) return; no(e); for (const t of e.changedTouches) move(t); }, { passive: false });

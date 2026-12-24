@@ -10,6 +10,8 @@ Plays with keyboard and mouse, with a controller (every button can be changed) a
 
 Six **dream gates** stand at the back of the old ferry lot, beside the night meet. Each one is a live window on a race track at its own hour of the day: walk or drive through and you are on the start line; the gate behind you leads home. The city itself has no edge: walk out of it far enough and you come in on the other side.
 
+Across the lot stand the **game gates**. Lucid is the front door of games.athari.dev: walk through one and you leave the dream for another, separate game (Project Apex, Dustline, AlMario, Apex GT3, Cube Atelier, Dewalter). Each of those games links back, and you wake up in front of the gate you left by. The same games are listed under the title and in the menu's Games tab. The Hourglass gate is different: it is Lucid's own match, played inside the dream.
+
 Sixteen **dream signs** wait to be noticed: rain that falls upward, noon in the puddles, a whale over the roofs, a door with nothing behind it. Esc keeps the list.
 
 Everything is made in code: shapes, textures, light and sound. The only thing loaded from outside is Three.js 0.170.0.

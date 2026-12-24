@@ -92,15 +92,15 @@ const rumble = Pad.rumble;
 // ---------- moving about in a menu without a mouse ----------
 const Nav = (() => {
   const root = () => [...document.querySelectorAll('[data-layer]')].filter(e => e.offsetParent !== null || e.classList.contains('on')).pop() || document.getElementById('panel');
-  const list = () => [...root().querySelectorAll('button,input,[tabindex="0"]')].filter(e => !e.disabled && e.offsetParent !== null);
+  const list = () => [...root().querySelectorAll('button,input,a[href],[tabindex="0"]')].filter(e => !e.disabled && e.offsetParent !== null);
   const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
   const cur = () => { const a = document.activeElement; return a && root().contains(a) ? a : null; }, take = e => { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); Snd.tick?.(); };
   function move(x, y) {
-    if (Game.state === 'title') return; const a = cur(), L = list(); if (!a) { take(root().querySelector('.main') || L[0]); return; }
+    if (Game.state === 'title') { const l = [...document.querySelectorAll('#games a')], k = l.indexOf(document.activeElement); if (y < 0) { document.activeElement?.blur(); return; } l[k < 0 ? 0 : (k + (x || 0) + l.length) % l.length]?.focus(); return; } const a = cur(), L = list(); if (!a) { take(root().querySelector('.main') || L[0]); return; }
     if (x && a.type === 'range') { const st = (a.max - a.min) / 20; a.value = +a.value + x * st; a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); return; }
     const m = mid(a); let best = null, bd = 1e9; for (const e of L) { if (e === a) continue; const q = mid(e), dx = q.x - m.x, dy = q.y - m.y; const f = x ? dx * x : dy * y, s = x ? Math.abs(dy) : Math.max(0, Math.abs(dx) - (m.w + q.w) / 2); if (f < 4 || x && s > (m.h + q.h) / 2) continue; const d = f + s * 2.2; if (d < bd) { bd = d; best = e; } } take(best);
   }
-  function button(i) { if (Game.state === 'title') { if (i === 0 || i === 9) Game.begin(); return; } if (Game.state !== 'panel') return; if (i === 0) { const a = cur(); if (a) a.click(); else move(0, 1); } else if (i === 1 || i === 9) Game.back(); else if (i === 4 || i === 5) { const T = [...root().querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null), k = T.findIndex(e => e.getAttribute('aria-selected') === 'true'); if (T.length) { const e = T[(k + (i === 5 ? 1 : -1) + T.length) % T.length]; e.click(); take(e); } } }
+  function button(i) { if (Game.state === 'title') { if (i === 0 && document.activeElement?.dataset?.game) document.activeElement.click(); else if (i === 0 || i === 9) Game.begin(); return; } if (Game.state !== 'panel') return; if (i === 0) { const a = cur(); if (a) a.click(); else move(0, 1); } else if (i === 1 || i === 9) Game.back(); else if (i === 4 || i === 5) { const T = [...root().querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null), k = T.findIndex(e => e.getAttribute('aria-selected') === 'true'); if (T.length) { const e = T[(k + (i === 5 ? 1 : -1) + T.length) % T.length]; e.click(); take(e); } } }
   return { move, button, scroll(d) { const s = root().querySelector('.scroll') || root(); s.scrollTop += d; }, root };
 })();
 
