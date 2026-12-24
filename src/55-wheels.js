@@ -1,4 +1,4 @@
-// ---------- the steering wheels: six of them, one for each car, all wrapped in suede and sewn by hand ----------
+// ---------- the steering wheels: one family for every car: deep, black suede, embroidered by hand ----------
 // In a wheel's own space the driver looks along +z. The hub sits at z = .022, the rim stands `dish` nearer to the driver.
 const Helm = (() => {
   const HUB = .022, A = V3(), B = V3();
@@ -28,6 +28,8 @@ const Helm = (() => {
       met(g, [.03, .03, .032], 0, .9); for (const a of [c - w, c + w, Math.PI - c - w, Math.PI - c + w]) wrap(a - .0035, a + .0035, 1, .00035); }
     else wrap(0, TAU, nU, 0);
     if (o.mark) for (const [c, w, col] of o.mark) { sue(g, col); wrap(Math.PI / 2 + c - w / 2, Math.PI / 2 + c + w / 2, 6, .0011); }
+    // the embroidery lies on the front of the rim: words above, a sign below, both upright when the wheel is straight
+    if (o.art !== undefined) { g.m(1, 1, 1, { t: 25, ro: .62 }); const V = Stitch.V, up = .0006, m0 = Math.PI * .13, m1 = Math.PI * .87; for (const top of [1, 0]) sheet(g, 96, 9, (u, v) => ring(top ? lerp(Math.PI * .03, Math.PI * .97, u) : lerp(Math.PI * 1.97, Math.PI * 1.03, u), top ? lerp(m0, m1, v) : lerp(m1, m0, v), up), (u, v) => [u * Stitch.U, top ? 1 - V * (1 - v) : V * v + .003], false, false); }
     // the seam, and the thread that closes it: one real strand after another
     { const [col, kind] = o.thread, n = kind === 'cross' ? 118 : kind === 'ladder' ? 150 : 132, d = kind === 'ladder' ? .20 : .26, tw = .00052; met(g, col, 0, .62); const strand = (a0, m0, a1, m1) => sheet(g, 5, 3, (u, v) => { const a = lerp(a0, a1, u), m = lerp(m0, m1, u), h = Math.sin(u * Math.PI), q = (v - .5) * 2, da = (m1 - m0) * r0, dm = (a1 - a0) * R, l = Math.hypot(da, dm), w = tw * (.55 + .45 * h) * q; return ring(a + w * da / l / R, m - w * dm / l / r0, .00025 + .00075 * h * (1 - q * q * .8) - .0003 * (1 - h)); }, null, false, false);
       for (let i = 0; i < n; i++) { const a = i / n * TAU, s = TAU / n; if (kind === 'cross') { strand(a, SEAM - d, a + s * .92, SEAM + d); strand(a + s * .92, SEAM - d, a, SEAM + d); } else if (kind === 'ladder') strand(a, SEAM - d, a + s * .12, SEAM + d); else strand(a, SEAM - d, a + s * .86, SEAM + d); } }
@@ -41,35 +43,17 @@ const Helm = (() => {
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + (H.turn ?? Math.PI / 6); bolt(g, Math.cos(a) * .0354, Math.sin(a) * .0354, zp - .0026, .0040, H.bolt || [.72, .72, .75]); }
     met(g, [.05, .05, .055], .3, .5); turn(g, [[rp - .004, HUB + .004], [.036, HUB + .012], [.036, HUB + .030]], 40); // the boss that carries the quick release
     o.more?.({ g, met, sue, turn, sheet, bar, bolt, zS, zR, HUB, zp, slot, holes, thread: o.thread[0], suede: sue0 });
-    if (!H.none) { const rb = H.r ?? .0255, zb = zp - (H.up ?? .0045); met(g, ...(H.ring || [[.62, .62, .65], .95, .2])); turn(g, [[rb + .0022, zp + .002], [rb + .0022, zb + .0008], [rb + .0014, zb], [rb, zb], [rb - .0006, zb + .0012]], 48); met(g, [.07, .07, .075], .1, .35); sheet(g, 48, 6, (u, v) => { const r = v * rb; return [Math.cos(u * TAU) * r, Math.sin(u * TAU) * r, zb + .0012 - .0016 * (1 - v * v)]; }, null, true, false);
-      const a = o.badge, e = rb * .86, n = 32, b = g.nv; g.m(1, 1, 1, { t: 19, me: .5, ro: .3 }); for (let j = 0; j <= 4; j++) for (let i = 0; i <= n; i++) { const t = i / n * TAU, q = j / 4, c = Math.cos(t) * q, s = Math.sin(t) * q; g.v(c * e, s * e, zb + .0012 - .0016 * (1 - q * q * .74) - .0004, c * .25, s * .25, -1, lerp(a.u0, a.u1, .5 - c * .5), lerp(a.v0, a.v1, .5 + s * .5)); if (j && i) { const k = b + j * (n + 1) + i; g.t(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1); } } }
-    return { g, rad, zR, r: r0 };
+    if (!H.none) { const rb = H.r ?? .0255, zb = zp - (H.up ?? .0045); met(g, ...(H.ring || [[.62, .62, .65], .95, .2])); turn(g, [[rb + .0022, zp + .002], [rb + .0022, zb + .0008], [rb + .0014, zb], [rb, zb], [rb - .0006, zb + .0012]], 48); met(g, [.07, .07, .075], .1, .35); sheet(g, 48, 6, (u, v) => { const r = Math.max(v, .006) * rb; return [Math.cos(u * TAU) * r, Math.sin(u * TAU) * r, zb + .0012 - .0016 * (1 - v * v)]; }, null, true, false);
+      const a = o.badge, e = rb * .86, n = 32, b = g.nv; g.m(1, 1, 1, { t: 19, me: .5, ro: .3 }); for (let j = 0; j <= 4; j++) for (let i = 0; i <= n; i++) { const t = i / n * TAU, q = j / 4, c = Math.cos(t) * q, s = Math.sin(t) * q; g.v(c * e, s * e * (a.wide || 1), zb + .0012 - .0016 * (1 - (c * c + s * s * (a.wide || 1) ** 2) * .74) - .0004, c * .25, s * .25, -1, lerp(a.u0, a.u1, .5 - c * .5), lerp(a.v0, a.v1, .5 + s * .5)); if (j && i) { const k = b + j * (n + 1) + i; g.t(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1); } } }
+    return { g, rad, zR, r: r0, art: o.art };
   }
 
   // ==== the six
   const PI = Math.PI, dn = -PI / 2, cone = (a, b) => r => lerp(a, b, sstep(.040, .165, r)), BLACK = [[.15, .15, .155], .45, .34], POL = [[.66, .66, .685], .90, .20];
-  const all = {
-    // RX-7: the club racer's wheel. Three black spokes, three holes in each, red thread, a red band at the top
-    rx7: () => make({ dish: .038, r: .0156, suede: [.155, .155, .16], thread: [[.80, .10, .08], 'cross'], mark: [[0, .085, [.80, .09, .07]]], grip: [[.42, .20, .10]], metal: BLACK, badge: Badges.at('rx7', 'horn'),
-      spokes: [.10, PI - .10, dn].map(a => ({ a, w: cone(.0215, .0150), h: holes([[.066, .0078], [.092, .0068], [.1155, .0058]]) })), horn: { bolt: [.86, .16, .10] } }),
-    // GT-R: a racing car's wheel. Flat below, thick where the hands lie, a carbon plate with its switches
-    gtr: () => make({ dish: .028, r: .0162, flat: .80, top: .965, suede: [.20, .205, .215], thread: [[.52, .60, .86], 'ladder'], mark: [[-.055, .022, [.86, .86, .88]], [.055, .022, [.86, .86, .88]], [0, .040, [.20, .30, .72]]], grip: [[.46, .16, .20], [-.40, .20, .12]], metal: [[.06, .06, .064], .25, .28, .5], badge: Badges.at('gtr', 'horn'),
-      spokes: [...[.03, PI - .03].map(a => ({ a, w: r => lerp(.036, .021, sstep(.050, .150, r)), h: slot(.112, .146, .0085, .0060), T: .0050, boot: .016 })), ...[-.42, .42].map(d => ({ a: dn + d, w: cone(.0165, .0105), h: slot(.066, .128, .0052, .0034), T: .0050, boot: .016 }))], horn: { plate: .0445, plateM: [[.10, .10, .105], .8, .3], bolt: [.70, .72, .78], r: .0235 },
-      more({ g, met, turn, zS }) { const but = (x, y, col, r = .0062) => { const z = zS(Math.hypot(x, y)); met(g, [.70, .70, .73], .95, .2); turn(g, [[r + .0022, z + .001], [r + .0022, z - .0022], [r + .0004, z - .0030]], 22, x, y); met(g, col, 0, .32); turn(g, [[r, z - .0010], [r, z - .0046], [r - .0010, z - .0056], [0, z - .0060]], 22, x, y); }, knob = (x, y, col) => { const z = zS(Math.hypot(x, y)); met(g, [.09, .09, .095], .2, .4); turn(g, [[.0100, z + .001], [.0096, z - .0034], [.0076, z - .0040], [.0072, z - .0105], [.0062, z - .0115], [0, z - .0115]], 20, x, y); met(g, col, 0, .4); g.quad([x + .0009, y + .001, z - .0118], [x - .0009, y + .001, z - .0118], [x - .0009, y + .0068, z - .0118], [x + .0009, y + .0068, z - .0118]); };
-        but(-.071, .019, [.80, .08, .06]); but(.071, .019, [.10, .50, .16]); but(-.071, -.013, [.90, .62, .08]); but(.071, -.013, [.10, .26, .78]); but(-.094, .012, [.86, .86, .88], .0050); but(.094, .012, [.08, .08, .085], .0050); knob(-.0935, -.0125, [.95, .95, .95]); knob(.0935, -.0125, [.95, .55, .10]); } }),
-    // Silvia: deep dish. Bright spokes that fall a long way back to the hub, yellow thread and band
-    s15: () => make({ dish: .066, r: .0154, suede: [.150, .150, .155], thread: [[.86, .66, .10], 'cross'], mark: [[0, .070, [.86, .66, .08]]], metal: POL, bow: t => Math.pow(t, 1.25), badge: Badges.at('s15', 'horn'),
-      spokes: [.16, PI - .16, dn].map(a => ({ a, w: cone(.0190, .0135), h: slot(.060, .138, .0078, .0048), T: .0048 })), horn: { plateM: [[.78, .78, .80], .95, .18], bolt: [.12, .12, .125] } }),
-    // Supra: thick and calm. Broad gunmetal arms, the lower one split in two, a suede pad in the middle
-    supra: () => make({ dish: .031, r: .0170, suede: [.185, .180, .180], thread: [[.72, .72, .74], 'slant'], grip: [[.40, .18, .16], [-.30, .24, .06]], metal: [[.34, .345, .36], .85, .30], badge: Badges.at('supra', 'horn'),
-      spokes: [...[.02, PI - .02].map(a => ({ a, w: cone(.0270, .0195), h: slot(.082, .136, .0062, .0078) })), ...[-1, 1].map(s => ({ a: dn + s * .17, w: cone(.0095, .0085), T: .0046 }))], horn: { plate: .046, r: .0215, up: .0165, ring: [[.40, .41, .43], .9, .25] },
-      more({ g, sue, met, sheet, zp, thread, suede }) { const f = (u, v, up = 0) => { const a = u * TAU, p = (c, k) => Math.sign(c) * Math.pow(Math.abs(c), k), q = Math.sin(v * PI / 2), X = p(Math.cos(a), .62) * .068, Y = p(Math.sin(a), .62) * .050 - .004; return [X * q, Y * q, zp + .010 - (.0225 + up) * Math.pow(Math.max(0, 1 - Math.pow(q, 5)), .5)]; }; sue(g, suede); sheet(g, 48, 14, f, (u, v) => [u * .3, v * .4 + .1], true, false); met(g, thread, 0, .62); for (let i = 0; i < 64; i++) sheet(g, 3, 2, (u, v) => f((i + u * .62) / 64, .60 + (v - .5) * .012, .0007 * Math.sin(u * PI)), null, false, false); } }),
-    // NSX: titanium, four thin arms, dark red leather with small holes under the palms and suede above and below
-    nsx: () => make({ dish: .036, r: .0150, flat: .90, suede: [.150, .148, .150], side: [.10, .52, [.42, .085, .075], .5], thread: [[.80, .12, .10], 'slant'], mark: [[0, .030, [.80, .10, .08]]], grip: [[.44, .17, .12]], metal: [[.52, .50, .475], .9, .28], badge: Badges.at('nsx', 'horn'),
-      spokes: [...[.20, PI - .20].map(a => ({ a, w: cone(.0165, .0105), h: slot(.058, .132, .0068, .0030) })), ...[-.46, .46].map(d => ({ a: dn + d, w: cone(.0145, .0095), h: slot(.062, .128, .0055, .0026) }))], horn: { plateM: [[.10, .10, .105], .6, .35], bolt: [.60, .58, .55], ring: [[.60, .10, .08], .8, .25] } }),
-    // Trueno: an old rally wheel. A thin ring, nearly flat, polished arms with round holes, blue thread
-    ae86: () => make({ R: .180, dish: .017, r: .0128, suede: [.165, .165, .180], thread: [[.34, .48, .90], 'cross'], mark: [[0, .020, [.90, .90, .92]]], metal: POL, badge: Badges.at('ae86', 'horn'),
-      spokes: [.02, PI - .02, dn].map(a => ({ a, w: r => lerp(.0165, .0155, sstep(.05, .15, r)) + .006 * sstep(.150, .176, r), h: holes([[.064, .0088], [.0885, .0088], [.113, .0088], [.1375, .0088]]), T: .0036, bare: true })), horn: { plate: .0440, plateM: [[.66, .66, .685], .90, .20], bolt: [.16, .16, .17], r: .0280, ring: [[.08, .08, .085], .5, .35] } }),
-  };
-  return { make: k => all[k](), sheet };
+  // one family: a deep round rim in black suede, three broad black arms with round holes, a black plate with six bolts, and the embroidery. Every car has its own thread, depth and holes
+  const HO = [[[.0800, .0088], [.1080, .0066]], [[.0760, .0080], [.0985, .0070], [.1190, .0058]], [[.0940, .0098]], [[.0800, .0066], [.1060, .0088]]], EYE = { rx7: [.070, 1, '#e23a2c'], gtr: [.060, 0, '#4a86ff'], s15: [.076, 3, '#f79ac0'], supra: [.064, 2, '#ff9446'], nsx: [.058, 1, '#d8262c'], ae86: [.066, 0, '#6f97ff'] };
+  const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, .9) * .86);
+  const deep = (key, badge, x = {}) => { const [A0, B0] = Stitch.ART[key] || Stitch.ART.rx7, n = +key || 0, [dish, h] = EYE[key] || [.060 + (n * 7 % 5) * .004, n % 4], thr = lin(n % 3 === 1 ? A0 : B0), rise = .10 + (n % 3) * .03; return make({ dish, r: .0166, suede: [.118, .117, .121], thread: [thr, n % 2 ? 'slant' : 'cross'], metal: [[.115, .115, .122], .66, .36], badge, art: key, bow: t => Math.pow(sstep(0, 1, t), 1.12),
+      spokes: [rise, PI - rise, dn].map(a => ({ a, w: r => lerp(.0245, .0178, sstep(.045, .135, r)), h: holes(HO[h]), T: .0046, boot: .034 })), horn: { plate: .0455, plateM: [[.035, .035, .038], .55, .22], bolt: [.16, .16, .17], r: .0262, ring: [[.10, .10, .105], .85, .2] }, ...x }); };
+  return { make: k => deep(k, Badges.at(k, 'horn')), deep, sheet };
 })();

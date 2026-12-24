@@ -121,6 +121,7 @@ const nebulaRT = new THREE.WebGLCubeRenderTarget(LITE ? 256 : 512, { type: THREE
 const HF = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
 let rtMain, rtVol, rtVolB, rtBloom = [], rtShadow, rtShadowN, rtPlanar, cubeA, cubeB;
 let vw = 0, vh = 0, resScale = 1;
+function dropTargets() { for (const t of [rtMain, rtVol, rtVolB, ...rtBloom, ...upRT, rtShadow, rtShadowN, rtPlanar, cubeA, cubeB]) t?.dispose(); upRT.length = 0; vw = vh = 0; renderer.setSize(2, 2, false); } // while another game has the screen
 function buildTargets(full) {
   const dpr = Math.min(window.devicePixelRatio || 1, Q.px, LITE ? Math.sqrt(1.05e6 / (innerWidth * innerHeight)) : 9);
   const w = Math.max(320, Math.round(innerWidth * dpr * resScale)), h = Math.max(200, Math.round(innerHeight * dpr * resScale));
@@ -266,7 +267,7 @@ const upMat = fsMat(`uniform sampler2D tA,tB; uniform vec2 uPx; uniform float uW
   gl_FragColor=vec4(s/16.*uW+texture2D(tB,vUv).rgb,1.);}`, { tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()), uW: u(1) });
 const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
   vec3 vol(vec2 uv){float z=texture2D(tD,uv).r;z=uNF.x*uNF.y/(uNF.y-z*(uNF.y-uNF.x));vec2 q=uv*uVpx-.5,f=fract(q),b=(floor(q)+.5)/uVpx;vec3 s=vec3(0.);float w=0.;for(int i=0;i<2;i++)for(int j=0;j<2;j++){vec2 o=vec2(float(i),float(j));vec4 c=texture2D(tV,b+o/uVpx);float k=(i==0?1.-f.x:f.x)*(j==0?1.-f.y:f.y)/(.02+abs(c.a-z)/z);s+=c.rgb*k;w+=k;}return s/max(w,1e-5);}
-  uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA,uSeat; uniform vec2 uPx; uniform vec3 uTint;
+  uniform float uInk,uToon,uHit,uInkT,uAsp; uniform vec2 uInkC; uniform vec3 uInkCol; uniform float uT,uExpo,uUnderW,uLens,uFade,uSpeed,uNightW,uSpaceW,uAA,uSeat; uniform vec2 uPx; uniform vec3 uTint;
   vec3 aces(vec3 v){const mat3 A=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777);const mat3 B=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
     v=A*v;vec3 a=v*(v+.0245786)-.000090537,b=v*(.983729*v+.4329510)+.238081;return clamp(B*(a/b),0.,1.);}
   float hs(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -291,10 +292,16 @@ const finalMat = fsMat(`uniform sampler2D tC,tV,tB,tD; uniform vec2 uNF,uVpx;
     col=mix(vec3(l),col,1.10);
     col=mix(col,col*uTint,.55);
     col=pow(col,vec3(1./2.2));
+    // the page: flat colour and an inked outline while the drift is hot, lines that rush past, one drawn frame at the bite
+    float toon=max(uToon,uHit); if(toon>.01){ vec2 o=uPx*1.25; float a=L(texture2D(tC,uv+vec2(o.x,0.)).rgb*uExpo),b=L(texture2D(tC,uv-vec2(o.x,0.)).rgb*uExpo),d=L(texture2D(tC,uv+vec2(0.,o.y)).rgb*uExpo),e=L(texture2D(tC,uv-vec2(0.,o.y)).rgb*uExpo); float ed=length(vec2(a-b,d-e))/(.10+.5*(a+b+d+e)*.5),ink=smoothstep(.30,.85,ed)*toon;
+      float v=max(col.r,max(col.g,col.b))+1e-4,s=v*5.,fl=floor(s),p=(fl+smoothstep(.38,.62,s-fl))/5.; vec3 flat_=col*(max(p,.06)/v); flat_=mix(vec3(dot(flat_,vec3(.3,.59,.11))),flat_,1.28); col=mix(col,flat_,toon*.78); col=mix(col,vec3(.035,.025,.06),ink*.85); }
+    if(uInk>.01||uHit>.01){ vec2 d=(vUv-.5-uInkC)*vec2(uAsp,1.); float rr=length(d),an=atan(d.y,d.x)/6.28318+.5,k=max(uInk,uHit),wh=0.,bl=0.; for(int i=0;i<2;i++){ float n=i==0?84.:132.,x=an*n,id=floor(x),h=hs(vec2(id+float(i)*31.,uInkT)),h2=hs(vec2(id*1.7+3.,uInkT+9.)),r0=mix(.86,.40,k)+h2*.42,t=max(0.,rr-r0)/(1.25-r0),w=abs(fract(x)-.5); float l=step(1.-.60*k,h)*smoothstep(0.,.04,.40*t*(.5+h2)-w+.0)*smoothstep(0.,.10,t); if(i==0)wh=max(wh,l);else bl=max(bl,l); }
+      float m=mix(1.,smoothstep(-.20,.10,vUv.y-.5),uSeat)*min(1.,k*1.4); col=mix(col,vec3(.03,.02,.05),bl*.62*m); col=mix(col,mix(vec3(1.),pow(uInkCol,vec3(.4545)),.25),wh*.72*m); }
+    if(uHit>.01){ float q=smoothstep(.30,.36,dot(col,vec3(.3,.59,.11))); vec3 pap=mix(vec3(.80),pow(uInkCol,vec3(.4545)),.55)*.86; col=mix(col,mix(vec3(.05,.03,.08),pap,q),smoothstep(.15,.6,uHit)*.72); }
     float g=hs(vUv/uPx+fract(uT*13.7)*311.)+hs(vUv/uPx+fract(uT*7.3)*177.)-1.;
     col+=g*.016*(1.-.55*l)+(hs(vUv/uPx+91.)-.5)/255.;
     gl_FragColor=vec4(mix(col,vec3(0.),uFade),1.);}`,
-  { tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uSeat: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
+  { uInk: u(0), uToon: u(0), uHit: u(0), uInkT: u(0), uAsp: u(1.7), uInkC: u(new THREE.Vector2()), uInkCol: u(V3(1, 1, 1)), tD: u(null), uNF: u(new THREE.Vector2(.1, 100)), uVpx: u(new THREE.Vector2()), tC: u(null), tV: u(blank), tB: u(null), uT: u(0), uExpo: u(1), uUnderW: u(0), uLens: u(0), uFade: u(0), uSpeed: u(0), uNightW: u(0), uSpaceW: u(0), uAA: u(0), uSeat: u(0), uPx: u(new THREE.Vector2()), uTint: u(V3(1, 1, 1)) });
 
 let frameNo = 0;
 // ---------- the three mirrors of the car you sit in: each one a small window that looks back ----------

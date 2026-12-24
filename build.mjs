@@ -15,3 +15,20 @@ const html = fs.readFileSync(path.join(src, 'shell.html'), 'utf8').replace('/*__
 fs.writeFileSync(path.join(dir, 'index.html'), html);
 fs.writeFileSync(process.argv[2] || '/dev/null', js);
 console.log('index.html', (html.length / 1024).toFixed(0) + ' KB,', html.split('\n').length, 'lines');
+
+// The second half of the gate for pages of their own (phones): the other games load it as /twist.js
+fs.writeFileSync(path.join(dir, 'twist.js'), `// Made by lucid/build.mjs from lucid/src/62-twist.js. Do not edit here.
+(() => {
+${fs.readFileSync(path.join(src, '62-twist.js'), 'utf8').trim()}
+let note = null; try { note = JSON.parse(sessionStorage.getItem('lucid.twist')); sessionStorage.removeItem('lucid.twist'); } catch { return; }
+if (!note || Date.now() - note.at > 20000 || window.parent !== window) return;
+const cover = document.createElement('div'); cover.style.cssText = 'position:fixed;inset:0;z-index:59;background:#07090d'; document.documentElement.append(cover);
+const pic = s => s ? fetch(s).then(r => r.blob()).then(b => createImageBitmap(b, { premultiplyAlpha: 'premultiply' })) : null, t0 = performance.now(), away = () => { cover.remove(); Twist.end(); };
+setTimeout(() => cover.isConnected && away(), 15000);
+const start = () => Promise.all([pic(note.pic), pic(note.th)]).then(([p, t]) => {
+  const T = Twist.begin({ mode: 'in', wind: .001, came: true, pic: p, thing: t, grid: note.g || undefined, size: note.size, a: note.a, b: note.b }); T.on('failed', away); T.on('shown', () => cover.remove()); T.on('opened', away);
+  const iv = setInterval(() => { if (document.documentElement.dataset.gate !== 'ready' || performance.now() - t0 < 700) return; clearInterval(iv); T.send({ open: 1 }); }, 50);
+}).catch(away);
+document.body ? start() : addEventListener('DOMContentLoaded', start);
+})();
+`);

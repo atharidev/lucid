@@ -119,3 +119,29 @@ Object.assign(shots, {
 });
 // a walk through the glass: the runner follows the paths the others use, looks where it goes, and never meets anyone at close range
 function dustRun() { return `let wp=null;L.Game.pilot=()=>{const m=L.Dust.me,I=L.I;I.mouse=0;m.hp=100;if(!m.alive||L.Dust.turn)return;I.keys.delete('KeyW');I.keys.delete('ShiftLeft');if(!wp||wp.i>=wp.p.length){const w=L.Sands.way(L.Sands.node(m.p.x,m.p.y,m.p.z),L.Sands.any(-1),3);wp=w?{p:w,i:1}:null;}if(wp){const v=L.Sands.at(wp.p[wp.i],new L.THREE.Vector3()),dx=v.x-m.p.x,dz=v.z-m.p.z;if(Math.hypot(dx,dz)<.6)wp.i++;const a=Math.atan2(dx,dz)-L.Cam.yaw;L.Cam.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*.045;L.Cam.pitch+=(.02-L.Cam.pitch)*.05;I.keys.add('KeyW');I.keys.add('ShiftLeft');}};`; }
+// ---------- the third film: half a minute that shows all of it. n.. = new pictures ----------
+// the city folding by the film's own clock: a at the first frame, b after sec seconds
+const foldTo = (a, b, sec) => `for(const [k,f] of [['want',()=>1],['v',()=>mix(${a},${b},ss(-.6,${sec},TR.lt))]])Object.defineProperty(L.Dream.fold,k,{get:f,set(){}});`;
+// the whale kept beside whoever flies: right, up, ahead
+const whaleBy = (x, y, z, yaw = 0) => `L.U.uMem.value[4]=1;TR.tick=()=>{const w=L.Signs.whale,q=L.P.pos;Object.assign(w,{on:true,k:1,x:q.x+${x},y:q.y+${y}-Math.sin(w.age*.11)*5,z:q.z+${z},yaw:${yaw}});};L.Signs.whale.age=0;`;
+Object.assign(shots, {
+  // the opening: a car on an evening street that climbs into the sky
+  n01: { time: 'sunset', sky: 'dry', len: 2.8, pre: 3, set: `TR.car(2);TR.line('a',2,[[-110,3.4],[-420,3.4]],11,14,{v0:11});TR.play('a',9.4-TR.pre);` + up + foldTo(.62, 1, 2.4) + `TR.near=13;TR.lens=dt=>{const t=TR.lt,p=TR.at(TR.on,TR.t,6).p;TR.look(V(p.x+6.0-t*.4,p.y+.7+t*.05,p.z+1.5-t*.35),V(p.x-14,p.y+mix(6.1,7.0,ss(0,2.6,t)),p.z-.2),84);};` },
+  // coffee from the shop, and rain that falls upward
+  n02: { ...DR, len: 2.6, pre: 3, set: up + put(-139.4, 4.1, -5.9, 3.0) + live(false) + `L.Hand.inv.length=0;L.Hand.cur=0;L.Hand.pick(L.Hand.add('coffee',1,{hot:true}),true);let k=0;TR.tick=t=>{L.P.yaw=L.P.pyaw=L.Cam.yaw=3.02+t*.06;L.Cam.pitch=.09+t*.02;if(k<1&&t>-1.2){k=1;L.press('fire');}if(k<2&&t>1.2){k=2;L.press('fire');}};` },
+  // over the endless city beside the whale
+  n03: { ...DR, len: 3.6, pre: 4, set: put(-292, 44, -300, 0, { m: 'fly', my: '1', sh: 1 }) + whaleBy(15, 8.6, 18) + free(`TR.look(V(q.x-1.1+t*.2,q.y+.95-t*.05,q.z-3.1),V(q.x+3.6,q.y+2.0,q.z+18),66);`) },
+  // through the lone door on the beach, in one shot
+  n05: { ...DR, len: 4, pre: 3, look: 40, set: put(-49.0, 3.3, 9.5, 1.5708, { my: 't>.1?.95:0' }) + live(true) },
+  // lamps in the neon street
+  n07: { ...DR, len: 2.2, pre: 3, set: `TR.hold(0,-206,4,-1.57,{lamps:false});TR.near=12;let k=0;TR.tick=t=>{if(!k&&t>.32){k=1;L.Car.S.lamps=true;}};TR.lens=()=>{const t=TR.lt;TR.round(.50-t*.10,3.15-t*.12,.10,[1.15,.22,.13],35)};` },
+  // through a dream gate, out on a track and into a drift, in one shot
+  n09: { ...DR, len: 5.2, pre: .8, look: 14, set: `TR.free();` + gate('ebisu') + `L.store.s.assist='sport';const pi=DriftPilot(L.Tracks.by.ebisu,{vmax:28,...${JSON.stringify(best.ebisu)}});SetCar(2,gx+gs*40,4.05,gz+gc*40,G.yaw+Math.PI);L.Car.vel.set(-gs*22,0,-gc*22);L.Cam.yaw=G.yaw+Math.PI;L.Cam.pitch=-.10;L.Game.pilot=()=>{const I=L.I;I.analog=true;if(L.Gates.passed){pi(1/60);return;}I.steer=0;I.thr=.5;I.brk=0;};` + live(true) },
+  n10: { time: 'noon', sky: 'dry', len: 3.2, pre: 2.5, look: 10, set: drift('ebisu', 2, 13.0, 30, `TR.look(TR.off(5.4-t*.5,2.6-t*.3,-.05+t*.1,6),TR.off(-.3,0,0,2),48);`, `TR.rival(5,'a',-.42);`) },
+  // the last door: somebody goes in, and it stays open
+  n16: { time: 'sunset', sky: 'dry', len: 6.4, pre: 4, set: put(-51.0, 3.3, 9.5, 1.5708, { my: 't>-1&&L.P.pos.x<-43.9?.55:0' }) + `TR.tick=t=>{L.Dreamer.see(L.P.pos.x>-44.05?0:1);};` + free(`const k=ss(-.5,6.9,t);TR.look(V(mix(-52.2,-48.4,k),mix(4.35,4.45,k),mix(7.0,7.9,k)),V(-44,mix(4.75,4.6,k),mix(7.3,7.95,k)),46);`) },
+  // more of the game's own sounds, two and a half seconds apart
+  fx2: { time: 'noon', sky: 'dry', len: 23, pre: 2, look: 1, set: `const q=L.Tracks.by.ebisu.pad;TR.hold(2,q.x,q.z,q.a+.6,{y:q.y,off:1});TR.lens=()=>TR.round(.7,3,.3,[.3,0,.06],40);const N=L.Snd,p=()=>L.Car.iPos,S=[()=>N.arrive(p()),()=>N.splash(p(),1),()=>N.whoosh(p(),2.4),()=>N.boom(p(),.8),()=>N.glassTurn(),()=>N.moved(),()=>N.shift(true,1),()=>N.thud(p(),1.2),()=>N.cap()];let k=0;TR.tick=t=>{if(k<S.length&&t>=.5+k*2.5)S[k++]();};` },
+  // the other lone door, in town: down to the shop on the sea bed (a test of the lens at a doorway)
+  n05b: { ...DR, len: 4, pre: 3, look: 24, set: `const D=L.GATE.D[1].A,sx=Math.sin(D.yaw),sz=Math.cos(D.yaw);` + put('D.p.x+sx*3', 4.1, 'D.p.z+sz*3', 'D.yaw+Math.PI', { my: 't>-.5?.8:0' }) + live(true) },
+});

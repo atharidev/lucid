@@ -20,10 +20,10 @@ const LOOK = {
 }
 const M = {}; for (const k in LOOK) M[k] = mat(k, k === 'plate' || k === 'enamel')
 M.signal = [M.signal, M.signal]; M.guides = null; M.stopTurn = null; M.window = mat('window'); M.coverGlass = mat('coverGlass'); M.carbonHood = false
-const tyre = mat('tyre')
+const tyre = mat('tyre'); let packN = 0
 
 function batch(parent) {
-  const packs = new Map(), col = new T.Color()
+  const packs = new Map(), col = new T.Color(), pack = ++packN
   function patch(m, n, k, F, color, normals) {
     if (!packs.has(m)) packs.set(m, { p: [], i: [], c: [], normal: [] })
     const { p, i, c, normal } = packs.get(m), off = p.length / 3, tint = color === undefined ? null : col.set(color).clone()
@@ -43,7 +43,7 @@ function batch(parent) {
       if (m.map) { const uv = []; for (let j = 0; j < p.length; j += 12) uv.push(0, 0, 1, 0, 0, 1, 1, 1); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)) }
       if (c.length) g.setAttribute('color', new T.Float32BufferAttribute(c, 3))
       g.computeVertexNormals(); for (const n of normal) g.attributes.normal.setXYZ(...n)
-      parent.add(new T.Mesh(g, m))
+      const e = new T.Mesh(g, m); e.userData.pack = pack; parent.add(e)
     }
     packs.clear()
   }
@@ -86,21 +86,28 @@ export function make(o) {
     if (hinge && lamps) { if (!retract) retract = new T.Matrix4().makeTranslation(...hinge).multiply(new T.Matrix4().makeRotationX(model.body.lampArc ?? .591)).multiply(new T.Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2])); return retract }
     return id4
   }
-  const seen = {}, tmp = new T.Matrix4()
+  const seen = {}, tmp = new T.Matrix4(), pods = pool(); let arm = null // drive: the lids of pop-up lamps come on their own, lying shut
+  // the rough seats, wheel and dashboard that the drawing brings along: a car made for driving gets a real cabin instead
+  const rough = new Set(); if (o.drive) for (const m of group.children) if (m.material.name === 'fabric') { const p = m.geometry.attributes.position; let n = 0; for (let j = 0; j < p.count; j++) if (Math.abs(Math.abs(p.getX(j)) - .36) < .3 && p.getY(j) > .6 && p.getY(j) < 1.2 && Math.abs(p.getZ(j) - seat) < .8) n++; if (n > 40) rough.add(m.userData.pack); }
+  const shell = Math.min(...group.children.map(m => m.userData.pack || 1e9)); let wall = 0; for (const m of group.children) if (rough.has(m.userData.pack)) { const p = m.geometry.attributes.position; for (let j = 0; j < p.count; j++) if (p.getY(j) > .5) wall = Math.min(wall, p.getZ(j)); }
+  const eyeZ = seat + .1, rest = g => { const p = g.attributes.position, ix = g.index.array, out = []; if (id === 0) for (let k = 0; k < p.count; k++) if (Math.abs(p.getZ(k) + .719) < .004 && p.getY(k) > .8) p.setY(k, .905); for (let j = 0; j < ix.length; j += 3) { const t = [ix[j], ix[j + 1], ix[j + 2]]; if (t.every(k => id === 0 ? Math.abs(p.getZ(k) + .719) < .004 : p.getZ(k) < wall + .1) || t.every(k => p.getZ(k) > eyeZ + .62)) out.push(...t); } g.setIndex(out); return g; };
+  // an open car carries dashboard and seats as part of its body: whatever lies wholly inside the cabin goes
+  const inside = g => { const p = g.attributes.position, ix = g.index.array, out = [], up = (() => { for (let k = 0; k < p.count; k++) if (p.getZ(k) < -.44 && p.getZ(k) > -.47 && p.getY(k) > .78 && p.getY(k) < .86) p.setY(k, .915); })(), q = k => (Math.abs(p.getX(k)) < .56 && p.getY(k) < 1.2 && Math.abs(p.getZ(k)) < .7 || Math.abs(p.getX(k)) < .71 && p.getY(k) < .86) && p.getY(k) > .22 && p.getZ(k) > -.47 && p.getZ(k) < .72; for (let j = 0; j < ix.length; j += 3) if (!(q(ix[j]) && q(ix[j + 1]) && q(ix[j + 2])) || Math.max(p.getZ(ix[j]), p.getZ(ix[j + 1]), p.getZ(ix[j + 2])) < -.44) out.push(ix[j], ix[j + 1], ix[j + 2]); g.setIndex(out); return g; };
   for (const m of group.children.concat(tips.children)) {
-    const at = place(m); if (!at) continue; const g = compactSheet(m.geometry), name = m.material.name; seen[name] = (seen[name] || 0) + 1; tmp.multiplyMatrices(down, at)
+    const at = place(m); if (!at) continue; if (o.drive && m.userData.hinge) { arm = m.userData.hinge; const g = compactSheet(m.geometry); pods.put(g, down, LOOK[m.material.name] || [.02, .022, .026, .1, 0, 0, 2], seat); g.dispose(); continue } const g = rough.has(m.userData.pack) ? rest(compactSheet(m.geometry)) : o.drive && id === 6 && m.userData.pack === shell && /trim|lining/.test(m.material.name) ? inside(compactSheet(m.geometry)) : compactSheet(m.geometry), name = m.material.name; seen[name] = (seen[name] || 0) + 1; tmp.multiplyMatrices(down, at)
     if (name === 'window') G.put(g, tmp, [.004, .005, .006, .1, 0, 0, 1], seat); else if (name === 'coverGlass') G.put(g, tmp, [.02, .022, .026, .1, 0, 0, 2], seat)
     else S.put(g, tmp, LOOK[name], seat, name === 'plate' ? cells.plate : name === 'enamel' ? cells.badge : null); g.dispose()
   }
   // wheels: a chosen rim, a little lower, a little further out
   const was = road[style] && road[style].tint; if (tint !== undefined && road[style]) road[style].tint = tint
-  const box = []; for (const [axle, z] of axles.entries()) {
+  const box = [], wheels = [], hubs = [], size = []; for (const [axle, z] of axles.entries()) {
     const w = { ...wheelSpec(id, axle), axle, scale: 1 }; w.rim += rim; w.aspect = round((w.radius - w.rim * .0127) * 1e5 / w.width); w.section ??= w.width / 1000; const a = compactSheet(wheelGeometry(w.radius, w.section, style, low, tyre, id, w).children[0].geometry), b = low || w.drum ? null : caliperGeometry(w.radius, w.section, style, low, tyre, id, w).children[0].geometry
+    if (o.drive) { const f = new T.Matrix4().makeRotationY(PI), look = [1, 1, 1, .5, .5, 0, 0], A = pool(), B = pool(); A.put(a, f, look, 0); if (b) B.put(b, f, look, 0); wheels.push(A.out()); hubs.push(B.out()); size.push([w.radius, w.track * .5 + poke]); continue }
     for (const s of [-1, 1]) { const Q = new T.Matrix4().makeTranslation(s * (w.track * .5 + poke), w.radius, z).multiply(new T.Matrix4().makeRotationZ(s * camber)).multiply(new T.Matrix4().makeRotationY(s < 0 ? PI : 0)), look = [1, 1, 1, .5, .5, 0, 0]; S.put(a, new T.Matrix4().multiplyMatrices(Q, new T.Matrix4().makeRotationX(s * axle * .7 + .3 * s)), look, 0 + seat); if (b) S.put(b, Q.clone().multiply(new T.Matrix4().makeRotationX(s < 0 ? PI : 0)), look, seat); box.push([-s * w.track * .5, -z + seat, w.radius]) }
   }
   if (was !== undefined) road[style].tint = was
   const c = spec(id, 3)
-  return { solid: S.out(), glass: G.out(), info: { id, name: c.name, L, wb, W: model.shape[1], H: model.shape[2], zF: L / 2 + seat, zR: -L / 2 + seat, wheels: box, ports: pipes.ports.map(p => [-p.x, p.y, -p.z + seat].map(v => Math.abs(v) > 20 ? v / 1000 : v)), seen } }
+  return { solid: S.out(), glass: G.out(), ...(o.drive ? { wheels, hubs, pods: pods.n ? pods.out() : null } : {}), info: { size, arm: arm && [-arm[0], arm[1] - drop, -arm[2] + seat], arc: model.body.lampArc ?? .591, camber, seat, id, name: c.name, L, wb, W: model.shape[1], H: model.shape[2], zF: L / 2 + seat, zR: -L / 2 + seat, wheels: box, ports: pipes.ports.map(p => [-p.x, p.y, -p.z + seat].map(v => Math.abs(v) > 20 ? v / 1000 : v)), seen } }
 }
 // a car's own lettering, for the emblem cells
 export function badge(id) { const c = new OffscreenCanvas(512, 256); const f = modelOf(id).body.plaque; if (f) f(c.getContext('2d')); else { const d = self.document; self.document = { createElement: () => new OffscreenCanvas(512, 256) }; const p = plaque(id === 6 ? 1 : id); self.document = d; return p } return c }

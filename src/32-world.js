@@ -29,7 +29,7 @@ const World = {
     return hit;
   },
   ceiling(p, r, h) { let c = Infinity; for (const b of this.at(p.x, p.z)) if (b.on && !b.seg && b.y0 > p.y + h * .6 && b.y0 < c && p.x > b.x0 - r * .5 && p.x < b.x1 + r * .5 && p.z > b.z0 - r * .5 && p.z < b.z1 + r * .5) c = b.y0; return c; },
-  solid(x, y, z, m = .12) { for (const b of this.at(x, z)) if (b.on && x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m && z > b.z0 - m && z < b.z1 + m) { if (!b.seg) return true; const r = this.foot(b, x, z); if (Math.hypot(x - this.cx, z - this.cz) < r + m) return true; } return false; },
+  solid(x, y, z, m = .12, eye = false) { for (const b of this.at(x, z)) if (b.on && !(eye && b.thin) && x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m && z > b.z0 - m && z < b.z1 + m) { if (!b.seg) return true; const r = this.foot(b, x, z); if (Math.hypot(x - this.cx, z - this.cz) < r + m) return true; } return false; },
 };
 
 // ---------- the one road: coast highway, climb, stars, and back down to the start ----------

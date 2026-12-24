@@ -84,7 +84,7 @@ function flip(p, v, to) {
 }
 
 // ---------- camera ----------
-const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const s = L * i / n, x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s; if (World.solid(x, y, z, .16)) return Math.max(.35, s - L / n - .02); if (y < 280 && y < terrainY(x, z) + .22) return Math.max(.35, s - L / n); if (y > 300) for (const k of islands) { const q = Math.hypot(x - k.x, z - k.z); if (q < k.r && y < k.f(x, z) + .2 && y > k.f(x, z) - k.r * .6) return Math.max(.35, s - L / n); } } return L; };
+const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const s = L * i / n, x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s; if (World.solid(x, y, z, .16, true)) return Math.max(.35, s - L / n - .02); if (y < 280 && y < terrainY(x, z) + .22) return Math.max(.35, s - L / n); if (y > 300) for (const k of islands) { const q = Math.hypot(x - k.x, z - k.z); if (q < k.r && y < k.f(x, z) + .2 && y > k.f(x, z) - k.r * .6) return Math.max(.35, s - L / n); } } return L; };
 function updateCamera(dt, pp, yaw) {
   const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
   if (Game.state === 'photo') { Dreamer.own(0); Dreamer.see(1); return Game.photoCam(dt); }
@@ -96,7 +96,7 @@ function updateCamera(dt, pp, yaw) {
   if (P.mode === 'drive') { Car.camera(dt); return catchUp(dt); }
   const own = !Cam.out; Dreamer.own(own ? 1 : 0); if (own) { Dreamer.see(1); return eyes(dt, pp, yaw); }
   camAxes(); const m = P.mode, sp = P.speed, in1 = P.inKon >= 0;
-  let D = m === 'fly' ? 4.6 + sp * .075 : m === 'swim' ? 4.1 : in1 ? 2.35 : 3.5 + sp * .06, H = m === 'walk' ? 1.52 : m === 'fly' ? 1.15 : 1.12, F = m === 'fly' ? 60 + Math.min(sp, 60) * .42 : m === 'swim' ? 62 + sp : 58 + sp * .75, side = m === 'walk' ? (in1 ? .30 : .42) : 0;
+  let D = m === 'fly' ? 4.6 + sp * .075 : m === 'swim' ? 4.1 : in1 ? 2.35 : 3.5 + sp * .06, H = m === 'walk' ? 1.52 : m === 'fly' ? 1.15 : 1.12, F = m === 'fly' ? 60 + Math.min(sp, 60) * .42 : m === 'swim' ? 62 + sp : 58 + sp * .75, side = m === 'walk' ? (in1 ? .30 : .42) : 0; if (side) for (const e of GATE.D) for (const s of [e.A, e.B]) side *= sstep(4.6, 7, Math.hypot(s.p.x - pp.x, s.p.z - pp.z)); // straight through a lone door, not into its frame
   D *= Cam.zoom; if (Cam.view === 1) { D *= .55; side *= 1.1; }
   const lag = m === 'fly' ? 9 : m === 'swim' ? 4.2 : 14; _a.copy(pp); _a.y += H; if (Cam.focus.distanceToSquared(_a) > 900) Cam.focus.copy(_a); Cam.focus.x = damp(Cam.focus.x, _a.x, lag, dt); Cam.focus.y = damp(Cam.focus.y, _a.y, m === 'walk' && P.grounded ? 9 : lag, dt); Cam.focus.z = damp(Cam.focus.z, _a.z, lag, dt);
   _b.copy(Cam.fwd).negate(); const o = _a.copy(Cam.focus).addScaledVector(Cam.right, side * Math.min(1, Cam.arm / 2)); const L = camHit(o, _b, D); Cam.arm = L < Cam.arm ? damp(Cam.arm, L, 22, dt) : damp(Cam.arm, L, 3.2, dt); if (Cam.arm > L + .25) Cam.arm = L + .1;

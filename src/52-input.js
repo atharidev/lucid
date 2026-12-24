@@ -14,6 +14,7 @@ let lockWanted = false, lockBlocked = false;
 const playing = () => Game.state === 'play' || Game.state === 'replay' || Game.state === 'photo';
 addEventListener('keydown', e => {
   if (e.code === 'Escape' && playing() && !document.pointerLockElement) { Game.settings(true); e.preventDefault(); return; }
+  if (e.code === 'Escape' && playing() && document.pointerLockElement) { document.exitPointerLock(); e.preventDefault(); return; } // only in full screen: elsewhere the browser itself takes this key
   if (e.code === 'Escape' && Game.state === 'panel') { Game.back(); return; }
   if (!playing() || e.metaKey || e.ctrlKey || e.altKey) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault();
