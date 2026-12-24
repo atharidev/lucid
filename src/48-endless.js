@@ -49,8 +49,8 @@ const Endless = (() => {
   const nz = (z, x = -200) => x < x1 ? z + T * Math.round((camera.position.z - z) / T) : z;
   // ---- crossing over. Everything that belongs to the one who walks is carried along; the streets are the same, so nothing is seen of it.
   // The coast in the east is not the same everywhere, so it waits for a look away from it, or for a breath of mist off the sea
-  let thick = 0, veil = 0, turned = 0; const cd = V3();
-  function carry(dx, dz) { const mv = q => { q.x += dx; q.z += dz; return q; }; mv(P.pos); mv(P.prev); mv(Cam.pos); mv(Cam.focus); mv(Cam.look); if (Cam.offT === 1) mv(Cam.off); mv(camera.position); Dreamer.shift(mv); Fx.warp(mv); if (P.mode === 'drive') Car.shift(mv); { const s = Motes.un.uMoteShift.value, w = (v, d) => ((v + d) % 510 + 510) % 510; s.x = w(s.x, dx); s.z = w(s.z, dz); } turned++; }
+  const riders = []; let thick = 0, veil = 0, turned = 0; const cd = V3();
+  function carry(dx, dz) { const mv = q => { q.x += dx; q.z += dz; return q; }; mv(P.pos); mv(P.prev); mv(Cam.pos); mv(Cam.focus); mv(Cam.look); if (Cam.offT === 1) mv(Cam.off); mv(camera.position); Dreamer.shift(mv); Fx.warp(mv); for (const f of riders) f(mv); if (P.mode === 'drive') Car.shift(mv); { const s = Motes.un.uMoteShift.value, w = (v, d) => ((v + d) % 510 + 510) % 510; s.x = w(s.x, dx); s.z = w(s.z, dz); } turned++; }
   function eastSeen() { const c = camera.position; if (c.y > 45) return true; camera.getWorldDirection(cd); const h = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect), th = Math.abs(Math.atan2(cd.z, cd.x)), room = Math.atan((x1 - c.x) / 150); return th - h < Math.PI / 2 - room; }
   function cross(dt) {
     thick = Math.max(0, thick - dt * .42); const p = P.pos; if (Replay.on || Game.state !== 'play') { veil = 0; return; }
@@ -62,5 +62,5 @@ const Endless = (() => {
   }
   // how far along the ring from the one who walks
   const away = z => { const d = z - P.pos.z; return P.pos.x < x1 ? d - T * Math.round(d / T) : d; };
-  return { away, split, mount, walls, guest, update, cross, carry, nz, get turned() { return turned; }, tiles, all, plain, hills, get on() { return on; } };
+  return { riders, away, split, mount, walls, guest, update, cross, carry, nz, get turned() { return turned; }, tiles, all, plain, hills, get on() { return on; } };
 })();

@@ -16,5 +16,5 @@ const Clock = (() => {
     if (TOD.k < .001) TOD.k = 0; if (TOD.k > .999) TOD.k = 1; if (TOD.w < .004) TOD.w = 0; if (TOD.wk < .001) TOD.wk = 0; first = false;
     settle(); put(TOD.k, TOD.h); U.uWet.value.set(TOD.wk, TOD.w);
   }
-  return { update, look, back, set, get over() { return over; }, TIMES, HOUR };
+  return { update, put, look, back, set, get over() { return over; }, TIMES, HOUR };
 })();

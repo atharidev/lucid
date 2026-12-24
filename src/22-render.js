@@ -19,7 +19,7 @@ const blank = (() => { const t = new THREE.DataTexture(new Uint8Array([0, 0, 0, 
 const blank3 = (() => { const t = new THREE.Data3DTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, 1); t.format = THREE.RGBAFormat; t.needsUpdate = true; return t; })();
 const u = v => ({ value: v });
 const U = {
-  uTime: u(0), uCityW: u(new THREE.Vector4(1, 0, 0, 0)), uCabG: u(2.8), uTod: u(new THREE.Vector4(0, 1, 0, 0)), uWet: u(new THREE.Vector2(0, 1)), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
+  uTime: u(0), uCityW: u(new THREE.Vector4(1, 0, 0, 0)), uWave: u(new THREE.Vector4()), uNoon: u(0), uCabG: u(2.8), uTod: u(new THREE.Vector4(0, 1, 0, 0)), uWet: u(new THREE.Vector2(0, 1)), uNight: u(0), uSpace: u(0), uUnder: u(0), uWL: u(0), uDeepStar: u(0), uCloudFog: u(0), uPass: u(0), uTaps: u(9), uPlanarOn: u(0), uPlanarY: u(4), uHeadOn: u(0), uBrakeOn: u(0), uFold: u(0), uFlash: u(0), uGolden: u(1), uGlowC: u(V3(.55, .72, 1.1)),
   uSunDir: u(V3(.945, .185, .27).normalize()), uSunCol: u(V3(3.15, 1.72, .82)), uMoonDir: u(V3(-.35, .80, .42).normalize()), uMoonCol: u(V3(.085, .115, .21)),
   uLVmin: u(V3(-445, 3, -340)), uLVsize: u(V3(345, 45, 585)), uHeadPos: u(V3()), uHeadL: u(new THREE.Vector4(.6, .2, 2, 0)), uHeadDir: u(V3(0, 0, 1)), uTailPos: u(V3()), uFocus: u(V3()),
   uStarRot: u(new THREE.Matrix3()), uShadowM: u(new Matrix4()), uShadowN: u(new Matrix4()), uCarM: u(new Matrix4()), uCarA: u(1), uTrain: u(0), uPlanarM: u(new Matrix4()),
@@ -173,6 +173,7 @@ function plSkip(y) {
   if (!plList) { plList = []; scene.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.frustumCulled || !m.geometry.attributes.position) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); plList.push(m); }); }
   for (const m of plList) { if (!m.visible) continue; const g = m.geometry; plS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld); const d = plS.center.distanceTo(plCam.position), flat = Math.abs(m.matrixWorld.elements[5] - 1) < 1e-3, top = flat ? g.boundingBox.max.y + m.matrixWorld.elements[13] : plS.center.y + plS.radius; if (top < y + .04 || plS.radius < d * .035) { m.visible = false; plHid.push(m); } }
 }
+let planarHook = null; // what stands in the puddles need not be what stands above them
 function renderPlanar(y) {
   const flip = v => v.set(v.x, -v.y, v.z);
   camera.getWorldPosition(TMP1); const dy = TMP1.y - y; if (dy < .02) return false;
@@ -185,7 +186,7 @@ function renderPlanar(y) {
   const p = plCam.projectionMatrix, e = p.elements; qv.set((Math.sign(clipV.x) + e[8]) / e[0], (Math.sign(clipV.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
   clipV.multiplyScalar(2 / clipV.dot(qv)); e[2] = clipV.x; e[6] = clipV.y; e[10] = clipV.z + 1; e[14] = clipV.w; plCam.projectionMatrixInverse.copy(p).invert();
   U.uPass.value = 2; const on = U.uPlanarOn.value; U.uPlanarOn.value = 0; U.uPlanar.value = blank;
-  plSkip(y); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); renderer.render(scene, plCam); for (const m of plHid) m.visible = true; plHid.length = 0;
+  plSkip(y); renderer.setRenderTarget(rtPlanar); renderer.clear(true, true, false); planarHook && planarHook(true); renderer.render(scene, plCam); planarHook && planarHook(false); for (const m of plHid) m.visible = true; plHid.length = 0;
   U.uPlanar.value = rtPlanar.texture; U.uPlanarOn.value = on; U.uPass.value = 0; return true;
 }
 

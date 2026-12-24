@@ -3,7 +3,7 @@
 const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec4 uTod,uCityW;uniform vec2 uWet;uniform vec3 uGlowC;
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG,uNoon;uniform vec4 uWave;uniform vec4 uTod,uCityW;uniform vec2 uWet;uniform vec3 uGlowC;
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
@@ -309,6 +309,9 @@ vec3 atmos(vec3 col,vec3 P){
   hz+=vec3(.010,.009,.020)*n*hf;
   // the far ends of the land dissolve into sea mist, and from the stars the world below is only a glow
   if(P.y<200.){ /* the hills end at the rim of their map; the town and the beach go on into the haze */ if(P.x<coast(P.z)+200.)f=max(f,ss(1050.,1600.,d)); if(uCityW.z>.001)f=max(f,uCityW.z*ss(190.,300.,d)*ss(16.,34.,P.y)*step(-104.,P.x)); /* the road in the sky is only over one of the towns: near the seam it hides in the haze */ if(uCityW.x<.5)f=max(f,max(ss(768.,797.,abs(P.z))*ss(-560.,-640.,P.x),ss(-2405.,-2437.,P.x))); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
+  if(uWave.w>.001&&P.y<150.){ // behind the running ring the city shows how it is drawn: lines of light, level by level
+    float w=length(P.xz-uWave.xy)-uWave.z,bk=exp(min(w,0.)*.085)*step(w,0.);vec3 g3=vec3(P.y*1.6,P.x*.5,P.z*.5),fw=fwidth(g3)+1e-4,ln=1.-smoothstep(vec3(0.),fw*1.3,abs(fract(g3+.5)-.5));ln*=1.-smoothstep(.25,.6,fw);
+    float gl=max(ln.x,max(ln.y,ln.z)*.7)*bk*.9+exp(-abs(w)*1.7)*1.5+exp(-abs(w)*.35)*.16;col+=mix(vec3(.30,.62,1.25),vec3(1.05,.55,1.25),sat(-w*.05))*gl*uWave.w*exp(-uWave.z*.004)*(1.-uSpace); }
   if(uCityW.y>.0005){float m=1.-exp(-max(d-2.5,0.)*uCityW.y);col=mix(col,hz,sat(f));f=m;hz=mistCol(rd);}
   col=mix(col,hz,sat(f));
   if(uCloudFog>.001){
@@ -321,15 +324,16 @@ vec3 atmos(vec3 col,vec3 P){
 vec3 bump(vec3 N,vec2 uv,float k){vec2 t=(texture(uNorm,uv).rg*2.-1.)*k; vec3 a=abs(N);
   if(a.y>a.x&&a.y>a.z)return normalize(N+vec3(t.x,0.,t.y)); if(a.x>a.z)return normalize(N+vec3(0.,t.y,t.x)); return normalize(N+vec3(t.x,t.y,0.));}
 vec2 dom(vec3 P,vec3 N){vec3 a=abs(N);return a.y>a.x&&a.y>a.z?P.xz:(a.x>a.z?P.zy:P.xy);}
-vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.w+off;return textureLod(uPlanar,q,lod).rgb;}
+vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.w+off;return textureLod(uPlanar,q,lod).rgb*(1.+uNoon*4.);}
 `;
 
 // Vertex side: the dream can fold the western streets upward.
 const VLIB = /* glsl */`
 precision highp float; precision highp int;
 uniform float uTime,uFold; uniform vec4 uCityW; uniform vec3 uFocus; uniform float uMem[12];
-const float FX=-262.;
+const float FX=-262.; uniform vec4 uWave; /* x, z, how far it has run, how strong */ float ss_(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}
 vec3 foldP(vec3 p,inout vec3 n){
+  if(uWave.w>.001&&p.y<150.){float l=length(p.xz-uWave.xy),q=(l-uWave.z+9.)/11.;p.y+=exp(-q*q)*uWave.w*exp(-l*.006)*max(p.y-5.,0.)*.17;} // only up and down: what hangs on a wall stays on it
   float a=FX-p.x; if(uFold<.002||a<=0.||p.y>150.)return p;
   float k=uFold*.0105,th=a*k,tm=2.15,ex=0.; if(th>tm){ex=(th-tm)/k;th=tm;}
   float c=cos(th),s=sin(th),h=p.y-4.,r=1./k-h;

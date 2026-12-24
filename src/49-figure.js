@@ -51,7 +51,7 @@ const Figure = (() => {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(G.p, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(G.n, 3)); geo.setAttribute('aC', new THREE.BufferAttribute(new Uint8Array(G.c), 4, true)); geo.setAttribute('aM', new THREE.BufferAttribute(new Uint8Array(G.m), 4, true)); geo.setAttribute('aB', new THREE.Float32BufferAttribute(G.b, 3)); geo.setIndex(G.i);
 
   const SK = `attribute vec4 aC,aM;attribute vec3 aB;uniform mat4 uS[${N.length}];mat4 skin(){return uS[int(aB.x+.5)]*(1.-aB.z)+uS[int(aB.y+.5)]*aB.z;}`;
-  const vs = SK + 'varying vec3 vP,vN,vL,vO;varying vec4 vC,vM;void main(){mat4 M=skin();vec4 w=M*vec4(position,1.);vP=w.xyz;vL=position;vO=normal;vN=normalize(mat3(M)*normal);vC=aC;vM=aM*vec4(1.,1.,1.,255.);gl_Position=projectionMatrix*viewMatrix*w;}';
+  const vs = SK + 'varying vec3 vP,vN,vL,vO;varying vec4 vC,vM;void main(){mat4 M=skin();vec4 w=M*vec4(position,1.);vP=w.xyz;vL=position;vO=normal;vN=normalize(mat3(M)*normal);vC=aC;vM=aM*vec4(1.,1.,1.,255.);gl_Position=projectionMatrix*viewMatrix*w;}'.replace('void main', 'uniform vec3 uOff;void main').replace('vP=w.xyz', 'w.xyz+=uOff;vP=w.xyz');
   const fs = `uniform float uK;varying vec3 vP,vN,vL,vO;varying vec4 vC,vM;
   float ln(float d,float w){float f=fwidth(d)+1e-5;return clamp((w-abs(d))/f+.5,0.,1.)*min(1.,2.5*w/f);}
   void main(){ if(uK<.98&&h21(gl_FragCoord.xy)>uK)discard; float ty=floor(vM.w+.5);vec3 P=vP,V=cameraPosition-P;float dist=length(V);V/=dist;vec3 N=normalize(vN);if(dot(N,V)<0.)N=-N;vec3 q=vL,o=vO;
@@ -77,13 +77,13 @@ const Figure = (() => {
     al*=max(k,.05); ao*=mix(.6,1.,ss(-.75,.35,N.y+ss(.0,1.2,q.y))); if(ty==1.)ao*=1.-.45*ss(1.40,1.47,q.y); if(ty==5.)ao*=mix(.62,1.,ss(-.02,.03,abs(q.x)-.150+max(0.,1.05-q.y)*.2)); if(ty==2.)ao*=mix(.3,1.,ss(1.53,1.62,q.y));
     vec3 c=shadeP(P,N,V,al,ro,0.,ao,envAt(P,N,V,max(ro,.45)),.8)+em; float nv=max(dot(N,V),0.),e=pow(1.-nv,3.4); c+=al*sheen*pow(1.-nv,2.)*(volLight(P,N)+ambient(P,N,ng,spaceAt(P.y)))*.8;
     c+=uGlowC*e*rim*mix(.10,.34,ng)*(1.-tun(P))*(P.y<0.?1.6:1.); gl_FragColor=vec4(atmos(c,P),1.); }`;
-  const mat = mkMat({ vs, fs, uniforms: { uS, uK }, side: THREE.DoubleSide }), body = new THREE.Mesh(geo, mat); body.frustumCulled = false; body.layers.set(1); body.renderOrder = 1; body.matrixAutoUpdate = false;
+  const mat = mkMat({ vs, fs, uniforms: { uS, uK, uOff: u(V3()) }, side: THREE.DoubleSide }), body = new THREE.Mesh(geo, mat); body.frustumCulled = false; body.layers.set(1); body.renderOrder = 1; body.matrixAutoUpdate = false;
   caster(body, new THREE.ShaderMaterial({ vertexShader: 'precision highp float;precision highp int;' + SK + 'void main(){gl_Position=projectionMatrix*viewMatrix*skin()*vec4(position,1.);}', fragmentShader: shadowMat.fragmentShader, side: THREE.DoubleSide, uniforms: { ...shadowMat.uniforms, uS } }));
 
   // ---- the two loose ends of the scarf: a string of points each, that the air pulls at
   const NP = 13, NT = 2, SEG = [.052, .041], W0 = [.056, .050], tail = [0, 1].map(() => [...Array(NP)].map(() => ({ p: V3(), o: V3() }))), tg = new THREE.BufferGeometry(), nW = 5, tp = new Float32Array(NT * NP * nW * 3), tn = new Float32Array(NT * NP * nW * 3), tl = new Float32Array(NT * NP * nW * 3); { const ix = []; for (let t = 0; t < NT; t++) for (let i = 0; i < NP; i++) for (let j = 0; j < nW; j++) { const k = (t * NP + i) * nW + j; tl.set([j / (nW - 1) * .11 + t * 3, i * .05, t * .7], k * 3); if (i && j) ix.push(k - nW - 1, k - nW, k - 1, k - nW, k, k - 1); } tg.setIndex(ix); }
   for (const [k, a] of [['position', tp], ['normal', tn], ['aL', tl]]) { const b = new THREE.BufferAttribute(a, 3); if (k !== 'aL') b.setUsage(THREE.DynamicDrawUsage); tg.setAttribute(k, b); }
-  const tm = new THREE.Mesh(tg, mkMat({ side: THREE.DoubleSide, uniforms: { uK }, vs: 'attribute vec3 aL;varying vec3 vP,vN,vL,vO;varying vec4 vC,vM;void main(){vP=position;vN=normal;vL=aL;vO=normal;vC=vec4(.2,.2,.4,.5);vM=vec4(.8,0.,0.,7.);gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', fs })); tm.frustumCulled = false; tm.layers.set(1); tm.renderOrder = 1; tm.matrixAutoUpdate = false; caster(tm);
+  let tvs; const tm = new THREE.Mesh(tg, mkMat({ side: THREE.DoubleSide, uniforms: { uK, uOff: u(V3()) }, vs: tvs = 'attribute vec3 aL;uniform vec3 uOff;varying vec3 vP,vN,vL,vO;varying vec4 vC,vM;void main(){vP=position+uOff;vN=normal;vL=aL;vO=normal;vC=vec4(.2,.2,.4,.5);vM=vec4(.8,0.,0.,7.);gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}', fs })); tm.frustumCulled = false; tm.layers.set(1); tm.renderOrder = 1; tm.matrixAutoUpdate = false; caster(tm);
   const a = V3(), b = V3(), c = V3(), d = V3(), side = V3(), wv = V3(), qA = new Quaternion(), qB = new Quaternion(), M = new Matrix4(); let live = false, at0 = V3();
   function ends(dt, wind, grav, time) {
     const Mc = uS.value[ID.chest], ax0 = a.set(0, 1.0, -.01).applyMatrix4(Mc).clone(), ax1 = b.set(0, 1.44, -.01).applyMatrix4(Mc).clone(); c.set(0, 1.49, -.09).applyMatrix4(Mc); if (!live || c.distanceToSquared(at0) > 9) { live = false; } at0.copy(c); side.set(1, 0, 0).transformDirection(Mc); const back = d.set(0, -.55, -.83).transformDirection(Mc).clone(), nrm = V3();
@@ -106,5 +106,7 @@ const Figure = (() => {
     for (const k of ['L', 'R']) { half('sho' + k, bone.chest, bone['arm' + k], O0); half('elb' + k, bone['arm' + k], bone['fore' + k], O0); half('hip' + k, bone.pelvis, bone['thigh' + k], O0); half('knee' + k, bone['thigh' + k], bone['shin' + k], O0); }
     N.forEach((n, i) => { const q = rest[n]; uS.value[i].copy(bone[n]).multiply(M.makeTranslation(-q.x, -q.y, -q.z)); });
   }
-  return { body, tails: tm, bone, D, uK, pose, ends, ID, uS, reset() { live = false; }, shift, tris: G.i.length / 3 };
+  // the same figure once more, somewhere else
+  const twin = () => { const k = u(0), off = u(V3()), A = new THREE.Mesh(geo, mkMat({ vs, fs, uniforms: { uS, uK: k, uOff: off }, side: THREE.DoubleSide })), B = new THREE.Mesh(tg, mkMat({ vs: tvs, fs, uniforms: { uK: k, uOff: off }, side: THREE.DoubleSide })); for (const m of [A, B]) { m.frustumCulled = false; m.layers.set(1); m.renderOrder = 1; m.matrixAutoUpdate = false; m.visible = false; scene.add(m); } return { A, B, k, off }; };
+  return { twin, body, tails: tm, bone, D, uK, pose, ends, ID, uS, reset() { live = false; }, shift, tris: G.i.length / 3 };
 })();

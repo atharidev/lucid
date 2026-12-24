@@ -44,7 +44,7 @@ const Dreamer = (() => {
   const hand = (k, s, ax, ay, az) => { bone('hand' + k, B_['fore' + k], 0, -D.fore - .004, 0, ax, ay, az); };
   function flesh() { F_.pose(); for (const g of gl) { g.m.matrix.multiplyMatrices(B_['hand' + g.k], HM[g.k]); } headAt.set(0, 1.66, 0).applyMatrix4(B_.head); }
   return {
-    mesh, rig, S, stride, bones: B_, headAt, get phase() { return ph; }, get inside() { return own > .5; },
+    mesh, rig, S, stride, fig: F_, gl, gMat: Hands.mat, bones: B_, headAt, get phase() { return ph; }, get inside() { return own > .5; },
     snap() { show = 1; F_.reset(); fresh = true; }, see(k) { uK.value = k; }, own(k) { own = k; }, eye(p, r, u, f) { E.pos.copy(p); E.r.copy(r); E.u.copy(u); E.f.copy(f); }, warp() { F_.reset(); }, shift(fn) { F_.shift(fn); fn(headAt); },
     // who is on screen this frame: the hands or the figure, never both
     dress() { const d = P.mode === 'drive', out = d ? Cam.view !== 1 || Game.state === 'photo' && camera.position.distanceToSquared(headAt) > .3 : own < .5; mesh.visible = out && uK.value > .02; F_.tails.visible = !d; rig.visible = !out && !d; mGl.uniforms.uShow.value = uK.value; },
@@ -61,7 +61,7 @@ const Dreamer = (() => {
       this.last = [p.clone(), { ...st }]; dt = clamp(dt, .002, .033); const t = U.uTime.value;
       const walk = st.mode === 'walk' && st.grounded ? 1 : 0, sp = st.speed;
       S.amp = damp(S.amp, walk ? clamp(sp / 5.5, 0, 1.15) : 0, 9, dt); S.swim = damp(S.swim, st.mode === 'swim' ? 1 : 0, 3.2, dt); S.fly = damp(S.fly, st.mode === 'fly' ? clamp(.25 + sp / 16) : 0, 3, dt); S.air = damp(S.air, st.mode === 'walk' && !st.grounded ? 1 : 0, 6, dt);
-      if (own > .5) { ph += dt * (walk ? 2.1 + sp * 1.42 : st.mode === 'swim' ? 2.2 + sp * .55 : 1.2); drawHands(p, st, t, dt); return; }
+      if (own > .5 && !this.both) { ph += dt * (walk ? 2.1 + sp * 1.42 : st.mode === 'swim' ? 2.2 + sp * .55 : 1.2); drawHands(p, st, t, dt); return; }
       const G = S.gnd = damp(S.gnd, walk, walk ? 14 : 9, dt), St = stride(sp), run = S.run = damp(S.run, walk * sstep(1.7, 3.5, sp), 6, dt), am = S.am = damp(S.am || 0, walk ? clamp(sp / 1.2) : 0, 9, dt);
       // the feet and the sound of the feet keep the same time
       if (walk && sp > .15) { ph += sp / St * TAU * dt; const L = lerp(.72, 1.25, clamp((sp - 2) / 5)), want = (clamp(P.stepD / (P.stepL || L)) + (P.foot > 0 ? 0 : 1)) * Math.PI; ph += clamp(wrapPi(want - ph), -1, 1) * 2.5 * dt; } else ph += dt * (st.mode === 'swim' ? 2.2 + sp * .55 : walk ? 0 : 1.2);
@@ -90,7 +90,7 @@ const Dreamer = (() => {
         const kick = Math.sin(ph * 1.7 + (s > 0 ? Math.PI : 0)), tX = lerp(lerp(.30, s > 0 ? .95 : .10, S.air), .06 + kick * .34 * W - (s > 0 ? .02 : .10) * F, FW), kX = lerp(s > 0 ? 1.25 : .60, .18 + .22 * W * (1 - kick) + (s > 0 ? .06 : .34) * F, FW), fX = lerp(-.55, -1.05, FW);
         const th = lerp(tX, a, G), kk = lerp(kX, kn, G), ft = lerp(fX, o.f - (a - kn), G); const out = s * lerp(.03, .10 * idle + .05, G);
         bone('thigh' + k, Bm, s * D.hx, D.hy, 0, -th, out * .5 * G, rz * G + s * .03 * (1 - G), 'ZXY'); bone('shin' + k, B_['thigh' + k], 0, -D.thigh, 0, kk); bone('foot' + k, B_['shin' + k], 0, -D.shin, 0, -ft, out, -rz * G * .8); bone('toe' + k, B_['foot' + k], 0, .012 - D.ank, D.ball, -o.toe * G); }
-      flesh();
+      flesh(); if (own > .5) drawHands(p, st, t, dt);
       const gust = st.under ? .25 : 1; if (st.wind) wind.set(st.wind.x * gust, st.wind.y || 0, st.wind.z * gust); else wind.set(0, 0, 0); if (fresh) { F_.reset(); fresh = false; for (let i = 0; i < 50; i++) F_.ends(1 / 60, wind, 6, t - 1 + i / 60); } F_.ends(dt, wind, st.under ? .5 : spaceG(p.y) * lerp(6.5, 1.6, clamp(S.fly)), t);
     },
   };

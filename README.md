@@ -1,8 +1,12 @@
-# LUCID
+# Project Lucid
 
 A calm first-person game inside a lucid dream: a coastal city at night, a beach at golden hour, a deep sea and open space, all in one world. Walk, swim and fly through your own eyes, and drive any of six tuned Japanese cars, from the driver's seat or from behind.
 
 The dream begins in the rain outside a 7-Eleven, where the cars are waiting: Mazda RX-7 (FD3S), Nissan Skyline GT-R (R34), Toyota Supra RZ, Honda NSX, Nissan Silvia (S15) and Toyota Sprinter Trueno (AE86). Each has its own engine sound, gearing and weight. Get in, and your hands lock the steering wheel onto its hub before the engine starts.
+
+Six **dream gates** stand at the back of the old ferry lot, beside the night meet. Each one is a live window on a race track at its own hour of the day: walk or drive through and you are on the start line; the gate behind you leads home. The city itself has no edge: walk out of it far enough and you come in on the other side.
+
+Sixteen **dream signs** wait to be noticed: rain that falls upward, noon in the puddles, a whale over the roofs, a door with nothing behind it. Esc keeps the list.
 
 Everything is made in code: shapes, textures, light and sound. The only thing loaded from outside is Three.js 0.170.0.
 

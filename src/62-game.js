@@ -47,6 +47,7 @@ const Game = (() => {
     { id: 'gears', max: 1, when: () => P.mode === 'drive' && store.s.gear === 'manual' && G.driven > 9.5, done: () => false, html: () => K(['R', 'RB', 'gear up'], ['F', 'LB', 'gear down']) },
     { id: 'view', max: 2, when: () => P.mode === 'drive' && G.driven > 12 && Car.S.speed > 3, done: () => !!G.viewed, html: () => K(['V', 'Right stick press', Cam.view ? 'see the car from outside' : 'sit inside'], ['E', 'X', 'step out']) },
     { id: 'glide', max: 1, when: () => P.mode === 'drive' && Car.S.wet > .9 && P.pos.y < -2, done: () => false, html: () => K(['Space', 'A', 'rise'], ['Shift', 'B', 'sink']) },
+    { id: 'vend', max: 1, when: () => !!Signs.machine(), done: () => !Signs.machine() || Signs.has.has('can'), html: () => K(['E', 'X', 'buy a drink']) },
     { id: 'fly', max: 2, when: () => P.mode === 'walk' && !G.flown && G.walked > 45, done: () => P.mode === 'fly', html: () => K(['Space, twice', 'A, twice', 'fly']) },
     { id: 'air', max: 1, when: () => P.mode === 'fly', done: () => G.flyT > 7, html: () => K(['W', 'Left stick', 'glide where you look'], ['Shift', 'B', 'faster'], ['Space', 'A', 'climb']) },
     { id: 'call', max: 1, when: () => P.mode !== 'drive' && !G.called && G.driven > 5 && P.pos.distanceTo(Car.pos) > 45, done: () => G.called > 0, html: () => K(['C', 'Y', 'call the car']) },
@@ -86,7 +87,7 @@ const Game = (() => {
   for (const x of $('sH').children) x.addEventListener('click', () => { S.ghost = x.dataset.v === 'on'; paintPanel(); store.save(); });
   { const box = $('go2'), btn = (id, name) => { const e = document.createElement('button'); e.type = 'button'; e.dataset.id = id; e.innerHTML = '<b></b><i></i>'; e.firstChild.textContent = name; e.addEventListener('click', () => { settings(false); Courses.travel(id); }); box.append(e); }; for (const t of Tracks.courses) btn(t.id, t.name); for (const id in Courses_places) btn(id, Courses_places[id]); }
   $('bAgain').addEventListener('click', () => { settings(false); Courses.restart(); }); $('bReplay').addEventListener('click', () => { settings(false); Replay.start(); });
-  $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.save(); location.reload(); });
+  $('bResume').addEventListener('click', () => settings(false)); let sure = 0; $('bReset').addEventListener('click', e => { if (!sure) { sure = 1; e.target.textContent = 'Forget everything found?'; setTimeout(() => { sure = 0; e.target.textContent = 'Dream it anew'; }, 3500); return; } store.mem = []; store.signs = []; store.save(); location.reload(); });
   function setRes(r) { r = clamp(r, .5, 1); if (Math.abs(r - resScale) < .01) return; resScale = r; buildTargets(false); }
   function level(v) { lvl = v; Q = QUAL[v]; applyDensity(); buildTargets(true); renderer.shadowMap.needsUpdate = true; }
   function quality(v) { S.q = v; level(v); }

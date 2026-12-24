@@ -33,7 +33,9 @@ canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 #panel form{width:min(1080px,86vw);max-height:94vh;overflow:auto;padding:4px 8px 4px 4px;display:grid;grid-template-columns:1fr 1fr;gap:0 54px;align-items:start}
 #panel header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:14px}#panel header .acts{margin:0}
 #panel h3{font-weight:400;font-size:14px;color:var(--dim);margin:0 0 4px}
-@media(max-width:980px){#panel form{grid-template-columns:1fr;width:min(520px,86vw)}#panel section+section{margin-top:22px}#panel header{flex-wrap:wrap}}
+body:has(#panel.on) #toast,body:has(#panel.on) #hint,body:has(#panel.on) #say{opacity:0!important}
+@media(max-width:560px){#panel .go2{grid-template-columns:1fr 1fr}#panel .row{flex-wrap:wrap}#panel .seg button{padding-left:9px;padding-right:9px;font-size:14px}}
+@media(max-width:980px){#panel form{grid-template-columns:minmax(0,1fr);width:min(520px,86vw)}#panel section+section{margin-top:22px}#panel header{flex-wrap:wrap}}
 #panel h2{font-weight:200;font-size:40px;letter-spacing:.14em;margin:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0;border-bottom:1px solid var(--line);min-height:44px}
 .row label{color:var(--dim)}
@@ -45,6 +47,7 @@ canvas#view{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 .acts{display:flex;gap:12px;margin-top:22px}
 .acts button{font:inherit;color:var(--fg);background:none;border:1px solid var(--line);border-radius:7px;padding:9px 18px;cursor:pointer}
 .acts button.main{background:var(--warm);border-color:var(--warm);color:#1b1010}
+#panel .signs{grid-column:1/-1;margin-top:20px;border-top:1px solid var(--line);padding-top:16px}.signs h3 span{color:var(--fg);margin-left:8px}.signs .tip{color:var(--dim);font-size:13px;margin:2px 0 8px}.signs ol{list-style:none;margin:0;padding:0;columns:3;column-gap:34px;font-size:13px;line-height:1.35}.signs li{break-inside:avoid;padding:5px 0 5px 18px;position:relative;color:var(--dim);opacity:.6}.signs li::before{content:'';position:absolute;left:0;top:9px;width:7px;height:7px;border-radius:50%;border:1px solid currentColor}.signs li.on{color:var(--fg);opacity:1}.signs li.on::before{background:#ffd9a0;border-color:#ffd9a0;box-shadow:0 0 9px #ffb86b}@media(max-width:980px){.signs ol{columns:2}}@media(max-width:560px){.signs ol{columns:1}}
 .keys{color:var(--dim);font-size:13px;line-height:1.75;margin:20px 0 0}
 .keys b{font-weight:500;color:var(--fg)}
 button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
@@ -85,6 +88,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-o
 <div class="row"><label id="la">Driving help</label><div class="seg" id="sA" role="group" aria-labelledby="la"><button type="button" data-v="beginner">Beginner</button><button type="button" data-v="sport">Sport</button><button type="button" data-v="sim">Simulation</button></div></div>
 <div class="row"><label id="lh">Ghost of your best run</label><div class="seg" id="sH" role="group" aria-labelledby="lh"><button type="button" data-v="on">Shown</button><button type="button" data-v="off">Hidden</button></div></div>
 </section>
+<section class="signs"><h3>Dream signs <span id="nSigns"></span></h3><p class="tip" id="signTip"></p><ol id="signs"></ol></section>
 </form></div>
 <div id="run"><span id="rName"></span><b id="rTime"></b><span id="rPts"></span></div>
 <div id="chain"><div><span id="cPts"></span><sup id="cMul"></sup></div><p id="cWhat"></p></div>

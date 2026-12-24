@@ -18,7 +18,7 @@ const Dream = (() => {
     const c = P.pos, ok = c.y < 70 && U.uUnder.value < .5 && P.inKon < 0 && c.x < 30; rain.t -= ok || rain.on ? dt : 0; if (rain.t < 0) { rain.on = !rain.on; rain.t = rain.on ? 48 : 70 + r() * 50; }
     const az = Math.atan2(f.z, f.x), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + Math.PI / 8 + .05, steep = Math.abs(f.y) > .72; let n = 0;
     for (let i = 0; i < 8; i++) { const s = (i + .5) / 8 * TAU - Math.PI; if (!steep && Math.abs(wrapPi(s - az)) > half) rain.s[i] = rain.on && ok ? 1 : 0; n += rain.s[i]; } if (!ok && !rain.on) for (let i = 0; i < 8; i++) rain.s[i] = Math.max(0, rain.s[i] - dt * .5);
-    if (TOD.wk > .5) { const f = store.s.sky === 'rain' && ok && !tunAt(c.x, c.y, c.z) ? 1 : 0; rain.on = false; rain.t = 40; rain.v = 1; n = 8 * f; for (let i = 0; i < 8; i++) rain.s[i] = f; } else if (rain.v === 1 && Game.state === 'play' && !Opening.on) rain.v = -.62; if (rain.force) { n = 8; for (let i = 0; i < 8; i++) rain.s[i] = 1; } rain.ph += rain.v * dt;
+    if (TOD.wk > .5) { const f = store.s.sky === 'rain' && ok && !tunAt(c.x, c.y, c.z) ? 1 : 0; rain.on = false; rain.t = 40; rain.v = 1; n = 8 * f; for (let i = 0; i < 8; i++) rain.s[i] = f; } else if (rain.v === 1 && Game.state === 'play' && !Opening.on) rain.v = -.62; if (rain.force) { n = 8; for (let i = 0; i < 8; i++) rain.s[i] = 1; } rain.ph += rain.v * dt * Signs.world;
     rain.amt = n / 8; Motes.un.uRain.value = n > .01 ? 1 : 0; Motes.un.uCab.value = P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0; Motes.un.uRainV.value = rain.ph;
   }
   // ---- the moon, come down to rest on the sea
@@ -35,7 +35,7 @@ const Dream = (() => {
   function shopping(dt) {
     const i = P.inKon; if (i < 0 || P.mode === 'drive') { shop.t = 0; shop.go = -1; return; } if (shop.go < 0) { shop.go = shop.n === 0 || r() < .7 ? (i + 1 + (r() < .5 ? 1 : 0)) % 3 : i; } shop.t += dt; if (shop.t < 4 || shop.go === i || konInside(camera.position) !== i) return;
     const k = SITE.konbini[i]; for (let x = -9; x <= 9; x += 3) for (const y of [.3, 1.6, 2.9]) if (inView(k.x + x, k.y + y, k.z + 6, .7)) return;
-    if (Konbini.doors[i].open > .02) return; const d = V3().subVectors(SITE.konbini[shop.go], k), mv = q => q.add(d); mv(P.pos); mv(P.prev); mv(Cam.pos); mv(Cam.focus); mv(camera.position); Dreamer.warp(mv); Fx.warp(mv); cubeFace = -6; P.inKon = shop.go; shop.n++; shop.t = -9; shop.go = P.inKon; Snd.moved();
+    if (Konbini.doors[i].open > .02) return; const d = V3().subVectors(SITE.konbini[shop.go], k), mv = q => q.add(d); mv(P.pos); mv(P.prev); mv(Cam.pos); mv(Cam.focus); mv(camera.position); Dreamer.warp(mv); Fx.warp(mv); cubeFace = -6; P.inKon = shop.go; shop.n++; Signs.see('shop'); shop.t = -9; shop.go = P.inKon; Snd.moved();
   }
   // ---- the last train, empty and lit
   const train = (() => {
@@ -91,6 +91,6 @@ const Dream = (() => {
 
   return {
     fold, rain, moon, ms, shop, train, spots, found, near, remember, inView, orbs,
-    update(dt) { camera.getWorldDirection(f); if (dt > 0) { folding(dt); raining(dt); mooning(dt); shopping(dt); training(dt); steaming(dt); remembering(dt); } },
+    update(dt) { camera.getWorldDirection(f); if (dt > 0) { folding(dt); raining(dt); mooning(dt); shopping(dt); training(dt * Signs.world); steaming(dt * Signs.world); remembering(dt); } },
   };
 })();
