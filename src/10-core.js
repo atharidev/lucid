@@ -38,8 +38,8 @@ const store = {
 store.load();
 
 const QUAL = {
-  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 5,  planar: 0,   cube: 64,  parts: .45, grass: .35, dist: .6 },
-  medium: { px: 1.25, msaa: 2, shadow: 1536, taps: 4, vol: 10, planar: .4,  cube: 96,  parts: .75, grass: .7,  dist: .8 },
+  low:    { px: 1,    msaa: 0, shadow: 1024, taps: 4, vol: 5,  planar: 0,   cube: 64,  meet: 0, parts: .45, grass: .35, dist: .6 },
+  medium: { px: 1.25, msaa: 2, shadow: 1536, taps: 4, vol: 10, planar: .4,  cube: 96,  meet: 5, parts: .75, grass: .7,  dist: .8 },
   high:   { px: 1.5,  msaa: 4, shadow: 2048, taps: 9, vol: 16, planar: .55, cube: 128, parts: 1,   grass: 1,   dist: 1 },
 };
 let Q = QUAL[store.s.q] || QUAL.high;
