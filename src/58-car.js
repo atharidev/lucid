@@ -174,6 +174,9 @@ const Car = (() => {
   return {
     S, W, pos, vel, q, w, iPos, iQ, step, render, effects(dt) { X.set(1, 0, 0).applyQuaternion(q); Y.set(0, 1, 0).applyQuaternion(q); Z.set(0, 0, 1).applyQuaternion(q); effects(dt, U.uTime.value, waterAt(pos, U.uTime.value)); }, camera: camera_, get yaw() { return Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x * q.x + q.y * q.y)); },
     warp(from, R, to) { if (!S.active) return; pPos.copy(pos); tq.setFromRotationMatrix(R); q.premultiply(tq); pQ.copy(q); w.applyMatrix4(R); void from; void to; },
+    // moved and turned as one piece, speed and all
+    carry(M, R) { for (const v of [pos, pPos, iPos]) v.applyMatrix4(M); tq.setFromRotationMatrix(R); for (const o of [q, pQ, iQ]) o.premultiply(tq); vel.applyMatrix4(R); w.applyMatrix4(R); good.length = 0; },
+    shift(fn) { fn(pos); fn(pPos); fn(iPos); for (const o of good) fn(o.p); },
     sync() { pPos.copy(pos); pQ.copy(q); iPos.copy(pos); iQ.copy(q); },
     place(x, y, z, yaw) { pos.set(x, y, z); pPos.copy(pos); q.setFromAxisAngle(a.set(0, 1, 0), yaw); pQ.copy(q); vel.set(0, 0, 0); w.set(0, 0, 0); for (const o of W) { o.w = 0; o.c = o.pc = o.REST + R - C.cg - .05; } S.hold = 0; S.want = 0; S.drift = S.in = S.steer = S.stuck = S.still = 0; S.hitT = 9; for (const o of W) { o.al = 0; o.hit = false; } },
     good,

@@ -3,7 +3,7 @@
 const LIB = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DShadow;
 #define PI 3.14159265
-uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec4 uTod;uniform vec2 uWet;uniform vec3 uGlowC;
+uniform float uTime,uNight,uSpace,uUnder,uWL,uDeepStar,uCloudFog,uPass,uTaps,uPlanarOn,uPlanarY,uHeadOn,uBrakeOn,uFold,uFlash,uGolden,uCabG;uniform vec4 uTod,uCityW;uniform vec2 uWet;uniform vec3 uGlowC;
 uniform vec4 uHeadL;uniform vec3 uSunDir,uSunCol,uMoonDir,uMoonCol,uLVmin,uLVsize,uHeadPos,uHeadDir,uTailPos,uFocus;
 uniform mat3 uStarRot;
 uniform mat4 uShadowM,uShadowN,uPlanarM;
@@ -140,7 +140,8 @@ float waveH(vec2 p,float t){
   h+=brAmp(s,p.y,t)*.95*(c*c*c-.2);
   return mix(swash(p.y,t),h,ss(0.,24.,s));
 }
-bool inKon(vec3 p){
+vec3 home(vec3 P);
+bool inKon(vec3 p){ p=home(p);
   for(int i=0;i<3;i++){vec3 q=p-uKon[i]; if(abs(q.x)<9.&&abs(q.z)<6.&&q.y>-.4&&q.y<3.7)return true;}
   return false;
 }
@@ -158,22 +159,24 @@ vec3 deepCol(float y,vec3 d){
 }
 
 // ---------- light ----------
+// where a point of a repeated street stands in the first one
+vec3 home(vec3 P){if(P.x>-112.||P.y>190.)return P;if(P.x<-432.&&P.x>mix(-590.,-9e3,uCityW.x)&&!(P.x>-590.&&abs(P.z+10.)<50.))P.x+=318.*ceil((-432.-P.x)/318.);P.z=mod(P.z+350.,600.)-350.;return P;}
 // the shop's own current: when its breaker is off, so is every light it feeds
 float power(vec3 P){return uKonL[0]>.999?1.:mix(uKonL[0],1.,ss(13.,22.,distance(P.xz,uKon[0].xz+vec2(2.,5.))));}
 float feed(vec3 P){vec3 q=P-uKon[0];return uKonL[0]>.999||abs(q.x)>10.7||q.z<-6.6||q.z>13.8||q.y>9.||q.y<-1.?1.:uKonL[0];}
-vec3 volLight(vec3 P,vec3 N){
+vec3 volLight(vec3 P,vec3 N){ P=home(P);
   vec3 q=(P+N*.6-uLVmin)/uLVsize;
   if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
   vec3 c=texture(uLV,q).rgb,d=texture(uLD,q).rgb*2.-1.;
   vec3 e=ss(vec3(0.),vec3(.02),q)*ss(vec3(1.),vec3(.97),q);
   return c*e.x*e.z*e.y*(.34+.9*max(dot(N,d),0.))*power(P);
 }
-vec3 volLightFog(vec3 P){
+vec3 volLightFog(vec3 P){ P=home(P);
   vec3 q=(P-uLVmin)/uLVsize;
   if(any(lessThan(q,vec3(0.)))||any(greaterThan(q,vec3(1.))))return vec3(0.);
   vec3 c=textureLod(uLV,q,0.).rgb*power(P); return c/(1.+.95*dot(c,vec3(.333)))*(1.-.68*uWet.x*(1.-uWet.y)); // mist drinks light, but never whites out
 }
-vec3 konLight(vec3 P,vec3 N){
+vec3 konLight(vec3 P,vec3 N){ P=home(P);
   vec3 s=vec3(0.);
   for(int i=0;i<3;i++){
     if(uKonL[i]<.01)continue;
@@ -281,6 +284,7 @@ vec3 shade(vec3 P,vec3 N,vec3 V,vec3 alb,float ro,float me,float ao){return shad
 
 // ---------- air and water between the eye and a point ----------
 vec3 hazeCol(vec3 rd){return skyLo(normalize(vec3(rd.x,abs(rd.y)*.35+.025,rd.z)));}
+vec3 mistCol(vec3 rd){return skyLo(normalize(vec3(rd.x*.6,.32,rd.z*.6)))*1.25+vec3(.010,.010,.018);}
 vec3 atmos(vec3 col,vec3 P){
   vec3 ro=cameraPosition,v=P-ro; float d=length(v); vec3 rd=v/max(d,1e-4);
   if(uUnder>.5){
@@ -304,7 +308,8 @@ vec3 atmos(vec3 col,vec3 P){
   vec3 hz=hazeCol(rd);
   hz+=vec3(.010,.009,.020)*n*hf;
   // the far ends of the land dissolve into sea mist, and from the stars the world below is only a glow
-  if(P.y<200.){ float hl=ss(-470.,-640.,P.x); /* the mountains reach further: only their last few steps go */ f=max(f,max(ss(mix(590.,768.,hl),mix(735.,797.,hl),abs(P.z))*ss(coast(P.z)+200.,coast(P.z)+10.,P.x),ss(-2405.,-2437.,P.x))); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
+  if(P.y<200.){ /* the hills end at the rim of their map; the town and the beach go on into the haze */ if(P.x<coast(P.z)+200.)f=max(f,ss(1050.,1600.,d)); if(uCityW.z>.001)f=max(f,uCityW.z*ss(190.,300.,d)*ss(16.,34.,P.y)*step(-104.,P.x)); /* the road in the sky is only over one of the towns: near the seam it hides in the haze */ if(uCityW.x<.5)f=max(f,max(ss(768.,797.,abs(P.z))*ss(-560.,-640.,P.x),ss(-2405.,-2437.,P.x))); float up=ss(.12,.58,uSpace); f=max(f,up); hz=mix(hz,mix(vec3(.085,.050,.100),vec3(.028,.026,.062),ss(100.,-300.,P.x)),up); }
+  if(uCityW.y>.0005){float m=1.-exp(-max(d-2.5,0.)*uCityW.y);col=mix(col,hz,sat(f));f=m;hz=mistCol(rd);}
   col=mix(col,hz,sat(f));
   if(uCloudFog>.001){
     vec3 cc=mix(vec3(.62,.42,.42),vec3(.10,.085,.19),max(ss(200.,250.,ro.y),nightSky(rd)));
@@ -322,7 +327,7 @@ vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.
 // Vertex side: the dream can fold the western streets upward.
 const VLIB = /* glsl */`
 precision highp float; precision highp int;
-uniform float uTime,uFold; uniform vec3 uFocus; uniform float uMem[12];
+uniform float uTime,uFold; uniform vec4 uCityW; uniform vec3 uFocus; uniform float uMem[12];
 const float FX=-262.;
 vec3 foldP(vec3 p,inout vec3 n){
   float a=FX-p.x; if(uFold<.002||a<=0.||p.y>150.)return p;

@@ -3,7 +3,7 @@ const coast = z => 14 * Math.sin(z * .0083) + 6 * Math.sin(z * .0213 + 1.3);
 const TX0 = -640, TZ0 = -800, TS = 2.5, TN = 641;
 const trenchX = z => 665 + 28 * Math.sin(z * .011);
 const SEA_S = [0, 10, 30, 70, 130, 180, 330, 380, 520, 575, 2000], SEA_Y = [0, -.55, -1.9, -6, -11, -15, -29, -36, -38, -46, -60];
-const FLAT = [[-436, -100, -236, 240], [-245, -100, -345, -236], [-116, -60, -900, 900]];
+const FLAT = [[-580, -60, -4000, 4000]];
 const SITE = { konbini: [V3(-141, CITY_Y + .16, -17), V3(452, 0, 18), V3(555, 432, -151)] }; // city, seabed, asteroid (heights set below)
 function heightRaw(x, z) {
   const s = x - coast(z);
@@ -27,7 +27,7 @@ function heightRaw(x, z) {
     let q = 1e9; for (const [a, b, c, e] of FLAT) q = Math.min(q, Math.hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - e)));
     if (q > 0) h += sstep(6, 230, q) * (64 + 78 * (fbm2(x * .006, z * .006, 5) + .15)) + sstep(4, 30, q) * 2.2 * (fbm2(x * .05, z * .05, 3) + .5);
   }
-  { const w = sstep(TUN.z0 - 16, TUN.z0 + 3, z) * (1 - sstep(TUN.z1 - 3, TUN.z1 + 16, z)); if (w > 0) { const m = Math.max(sstep(8, 12, TUN.x - x), sstep(8, 12, x - TUN.x) * (1 - sstep(17, 44, x - TUN.x))); if (m > 0) h = Math.max(h, lerp(h, 12.2 + 1.6 * noise2(x * .09, z * .07), w * m)); } } // the spur of the hill the tunnel goes through
+  { const w = sstep(TUN.z0 - 16, TUN.z0 + 3, z) * (1 - sstep(TUN.z1 - 3, TUN.z1 + 16, z)); if (w > 0) { const m = Math.max(sstep(8, 11, TUN.x - x) * (1 - sstep(14.6, 18, TUN.x - x)), sstep(8, 12, x - TUN.x) * (1 - sstep(17, 44, x - TUN.x))); if (m > 0) h = Math.max(h, lerp(h, 12.2 + 1.6 * noise2(x * .09, z * .07), w * m)); } } // the spur of the hill the tunnel goes through
   return h;
 }
 // the western highlands, on a grid of their own that meets the first one at x = -640

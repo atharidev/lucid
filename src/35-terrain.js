@@ -41,7 +41,7 @@ const TRAIL = 'vec4 trailAt(vec3 P){float f=ss(48.,40.,max(abs(P.x-uFocus.x),abs
 // ---------- terrain material ----------
 const TMPN = V3();
 const terrainMat = mkMat({
-  vs: `varying vec3 vP,vN; void main(){vec4 w=modelMatrix*vec4(position,1.); vec3 n=normal; w.xyz=foldP(w.xyz,n); vP=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w;}`,
+  vs: `varying vec3 vP,vN; void main(){vec4 w=modelMatrix*vec4(position,1.); vec3 n=normal; if(uCityW.x>.5&&w.x<-572.&&w.y>3.98){w.y=3.98;n=vec3(0.,1.,0.);} w.xyz=foldP(w.xyz,n); vP=w.xyz; vN=n; gl_Position=projectionMatrix*viewMatrix*w;}`,
   fs: HUV + TRAIL + `uniform sampler2D uWMap;varying vec3 vP,vN;
   void main(){
     vec3 P=vP,N=normalize(vN),V=normalize(cameraPosition-P); float dist=length(cameraPosition-P);
@@ -49,8 +49,9 @@ const terrainMat = mkMat({
     vec3 alb; float ro=.9,ao=1.; vec3 emi=vec3(0.); float refl=1.; vec4 tr=trailAt(P); float city=(1.-ss(-103.,-101.,P.x))*(1.-ss(4.02,4.3,P.y));
     if(s<0.||P.y>-.3){
       if(city>.5){ // asphalt, wet or dry
-        float wt=wetAt(P); float pud=ss(.52,.62,n1.r*.62+n2.a*.38)*wt; vec4 n4=texture(uNoise,P.xz*3.7); float grain=mix(n4.b,.5,ss(6.,26.,dist)); vec2 pg=P.xz/vec2(9.,5.5),pi=floor(pg),pf=fract(pg); float pid=h21(pi),pw=ss(.0,.012,min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y))); float patchA=step(.80,pid);
-        alb=mix(vec3(.040,.042,.050),vec3(.062,.063,.070),n2.r)*(.75+.5*grain); alb*=mix(1.,.62,patchA*pw); alb*=mix(1.,.45,step(.80,pid)*(1.-pw)); { float ck=abs(texture(uNoise,P.xz*.045).r-.5)+.30*abs(n2.r-.5); alb*=1.-.6*ss(.016,.004,ck)*ss(40.,14.,dist); } alb+=.10*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud)*vec3(.5,.5,.55); alb=mix(alb,alb*.55,pud); alb*=1.-.55*tr.g;
+        vec3 H=home(P); n1=texture(uNoise,H.xz*.011);n2=texture(uNoise,H.xz*.083);
+        float wt=wetAt(P); float pud=ss(.52,.62,n1.r*.62+n2.a*.38)*wt; vec4 n4=texture(uNoise,H.xz*3.7); float grain=mix(n4.b,.5,ss(6.,26.,dist)); vec2 pg=H.xz/vec2(9.,5.5),pi=floor(pg),pf=fract(pg); float pid=h21(pi),pw=ss(.0,.012,min(min(pf.x,1.-pf.x),min(pf.y,1.-pf.y))); float patchA=step(.80,pid);
+        alb=mix(vec3(.040,.042,.050),vec3(.062,.063,.070),n2.r)*(.75+.5*grain); alb*=mix(1.,.62,patchA*pw); alb*=mix(1.,.45,step(.80,pid)*(1.-pw)); { float ck=abs(texture(uNoise,H.xz*.045).r-.5)+.30*abs(n2.r-.5); alb*=1.-.6*ss(.016,.004,ck)*ss(40.,14.,dist); } alb+=.10*step(.80,n4.g)*n4.a*ss(16.,3.,dist)*(1.-pud)*vec3(.5,.5,.55); alb=mix(alb,alb*.55,pud); alb*=1.-.55*tr.g;
         alb*=mix(mix(1.75,1.05,nightAt(P)),1.,wt); ro=mix(mix(.86,.44+.2*n2.a,wt),.045,pud); vec3 Nb=bump(N,P.xz*3.1,.26*(1.-pud)*ss(22.,3.,dist)+.004); Nb=bump(Nb,P.xz*.33,.05*(1.-pud)+.006);
         Nb=normalize(Nb+vec3(sin(P.x*9.+uTime*5.)*.004,0.,cos(P.z*8.+uTime*4.)*.004)*pud);
         vec3 env; if(uPlanarOn>.5&&wt>.02&&abs(uPlanarY-4.)<.01){float lod=mix(3.6,.0,pud)+ss(4.,90.,dist)*.6; vec2 off=Nb.xz*vec2(.055,.16)*(1.-.6*pud); float sk=(1.-pud)*(.018+.05*n3.r)*ss(1.5,9.,dist); env=planar(P,off,lod)*.34+planar(P,off+vec2(0.,sk),lod+.7)*.27+planar(P,off-vec2(0.,sk),lod+.7)*.22+planar(P,off+vec2(0.,sk*2.6),lod+1.6)*.17;} else env=envAt(P,Nb,V,ro);
@@ -116,7 +117,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), mkMat({
   fs: `varying vec3 vD;void main(){vec3 d=normalize(vD),c; 
     if(uUnder>.5)c=mix(uSpace>.5?vec3(.005,.007,.020):deepCol(cameraPosition.y+d.y*14.,d),cosmos(d),max(uDeepStar,uSpace*.75));
     else {c=uPass>.5&&uPass<1.5?mix(skyLo(d),cosmos(d),uSpace):skyFull(d); if(uCloudFog>.001){vec3 cc=mix(vec3(.62,.42,.42),vec3(.10,.085,.19),max(ss(200.,250.,cameraPosition.y),nightSky(d)));c=mix(c,cc,1.-exp(-uCloudFog*4.*exp(-abs(d.y)*1.5)));}}
-    gl_FragColor=vec4(c,1.);}`, side: THREE.BackSide, depthWrite: false }));
+    if(uCityW.y>.0005&&uUnder<.5)c=mix(c,mistCol(d),1.-exp(-uCityW.y*24.)); gl_FragColor=vec4(c,1.);}`, side: THREE.BackSide, depthWrite: false }));
 skyMesh.frustumCulled = false; skyMesh.renderOrder = 50; scene.add(skyMesh);
 
 // ---------- the cloud sea between the air and the stars ----------

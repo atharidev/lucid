@@ -10,6 +10,8 @@ const Tracks = (() => {
     const cl = !!o.closed, curve = new THREE.CatmullRomCurve3(pts, cl, 'centripetal'); curve.arcLengthDivisions = pts.length * 12; const len = curve.getLength(), n = Math.max(3, Math.round(len / ST)), P = curve.getSpacedPoints(n), T = [], R = [], Up = [], K = new Float32Array(n + 1), bank = new Float32Array(n + 1); if (cl) P.length = n; const N = P.length, st = len / n, at = i => cl ? (i + N * 4) % N : clamp(i, 0, N - 1);
     // the road to Ebisu runs level past the paddock and climbs before and after it
     if (id === 'toEbisu') { const y = P[104].y; for (let i = 0; i < N; i++) P[i].y += (y - P[i].y) * sstep(48, 90, i) * (1 - sstep(119, 154, i)); }
+    // the valley road leaves the town on level ground
+    if (id === 'hub') for (let i = 0; i < N; i++) P[i].y = lerp(4, P[i].y, sstep(-560, -700, P[i].x));
     // the passes leave their turning places level
     if (o.kind === 1) { const y0 = P[0].y, y1 = P[N - 1].y; for (let i = 0; i < 44; i++) { const w = 1 - sstep(13, 43, i); P[i].y += (y0 - P[i].y) * w; P[N - 1 - i].y += (y1 - P[N - 1 - i].y) * w; } }
     // the jump at Ebisu: the long climb ends in a lip, and the road falls away from under the car just before the bend
@@ -45,7 +47,7 @@ const Tracks = (() => {
     void Y; void H; F = { A, W, D, WN, YN, N_, KD }; }
   // the shaped height of a grid point whose wild height would be h
   function shape(x, z, h) { if (!F) field(); const i = Math.round((x - X0) / S), j = Math.round((z - Z0) / S); if (i < 0 || i >= NX || j < 0 || j >= NZ) return h; const k = j * NX + i; let b = h;
-    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e) * sstep(-580, -800, x), h, sstep(70, 228, e)); }
+    if (F.W[k] > 0) { const e = Math.sqrt(F.D[k]); b = lerp(F.A[k] / F.W[k] + (h - 60) * .22 * sstep(10, 120, e) * sstep(-580, -800, x), h, sstep(70, 228, e)); } if (x > -650) b = lerp(h, b, sstep(-575, -650, x));
     const g = F.N_[k]; if (g > 45) return b; const y = F.YN[k] / F.WN[k]; const r = clamp(Math.abs(b - y) * 1.5, 12, 41); return lerp(y - (g < 1.7 ? .5 : lerp(.42, .12, sstep(1.7, 5, g))), b, sstep(3.6, 3.6 + r, g)); }
   return { NX, NZ, clear: k => Math.min(F.N_[k], 46), kindAt: k => F.KD[k], L, by, courses, pads, pad, query, mk, shape, SPEC, X0, Z0 };
 })();

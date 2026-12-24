@@ -39,7 +39,7 @@
     vec3 col=mix(vec3(.78,.58,.38),vec3(.62,.50,.70),ss(1.5,2.2,q))*(.55+.7*b);col*=1.+uMem[9]*1.6;col+=uMem[9]*vec3(1.,.55,.18)*pow(b,4.)*1.4*(.7+.3*sin(uTime*.7+atan(vL.y,vL.x)*5.));vec3 C=vec3(${c.x}.,${c.y}.,${c.z}.),L=normalize(uSunDir+vec3(-.9,.25,.5));vec3 o=vP-C;float al=dot(o,L);float dd=length(o-L*al);if(al<0.&&dd<${pr}.)col*=.10+.9*ss(${pr * .93},${pr}.,dd);
     gl_FragColor=vec4(col,a*mix(.13*(1.-uNight),.9,uSpace)*(1.-uCloudFog));}` })); ring.lookAt(V3(.35, .86, -.36)); planet.position.copy(c); planet.quaternion.setFromUnitVectors(V3(0, 1, 0), V3(.35, .86, -.36).normalize()); ring.position.copy(c); for (const m of [planet, ring]) { m.renderOrder = 55; m.frustumCulled = false; scene.add(m); } ring.renderOrder = 56; Scenic.planet = [planet, ring];
 }
-addStatic(treeGeo[0], { mat: builtMat2 }); addStatic(treeGeo[1], { mat: builtMat2 });
+addStatic(treeGeo[0], { mat: builtMat2 }); const townTrees = addStatic(treeGeo[1], { mat: builtMat2 });
 
 // ---------- the road itself ----------
 {

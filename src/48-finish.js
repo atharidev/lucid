@@ -1,9 +1,8 @@
-const westChunks = []; // these can be folded into the sky, so they are never culled while that happens
-for (const [, g] of chunks) { const m = addStatic(g, { pad: 40 }); if (m && m.geometry.boundingSphere.center.x < -225) westChunks.push(m); }
-Roads.mount(); bakeLamps();
+for (const [key, g0] of chunks) { const g = Endless.split(key, g0); if (!g) continue; const m = addStatic(g, { pad: 40 }); if (m && m.geometry.boundingSphere.center.x < -225) westChunks.push(m); }
+Endless.mount(); Endless.guest(townTrees, 420); Roads.mount(); bakeLamps(); Endless.walls();
 // ---------- the town and the coast, seen from the hills: what stands behind a ridge is not drawn ----------
 const Distant = (() => {
-  const L = []; let at = 0, all = true; for (const m of scene.children) { if (!m.isMesh || m.isInstancedMesh || m.matrixAutoUpdate || m.parent !== scene) continue; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingSphere, b = g.boundingBox; if (!(s.radius < 160) || s.center.x < -640 || b.max.y > 170) continue; L.push({ m, k: m.layers.mask, x: s.center.x, z: s.center.z, r: s.radius, top: b.max.y, on: true }); }
+  const L = []; let at = 0, all = true; for (const m of scene.children) { if (!m.isMesh || m.isInstancedMesh || m.matrixAutoUpdate || m.userData.tile && (m.position.x || m.position.z) || m.parent !== scene) continue; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox(); const s = g.boundingSphere, b = g.boundingBox; if (!(s.radius < 160) || s.center.x < -640 || b.max.y > 170) continue; L.push({ m, k: m.layers.mask, x: s.center.x, z: s.center.z, r: s.radius, top: b.max.y, on: true }); }
   const clearTo = (c, x, y, z) => { const n = 26; for (let i = 1; i < n; i++) { const t = i / n * .94, X = c.x + (x - c.x) * t, Z = c.z + (z - c.z) * t; if (terrainY(X, Z) > c.y + (y - c.y) * t + 1) return false; } return true; };
   const put = (o, on) => { if (o.on !== on) { o.on = on; o.m.layers.mask = on ? o.k : 0; } };
   // three points along the skyline of each piece; one that can be seen is enough

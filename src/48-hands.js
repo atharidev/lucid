@@ -43,7 +43,7 @@ const Hands = (() => {
   // soft black leather. The forearm is a closed shape that thins out into the dark: q hand space, w metres past the wrist
   const vs = 'attribute vec3 aF;varying vec3 vF;attribute vec2 aH;varying vec3 vP,vN,vQ;varying vec2 vH;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vQ=position;vN=mat3(modelMatrix)*normal;vH=aH;vF=aF;gl_Position=projectionMatrix*viewMatrix*w;}';
   // a driving glove: suede in the palm, close-woven cloth on the back, sewn along the sides of the fingers
-  const fs = `varying vec3 vP,vN,vQ,vF;varying vec2 vH;uniform float uShow,uCab;float ln(float d,float w){return clamp((w-abs(d))/(fwidth(d)+1e-5)+.5,0.,1.);}
+  const fs = `varying vec3 vP,vN,vQ,vF;varying vec2 vH;uniform float uShow,uCab,uCut;float ln(float d,float w){return clamp((w-abs(d))/(fwidth(d)+1e-5)+.5,0.,1.);}
   vec3 gloveA(vec3 q,vec3 n,float cav,out float ro,out vec3 bump,out float nap){vec3 a=abs(n);vec2 u=a.x>a.y&&a.x>a.z?q.yz:a.y>a.z?q.xz:q.xy;float d=length(cameraPosition-vP),near=ss(1.1,.35,d);float g=texture(uNoise,u*6.).r,h=texture(uNoise,u*70.+.3).b; float back=ss(-.06,.06,vF.y),fin=step(0.,vF.x);
     vec3 c=mix(vec3(.030,.030,.032),vec3(.074,.078,.088),back); c*=.88+.24*g; nap=1.-back; ro=mix(.96,.80,back);
     vec2 w=fract(u*520.)-.5;float wv=(1.-abs(w.x)*.7)*(1.-abs(w.y)*.7);c*=mix(1.,mix(1.,.62+.62*wv,near*ss(.55,.2,fwidth(u.x*520.)+fwidth(u.y*520.))),back); c*=1.+(h-.5)*.35*near*(1.-back);
@@ -52,11 +52,11 @@ const Hands = (() => {
     float kn=ss(.40,.30,abs(vF.x-.0))*step(vF.z,3.5)*fin*ss(.30,.45,vF.y);c=mix(c,vec3(.024,.024,.027),kn*.85); // suede over the knuckles
     float cu=vH.y;c=mix(c,vec3(.022,.022,.025),ss(.036,.038,cu)*ss(.066,.064,cu)); c*=1.-.5*(ln(cu-.037,.0009)+ln(cu-.065,.0009));
     bump=vec3(h,g,texture(uNoise,u*70.+.61).b)-.5;bump*=.22*near;return c*mix(.55,1.,step(.01,uCab))*mix(.28,1.,cav);}
-  void main(){ float k=1.-ss(.030,.125,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro,nap;vec3 al=gloveA(vQ,N,vH.x,ro,bp,nap);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp);float ed=pow(1.-max(dot(N,V),0.),2.2);al+=al*ed*mix(.7,2.,nap);
+  void main(){ float k=1.-ss(.030,.125,vH.y),A=k*k*(3.-2.*k)*uShow; if(A<.012||vH.y>uCut)discard; vec3 V=normalize(cameraPosition-vP),N=normalize(vN),bp;float ro,nap;vec3 al=gloveA(vQ,N,vH.x,ro,bp,nap);if(dot(N,V)<0.)N=-N;vec3 M=normalize(N+bp);float ed=pow(1.-max(dot(N,V),0.),2.2);al+=al*ed*mix(.7,2.,nap);
     vec3 c=shade(vP,M,V,al,ro,0.,mix(.45,1.,vH.x)); float ng=nightAt(vP);
     if(uCab>.01)c+=al*(cabL(transpose(mat3(uCarM)),(uCarM*vec4(vP,1.)).xyz+vec3(0.,.5,0.),M)*.85+vec3(.62,.40,.26)*uCab*.22);
     c+=uGlowC*pow(max(1.-max(dot(N,V),0.),0.),mix(3.,2.2,step(.01,uCab)))*mix(.075,.055,step(.01,uCab))*k; c*=.25+.75*k; // no light where it goes
     gl_FragColor=vec4(atmos(c,vP),A);}`;
-  const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab } }, vs, fs });
+  const mat = (cab = 0) => mkMat({ side: THREE.FrontSide, transparent: true, uniforms: { uShow: { value: 1 }, uCab: { value: cab }, uCut: { value: 9 } }, vs, fs });
   return { geo, grip, free, mat };
 })();

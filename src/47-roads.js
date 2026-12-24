@@ -48,5 +48,5 @@ const Roads = (() => {
     return drop(t, k, side, 9) > 1.6 ? { off: 1.1, kind: 2 } : null; });
   const mounted = []; function mount() { for (const g of stuff.values()) { const m = addStatic(g, { pad: 2 }); if (!m) continue; scene.remove(m); group.add(m); const s = m.geometry.boundingSphere; mounted.push([m, s.center, s.radius]); } stuff.clear(); for (const p of pieces) { const s = p.geometry.boundingSphere; mounted.push([p, s.center, s.radius]); } }
   const away = []; lean.push((on, c) => { if (on) { if (group.visible) for (const [m, s, r] of mounted) if (m.visible && Math.hypot(s.x - c.x, s.z - c.z) - r > (m.material === mat ? 260 : 90)) { m.visible = false; away.push(m); } } else { for (const m of away) m.visible = true; away.length = 0; } });
-  return { group, mat, walls, xy, near, self, drop, geo, mount, update(c) { const on = group.visible = c.x < 0 && c.y > -4 && U.uFold.value < .01; if (on) for (const [m, s, r] of mounted) m.visible = Math.hypot(s.x - c.x, s.z - c.z) - r < (m.material === mat ? 820 : 520); } };
+  return { group, mat, walls, xy, near, self, drop, geo, mount, update(c) { const on = group.visible = c.x < 0 && c.y > -4 && (U.uFold.value < .01 || c.x < -430); if (on) for (const [m, s, r] of mounted) m.visible = (s.x > -600 || !U.uCityW.value.x) && Math.hypot(s.x - c.x, s.z - c.z) - r < (m.material === mat ? 820 : 520); } };
 })();

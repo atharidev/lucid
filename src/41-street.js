@@ -63,7 +63,7 @@ const Street = (() => {
     for (const X of [-215, -345]) { const w = 4; signal(X + w + .55, 2 - 5.6, 0, 1, 3.6); signal(X - w - .55, 2 + 5.6, 0, -1, -3.6); signal(X - w - .5, 2 + 5.7, 1, 1, 3.2); signal(X + w + .5, 2 - 5.7, 1, -1, -3.2); } signal(-122.6, 7.7, 0, -1, -3.6); signal(-113.4, -3.7, 0, 1, 3.6);
     for (const [n, w] of NS) for (const [e, h] of EW) { if (n === -118 || r.chance(.35)) continue; if (h < 9) sign(n + w / 2 + .4, e + h / 2 + .7, 0, Atlas.stop, .72); if (r.chance(.6)) sign(n - w / 2 - .4, e - h / 2 - .7, Math.PI, r.pick(Atlas.road), .62); }
     // tall houses between the town and its tower, and the tower
-    [[-452, -44, 15, 13, 17], [-455, 47, 16, 13, 21], [-452, -88, 14, 12, 12], [-454, 92, 14, 13, 14], [-451, -140, 13, 12, 18], [-453, 146, 15, 12, 11]].forEach(([x, z, w, d, f]) => Scenic.building(x, z + d / 2, 0, w, d, terrainY(x, z) - 1.5, f, 'office')); Street.tower = tower(-486, 2, 112);
+    [[-452, -21, 15, 13, 17], [-455, 27, 16, 13, 21]].forEach(([x, z, w, d, f]) => Scenic.building(x, z + d / 2, 0, w, d, terrainY(x, z) - 1.5, f, 'office')); Street.tower = tower(-486, 2, 112);
   }
   return { pane, side, bike, rail, lantern, garland, dress, WARM };
 })();
