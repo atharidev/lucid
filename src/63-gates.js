@@ -59,7 +59,7 @@ const Gates = (() => {
   const eyeOff = V3(), pt = V3(), last = V3(1e9, 0, 0); let cool = 0, told = null, turn = 0, passed = 0; const Ey = V3();
   function cross(dt) {
     cool -= dt; const drive = P.mode === 'drive', body = drive ? Car.pos : P.pos, inside = drive ? Cam.view === 1 : !Cam.out; pt.copy(body); if (inside) pt.add(eyeOff); if (Replay.on || Game.state !== 'play') { last.set(1e9, 0, 0); return; }
-    const jump = last.distanceToSquared(pt) > 64; if (!jump && cool <= 0) for (const e of L) for (const s of [e.A, e.B]) { if (Math.abs(s.p.x - pt.x) > 16 || Math.abs(s.p.y - pt.y) > 9 || (e.door || e.dust) && drive) continue; local(s, last, a); local(s, pt, b); if (a.z > 0 && b.z <= 0 && Math.abs(b.x) < e.w + .1 && b.y > -1 && b.y < e.H + (e.door ? 0 : 1)) { go(s); last.copy(pt.copy(body)); if (inside) last.add(eyeOff); return; } }
+    const jump = last.distanceToSquared(pt) > 64; if (!jump && cool <= 0) for (const e of L) for (const s of [e.A, e.B]) { if (Math.abs(s.p.x - pt.x) > 16 || Math.abs(s.p.y - pt.y) > 9 || e.door && drive) continue; local(s, last, a); local(s, pt, b); if (a.z > 0 && b.z <= 0 && Math.abs(b.x) < e.w + .1 && b.y > -1 && b.y < e.H + (e.door ? 0 : 1)) { go(s); last.copy(pt.copy(body)); if (inside) last.add(eyeOff); return; } }
     last.copy(pt);
   }
   function go(s) {

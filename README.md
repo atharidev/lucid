@@ -4,7 +4,7 @@ A calm first-person game inside a lucid dream: a coastal city at night, a beach 
 
 The dream begins in the rain outside a 7-Eleven, where the cars are waiting: Mazda RX-7 (FD3S), Nissan Skyline GT-R (R34), Toyota Supra RZ, Honda NSX, Nissan Silvia (S15) and Toyota Sprinter Trueno (AE86). Each has its own engine sound, gearing and weight. Get in, and your hands lock the steering wheel onto its hub before the engine starts.
 
-The 7-Eleven is open: take things off the shelves, pay at the counter, heat a lunch, fill the noodles, then eat, drink or use what you bought. Dream weapons turn whatever they touch to light. Beside the track gates stands an arch between two hourglasses, the way into **Dustline**: five against five, or a night of waves, inside a giant hourglass. The sand climbs, and when it runs out the glass turns over and everyone falls into the other half.
+The 7-Eleven is open: take things off the shelves, pay at the counter, heat a lunch, fill the noodles, then eat, drink or use what you bought. Dream weapons turn whatever they touch to light. Beside the track gates, and as wide as they are, stands an arch between two hourglasses (walk or drive in), the way into **Dustline**: a team match, a ring of light to hold, a gun ladder, or a night of waves, inside a giant hourglass. Right mouse button aims, the wheel changes weapons. The sand climbs, and when it runs out the glass turns over and everyone falls into the other half.
 
 Plays with keyboard and mouse, with a controller (every button can be changed) and by touch on phones and tablets.
 

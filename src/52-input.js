@@ -8,7 +8,7 @@ document.body.dataset.dev = I.dev;
 // where the keys mean what they mean: at the wheel, on foot, in the hourglass
 const ctx = () => typeof Dust !== 'undefined' && Dust.on ? 'dust' : P.mode === 'drive' || Game.state === 'replay' ? 'drive' : 'foot';
 const KEYEV = { KeyE: 'use', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyT: 'time', KeyX: 'again', KeyB: 'replay', KeyC: 'call', KeyQ: 'next', KeyG: 'throw' };
-const KEYCTX = { drive: { KeyR: 'up', KeyF: 'down', KeyH: 'lamps' }, foot: { KeyR: 'reload', KeyF: 'melee', KeyZ: 'crouch' }, dust: { KeyR: 'reload', KeyF: 'melee', KeyV: 'melee', KeyC: 'crouch', KeyZ: 'crouch', KeyT: 'special', KeyE: 'use', KeyB: '', KeyX: 'streak', KeyP: '', Tab: 'score' } };
+const KEYCTX = { drive: { KeyR: 'up', KeyF: 'down', KeyH: 'lamps' }, foot: { KeyR: 'reload', KeyF: 'melee', KeyZ: 'crouch' }, dust: { KeyR: 'reload', KeyF: 'melee', KeyV: 'melee', KeyC: 'crouch', KeyZ: 'crouch', KeyT: 'special', KeyE: 'use', KeyQ: 'swap', KeyB: '', KeyX: 'streak', KeyP: '', Tab: 'score' } };
 const keyEvent = c => { const m = KEYCTX[ctx()][c]; if (m !== undefined) return m; if (/^Digit[1-9]$/.test(c)) return 'slot' + c[5]; return KEYEV[c]; };
 let lockWanted = false, lockBlocked = false;
 const playing = () => Game.state === 'play' || Game.state === 'replay' || Game.state === 'photo';
@@ -24,17 +24,25 @@ const letGo = () => { I.keys.clear(); I.mouse = 0; I.drag = false; if (typeof To
 addEventListener('blur', letGo); document.addEventListener('visibilitychange', () => { if (document.hidden) letGo(); });
 function wantLock() {
   if (I.touch || lockBlocked || document.pointerLockElement === canvas) return; lockWanted = true;
-  try { const p = canvas.requestPointerLock({ unadjustedMovement: false }); if (p && p.catch) p.catch(() => { lockWanted = false; }); } catch { lockBlocked = true; lockWanted = false; }
+  try { const p = canvas.requestPointerLock({ unadjustedMovement: false }); if (p && p.catch) p.catch(() => { lockWanted = false; clearTimeout(wantLock.t); if ((wantLock.n = (wantLock.n || 0) + 1) < 4) wantLock.t = setTimeout(() => { if (playing() && !I.locked) wantLock(); }, 700); }); /* right after Escape the browser says no for a second: ask again */ } catch { lockBlocked = true; lockWanted = false; }
 }
 document.addEventListener('pointerlockerror', () => { lockWanted = false; I.lockN = (I.lockN || 0) + 1; if (I.lockN > 3) lockBlocked = true; });
-document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === canvas; if (I.locked && !on && lockWanted && playing()) Game.settings(true); I.locked = on; if (on) { lockWanted = true; I.lockN = 0; } else I.mouse = 0; });
+document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === canvas; if (I.locked && !on && lockWanted && playing()) Game.settings(true); I.locked = on; if (on) { lockWanted = true; I.lockN = 0; wantLock.n = 0; } else I.mouse = 0; });
 canvas.addEventListener('pointerdown', e => { if (!playing() || e.pointerType === 'touch') return; setDev('key'); if (Game.state === 'photo' && I.locked) { press('shoot'); return; } if (!I.locked) { if (!lockBlocked) wantLock(); I.drag = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } if (!lockBlocked) return; } });
-addEventListener('mousedown', e => { if (!playing() || !I.locked && !lockBlocked || e.target !== canvas) return; I.mouse |= 1 << e.button; if (e.button === 0) press('fire'); if (e.button === 1) { press('melee'); e.preventDefault(); } });
-addEventListener('mouseup', e => { I.mouse &= ~(1 << e.button); });
+// I.mouse is what the browser calls `buttons`: 1 left, 2 right, 4 middle. Control and a click is the right button of a one-button mouse
+const held = e => { const b = e.buttons; return e.ctrlKey && b & 1 ? b & ~1 | 2 : b; };
+addEventListener('mousedown', e => { if (!playing() || !I.locked && !lockBlocked || e.target !== canvas) return; I.mouse = held(e); if (e.button === 0 && !e.ctrlKey) press('fire'); if (e.button === 2 || e.button === 0 && e.ctrlKey) press('aim'); if (e.button === 1) { press('melee'); e.preventDefault(); } });
+addEventListener('mouseup', e => { I.mouse &= held(e); });
 addEventListener('pointerup', e => { if (e.pointerType !== 'touch') I.drag = false; });
 addEventListener('pointermove', e => { if (!playing() || e.pointerType === 'touch') return; if (I.locked || I.drag) { const k = store.s.sens / 100 * .0022 * aimSlow(); let dx = e.movementX || 0, dy = e.movementY || 0; if (Math.abs(dx) > 300 || Math.abs(dy) > 300) dx = dy = 0; I.lx += dx * k; I.ly += dy * k * (store.s.inv ? -1 : 1); if (dx || dy) { I.idle = 0; setDev('key'); } } });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-canvas.addEventListener('wheel', e => { if (Game.state === 'photo') { Game.zoom(Math.exp(e.deltaY * .001)); e.preventDefault(); } else if (playing()) { e.preventDefault(); if (ctx() !== 'drive' && typeof Hand !== 'undefined' && (Hand.armed || ctx() === 'dust')) { I.wh = (I.wh || 0) + e.deltaY; if (Math.abs(I.wh) > 60) { press(I.wh > 0 ? 'next' : 'prev'); I.wh = 0; } } else Cam.zoom = clamp(Cam.zoom * Math.exp(e.deltaY * .001), .55, 1.9); } }, { passive: false });
+// the wheel: one notch is one thing further, whatever a notch is worth on this mouse; a long stroke on a trackpad goes on at a steady pace
+const Wh = { t: -1e9, sum: 0, last: -1e9 };
+addEventListener('wheel', e => {
+  if (!playing()) return; e.preventDefault(); const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); if (!d) return; setDev('key');
+  if (Game.state === 'photo') { Game.zoom(Math.exp(d * .001)); return; } if (ctx() === 'drive') { Cam.zoom = clamp(Cam.zoom * Math.exp(d * .001), .55, 1.9); return; }
+  const n = performance.now(), fresh = n - Wh.t > 130 || d * Wh.sum < 0; Wh.t = n; Wh.sum = fresh ? d : Wh.sum + d; if (fresh ? n - Wh.last > 70 : Math.abs(Wh.sum) > 110 && n - Wh.last > 170) { Wh.last = n; Wh.sum = d > 0 ? 1e-6 : -1e-6; press(d > 0 ? 'next' : 'prev'); }
+}, { passive: false });
 // looking down a sight slows every way of looking alike
 const aimSlow = () => typeof Hand !== 'undefined' ? Hand.slow : 1;
 
@@ -55,7 +63,7 @@ const Pad = (() => {
     for (let i = 0; i < 16; i++) st.b[i] = v(m[i]); if (tr.length > 1) { st.b[6] = (g.axes[tr[0]] + 1) / 2; st.b[7] = (g.axes[tr[1]] + 1) / 2; }
     if (g.axes.length >= 8 && g.buttons.length < 14) { st.b[14] = g.axes[6] < -.5 ? 1 : 0; st.b[15] = g.axes[6] > .5 ? 1 : 0; st.b[12] = g.axes[7] < -.5 ? 1 : 0; st.b[13] = g.axes[7] > .5 ? 1 : 0; } return [g.axes[0], g.axes[1], g.axes[sx[0]] || 0, g.axes[sx[1]] || 0];
   }
-  const EV = { drive: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' }, foot: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'prev', 5: 'next', 7: 'fire', 8: 'photo', 11: 'view', 12: 'throw', 13: 'empty', 14: 'time', 15: 'replay' }, dust: { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'next', 4: 'throw', 5: 'special', 7: 'fire', 8: 'score', 11: 'melee', 12: 'streak', 13: 'prev', 14: 'prev', 15: 'next' } };
+  const EV = { drive: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' }, foot: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'prev', 5: 'next', 7: 'fire', 8: 'photo', 11: 'view', 12: 'throw', 13: 'empty', 14: 'time', 15: 'replay' }, dust: { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'next', 4: 'throw', 5: 'special', 7: 'fire', 8: 'score', 11: 'melee', 12: 'streak', 13: 'use', 14: 'prev', 15: 'next' } };
   function read(dt) {
     const g = find(); if (!g) { if (gp) { gp = null; if (I.pad) { setDev(COARSE ? 'touch' : 'key'); if (Game.state === 'play') { Game.settings(true); } } } return; }
     if (!gp || g.id !== id) meet(g); gp = g; const S = store.s, ax = raw(g), map = S.padMap || []; const src = st.b.slice(); const b = i => src[map[i] ?? i] || 0;
@@ -99,7 +107,7 @@ const Nav = (() => {
 function readInput(dt) {
   const k = c => I.keys.has(c) ? 1 : 0; let x = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), y = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown');
   I.steer = -x; I.thr = Math.max(0, y); I.brk = Math.max(0, -y); I.analog = false; I.jump = !!k('Space'); I.shift = !!(k('ShiftLeft') || k('ShiftRight')); I.crouch = !!(k('KeyZ') || ctx() === 'dust' && k('KeyC')); I.crouchPad = false; I.photoRoll = k('KeyR') - k('KeyF');
-  I.fire = !!(I.mouse & 1); I.aim = !!(I.mouse & 2);
+  I.fire = !!(I.mouse & 1); { const m = !!(I.mouse & 2); if (store.s.aimBtn === 'press') { if (took('aim')) I.aimOn = !I.aimOn; if (I.shift || ctx() === 'drive') I.aimOn = false; } else { I.aimOn = m; took('aim'); } I.aim = !!I.aimOn; }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.mx = x; I.my = y;
   Touch.read(dt); Pad.read(dt); I.crouch ||= I.crouchPad;
   if (I.ev.length > 12) I.ev.length = 0; I.idle += dt; I.idleLook = I.lx || I.ly ? 0 : (I.idleLook || 0) + dt; if (I.mx || I.my || I.jump || I.fire) I.idle = 0;
