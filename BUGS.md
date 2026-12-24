@@ -38,6 +38,7 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 30 | All six cars had the same plain wheel, and hands lay on it without gripping | cockpits | fixed: six racing wheels, fingers close round the rim at every angle |
 | 31 | The wheel waiting to be fitted lay half inside the dashboard | cockpits | fixed: each car has its own clear place |
 | 32 | (made and caught in this pass) town cars vanished for good after a person crossed in front of them | town traffic | fixed |
+| 33 | (made and caught in this pass) the loose wheel stuck out through the windscreen of every parked car | all six cars | fixed: its place is measured against the dash and the glass |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 
@@ -49,4 +50,4 @@ Menus, travel, saving and loading, 3,470 reckless drives over the whole map, 96 
 
 After fixes 21 to 24 (found while filming the trailer): menus, replay, world edges and the black-frame check again without a fault; 4,969 more reckless drives, 7 stuck, six of them on the steep earth around the coast tunnel; town and meet at night in rain, Haruna summit, Ebisu, Meihan and the coast at 60 frames a second at 1920x1080, High.
 
-After 25 to 32: menus (every control, travel, replay, saving), gamepad, window sizes, all six cars entered and left, sea and space; 5,194 reckless drives, 6 stuck, 5 of them on the steep earth around the coast tunnel; 14,400 steps of town crowd and traffic; the black-frame check at night in rain; 60 frames a second at 1920x1080, High, in six places. Worst single frame 30 ms, at the car meet.
+After 25 to 33: menus (every control, travel, replay, saving), gamepad, window sizes, all six cars entered and left, sea and space; 5,194 reckless drives, 6 stuck, 5 of them on the steep earth around the coast tunnel; 14,400 steps of town crowd and traffic; the black-frame check at night in rain; 60 frames a second at 1920x1080, High, in six places. Worst single frame 30 ms, at the car meet.
