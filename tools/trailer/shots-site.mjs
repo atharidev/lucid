@@ -1,0 +1,22 @@
+// shots taken inside the two other games. LT: seconds from the first kept frame
+const APEX = { page: 'apex', cv: '#screen', ready: `document.querySelector('#load').hidden`, go: `QA.state==='drive'&&QA.game&&QA.game.elapsed>=0`, settle: 200 };
+const apex = (car, map, mode, o, lens, more = '') => ({ ...APEX, k: 1.5, ...o, save: { 'athari.apex.1': { car, map, mode, quality: 2, startup: 'off', adaptive: false, view: o.view ?? 6, hud: false, weather: o.weather || 'clear', time: o.time || 'dusk', traffic: 0, volume: 90, builds: Array(49).fill(o.build ?? 2), ...(o.opt || {}) } },
+  begin: `QA.action('drive');for(let i=0;i<200&&QA.state!=='drive';i++){document.querySelector('#skipStart')?.click();await new Promise(r=>setTimeout(r,100));}`,
+  set: `const g=QA.game,V=QA.stage.cam.position.constructor,cam=QA.stage.cam,up=cam.updateProjectionMatrix.bind(cam);QA.controls.look=()=>[0,0];QA.controls.read=dt=>window.DRV?DRV(dt):QA.bot(g.me,g.drivers,g.track,g.settings.wet,dt);
+   const root=()=>{const i=QA.stage.items.get(g.me);return (i.near||i.far).mesh.root;},T3=root().quaternion.constructor;window.RT=(x,y,z)=>{const r=root(),f=new V(0,0,-1).applyQuaternion(r.quaternion),a=Math.atan2(-f.x,-f.z);return new V(Math.cos(a)*x+Math.sin(a)*z,y,-Math.sin(a)*x+Math.cos(a)*z).add(r.position);};if(window.DRV0)0;
+   window.LOOK=(p,l,fov,roll=0)=>{cam.up.set(0,1,0);cam.position.copy(p);cam.lookAt(l);if(roll)cam.rotateZ(roll);cam.fov=fov;cam.near=.06;};
+   cam.updateProjectionMatrix=()=>{const t=LT,q=g.me.state,S=QA.stage;${lens}up();cam.updateMatrixWorld();};${more}`, });
+const DUST = { page: 'dustline', cv: '#world', ready: `!!document.querySelector('#play')&&!document.querySelector('#play').disabled`, begin: `QA.deploy();`, go: `QA.state==='playing'&&!!QA.view?.sky`, settle: 2500, save: { dustline: { quality: 'Sharp', volume: 90, motion: 70, fov: 74, meter: false } } };
+// the player walks a list of places by the game's own movement; the other side waits elsewhere, so nobody is shot at
+const dust = (o, x, z, yaw, way, tick = '') => ({ ...DUST, ...o, set: `document.hasFocus=()=>true;const m=QA.m,me=m.me,c=QA.c;for(const u of m.units)if(u!==me&&(u.team!==me.team||${o.solo?1:0})){u.inactive=true;u.hp=0;u.up=1e9;u.x=0;u.z=-60;}Object.assign(me,{x:${x},z:${z},y:0,vx:0,vz:0,yaw:${yaw},pitch:0});const W=${JSON.stringify(way)};let i=0;const st=m.step.bind(m);m.step=(dt)=>{const t=window.LT??-9,k={f:0,s:0,sprint:false,aim:false,fire:false,jump:false,duck:false};me.hp=100;if(i<W.length){const w=W[i],dx=w[0]-me.x,dz=w[1]-me.z;if(Math.hypot(dx,dz)<1.1)i++;const e=Math.atan2(dx,-dz)-me.yaw;me.yaw+=Math.atan2(Math.sin(e),Math.cos(e))*(1-Math.exp(-dt*3.6));k.f=1;k.sprint=true;}${tick};st(dt,k);};window.SAY=()=>[me.x.toFixed(1),me.z.toFixed(1),me.yaw.toFixed(2),m.units.map(u=>u.team+':'+u.x.toFixed(0)+','+u.z.toFixed(0)).join(' ')].join(' ');` });
+export const sites = {
+  a1: apex(7, 0, 'race', { len: 3, pre: 6, time: 'night', weather: 'rain', look: 6 }, `LOOK(RT(-2.5+t*.35,.42,-4.9+t*.5),RT(.5,.62,1.5),46);`),
+  a2: apex(6, 0, 'drive', { len: 2.4, pre: 5, time: 'night', view: 2, look: 6, opt: { auto: false, hands: true } }, ``, `let k=0;window.DRV=dt=>{const b=QA.bot(g.me,g.drivers,g.track,0,dt);b.shift=0;b.gear=null;b.gas=1;b.brake=0;const S=g.me.state;if(LT<-.2&&S.rpm>6200&&S.gear<3)b.shift=1;if(!k&&LT>.55){k=1;b.shift=1;}return b;};window.SAY=()=>JSON.stringify([g.me.state.gear,g.me.state.rpm|0,g.me.state.v|0]);`),
+  a3: apex(12, 1, 'race', { len: 3, pre: 9, time: 'dawn', look: 6 }, `LOOK(RT(-2.7+t*.35,.8+t*.1,5.2-t*.4),RT(.5,.7,-3),50);`),
+  a4: apex(31, 2, 'race', { len: 3, pre: 8, time: 'day', look: 6 }, `LOOK(RT(2.7-t*.25,.5+t*.05,4.6-t*.5),RT(-.35,.62,-2.5),48);`),
+  a5: apex(11, 1, 'race', { len: 3, pre: 7, time: 'day', weather: 'rain', look: 6 }, `LOOK(RT(-5.6,.75,-.9+t*.5),RT(.2,.62,-.1+t*.2),36);`),
+  b1: dust({ len: 3.4, pre: 1.2, look: 10 }, 21, 14, -.6, [[18, 7], [8, 3], [8, -1], [4, -7]], `if(t>1.9&&t<2.2)k.duck=true;`),
+  b2: dust({ solo: 1, len: 3.2, pre: 1.6, look: 10 }, -20.6, 11.4, .55, [], `me.yaw=.9-.34*Math.min(1,Math.max(0,t/2.6));me.pitch=-.01;k.aim=t>.5;k.fire=t>1.7&&t<2.05;k.f=t<.4?.6:0;`),
+  b4: dust({ len: 3.4, pre: 1.2, look: 10 }, 0, 14, .8, [[3, 8], [4, 7], [4, -6], [9, -9], [12, -13]], `if(t>1.5&&t<1.8)k.duck=true;`),
+  b3: dust({ len: 3.4, pre: 1.6, look: 10 }, 1, 26, 0, [[2, 17], [8, 11], [8, 6], [4, 1], [5, -7]], `if(t>1.2&&t<1.28)k.jump=true;`),
+};

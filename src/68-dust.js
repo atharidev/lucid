@@ -12,7 +12,8 @@ var Dust = (() => {
   // ---- what is seen in here: only what belongs to the glass
   const keep = () => new Set([...Glass.group, skyMesh, Fx.mesh, Motes.mesh, Dreamer.rig, ...Shots.stuff, ...pool.flatMap(f => [f.m, f.g])]);
   function hideAll() { const K = keep(), h = []; for (const o of scene.children) if (o.visible && !K.has(o) && !(o.isGroup && o.children[0]?.layers.mask === 4 && o.children[0].renderOrder === 3)) { o.visible = false; h.push(o); } return h; }
-  function peek(on) { if (D.on) return; if (on) { hid = hideAll(); Glass.show(true); Glass.draw(0); U.uWet.value.set(1, 0); } else { Glass.show(false); for (const o of hid) o.visible = true; hid = []; } }
+  const wet0 = new THREE.Vector2(0, 1);
+  function peek(on) { if (D.on) return; if (on) { hid = hideAll(); Glass.show(true); Glass.draw(0); wet0.copy(U.uWet.value); U.uWet.value.set(1, 0); } else { U.uWet.value.copy(wet0); Glass.show(false); for (const o of hid) o.visible = true; hid = []; } }
 
   // ---- in and out
   function enter() {
