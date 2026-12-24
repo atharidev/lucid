@@ -21,7 +21,7 @@ export const edl = [
   { id: 'k05f', at: 40, n: 90, ev: .12, vol: 1.0 },
   { id: 'k05d', at: 24, n: 102, ev: .06, vol: 1.0 },
   { id: 'k05b', at: 12, n: 60, ev: .16, vol: 1.0 },
-  { id: 'k05', at: 118, n: 66, ev: .16, vol: 1.0 },
+  { id: 'k05', at: 128, n: 62, ev: .16, vol: 1.0 },
   { id: 'p0', at: 8, n: 84, ev: .16, vol: 1.4, hit: ['carDoor', 1.2] },
   { id: 'p3', at: 8, n: 66, ev: .22, vol: 1.4 },
   { id: 'p5', at: 8, n: 66, ev: .10, vol: 1.4 },
@@ -54,6 +54,6 @@ export const edl = [
   { id: 'b2', at: 30, n: 96, ev: .10, vol: 1.0 },
   // and then nothing
   { id: 'black', at: 0, n: 66, ev: 0, vol: 0 },
-  { id: 'k09', at: 0, n: 840, ev: .14, vol: 1.2, fadeIn: 50, cap: 'Then morning comes.', capAt: 78, capN: 144, cap2: 'What will you carry back?', cap2At: 246, cap2N: 162, title: 'PROJECT LUCID|Play free in your browser|games.athari.dev', titleAt: 456, fadeOut: 80 },
+  { id: 'k09', at: 0, n: 840, ev: .14, vol: 1.2, fadeIn: 50, cap: 'Then morning comes.', capAt: 78, capN: 144, cap2: 'What will you carry back?', cap2At: 246, cap2N: 162, cap2X: -.12, title: 'PROJECT LUCID|Play free in your browser|games.athari.dev', titleAt: 456, fadeOut: 80 },
 ];
 console.error((edl.reduce((s, c) => s + c.n, 0) / 60).toFixed(1) + ' s');
