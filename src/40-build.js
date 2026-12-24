@@ -87,8 +87,6 @@ const Atlas = (() => {
 // ---------- geometry builder: whole districts become a handful of draw calls ----------
 const T_ = { plain: 0, facade: 1, concrete: 2, paver: 3, sign: 4, print: 5, floor: 6, shutter: 7, wood: 8, paint: 9, neon: 10, rock: 11, leaf: 12, steel: 13, ceil: 14, tile: 15, sea: 16, cloth: 17, decal: 18, shop: 19, signal: 20 };
 // The numbers lie in plain typed lists that grow as they fill: nv corners, ni indices. (Ordinary lists cost three times the memory, and a phone has none to spare.)
-// gives a list's memory back at once instead of whenever the browser tidies up
-const giveBack = a => { if (a && a.length && a.byteLength === a.buffer.byteLength && a.buffer.transfer) a.buffer.transfer(0); };
 class Geo {
   constructor() { this.free(); this.col = [255, 255, 255, 0]; this.mat = [200, 0, 0, 0]; this.ox = 0; this.oy = 0; this.oz = 0; this.cs = 1; this.sn = 0; }
   // colour (0-1 sRGB-ish linear), roughness, metal, glow, type, seed

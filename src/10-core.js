@@ -40,6 +40,10 @@ const Boot = (() => {
 // a quiet word and one button, instead of trying again and again
 const askBack = (t, s, b) => { Boot.calm(); const e = document.getElementById('again'); e.querySelector('b').textContent = t; e.querySelector('p').textContent = s; const k = e.querySelector('button'); k.textContent = b; e.classList.add('on'); k.focus(); return new Promise(r => { k.onclick = () => { e.classList.remove('on'); Boot.back?.(); r(); }; }); };
 if (Boot.n > 2) await askBack('The dream was interrupted', 'This phone closed it more than once while it was loading. Closing other tabs or apps helps. It will start in its lightest form.', 'Try again');
+// touches and turns of the phone wait until the world is whole
+const Whole = { yes: !LITE }; if (LITE) for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'mousedown', 'mousemove', 'mouseup', 'click', 'keydown', 'keyup', 'wheel', 'resize', 'orientationchange', 'gamepadconnected', 'focus', 'blur']) addEventListener(k, e => { if (!Whole.yes) e.stopImmediatePropagation(); }, true);
+// gives a list's memory back at once instead of whenever the browser tidies up
+const giveBack = a => { if (a && a.length && a.byteLength === a.buffer.byteLength && a.buffer.transfer) a.buffer.transfer(0); };
 // a picture the graphics card holds needs no second copy here
 const shed = t => { if (LITE) t.onUpdate = () => { t.onUpdate = null; const d = t.image; if (d.getContext) d.width = d.height = 1; else if (d.data) d.data = null; }; return t; };
 

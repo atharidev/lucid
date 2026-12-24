@@ -41,14 +41,23 @@ const Places = (() => {
 })();
 
 // ---------- a phone keeps a shape only once: on the graphics card ----------
-const drop = a => { if (a && a.array.length && a.usage === THREE.StaticDrawUsage) a.array = new a.array.constructor(0); };
+const drop = a => { if (a && a.array.length && a.usage === THREE.StaticDrawUsage) { const b = a.array; a.array = new b.constructor(0); giveBack(b); } };
 // once it is there, the lists here go. keep: still needed for a while; only: the one list that stays
 function lighten(g) {
   if (!LITE || !g || g.userData.lit || g.userData.keep) return g; g.userData.lit = 1; if (!g.attributes.position) return g; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
-  const N = g.attributes.normal; if (N && N.isBufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && N.count > 2000 && N.usage === THREE.StaticDrawUsage) { let v = N.slim; if (!v) { const a = N.array, o = new Int16Array(N.count * 4); for (let i = 0, k = 0; k < o.length; i += 3, k += 4) { o[k] = a[i] * 32767; o[k + 1] = a[i + 1] * 32767; o[k + 2] = a[i + 2] * 32767; } v = N.slim = new THREE.BufferAttribute(o, 4, true); } g.setAttribute('normal', v); }
+  const N = g.attributes.normal; if (N && N.isBufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && N.count > 2000 && N.usage === THREE.StaticDrawUsage) { let v = N.slim; if (!v) { const a = N.array, o = new Int16Array(N.count * 4); for (let i = 0, k = 0; k < o.length; i += 3, k += 4) { o[k] = a[i] * 32767; o[k + 1] = a[i + 1] * 32767; o[k + 2] = a[i + 2] * 32767; } v = N.slim = new THREE.BufferAttribute(o, 4, true); } g.setAttribute('normal', v); if (N.array.length) { const b = N.array; N.array = new Float32Array(0); giveBack(b); } }
   if (g.index && g.index.array instanceof Uint32Array && g.attributes.position.count < 65536 && !g.index.version) { const I = g.index; g.setIndex(I.slim ||= new THREE.BufferAttribute(Uint16Array.from(I.array), 1)); }
   const f = function () { this.onUploadCallback = () => {}; drop(this); }; for (const k in g.attributes) { const a = g.attributes[k]; if (k !== g.userData.only && a.isBufferAttribute && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage && a.array.byteLength > 24000) a.onUpload(f); } if (g.index && g.index.array.byteLength > 12000) g.index.onUpload(f); return g;
 }
+// While the world is being put together on a phone: what is finished goes to the graphics card at once, and the browser gets a moment to clear up. Otherwise everything would be held here together just before the first picture.
+const breathe = (() => {
+  const box = new THREE.Scene(), cam = new THREE.Camera(), one = LITE && new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), m = LITE && new THREE.ShaderMaterial({ vertexShader: 'void main(){gl_Position=vec4(2.,2.,2.,1.)+0.*position.x;}', fragmentShader: 'void main(){gl_FragColor=vec4(0.);}' });
+  return async () => {
+    if (!LITE) return; const fresh = new Set(); scene.traverse(o => { if (o.userData.sent) return; o.userData.sent = 1; if (o.isMesh && o.geometry.attributes.position && !o.userData.pl) fresh.add(o.geometry); });
+    for (const g of fresh) { lighten(g); const o = new THREE.Mesh(g, m); o.frustumCulled = false; box.add(o); } if (fresh.size) { const t = renderer.getRenderTarget(); renderer.setRenderTarget(one); renderer.render(box, cam); renderer.setRenderTarget(t); box.clear(); }
+    await new Promise(r => setTimeout(r, 0));
+  };
+})();
 const shedShape = g => { if (!LITE) return; if (!g.boundingBox) g.computeBoundingBox(); for (const k in g.attributes) drop(g.attributes[k]); drop(g.index); };
 
 // ---------- noise textures ----------

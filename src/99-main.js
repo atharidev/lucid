@@ -1,4 +1,5 @@
 // ---------- the loop ----------
+Whole.yes = true;
 applyDensity(); buildTargets(true);
 let aspectW = 0; function resize() { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); buildTargets(false); Game.rest(); }
 addEventListener('resize', resize); resize();

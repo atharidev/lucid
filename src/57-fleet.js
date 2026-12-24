@@ -54,7 +54,7 @@ const shellOf = o => {
   return { ...skinTools(f), side, sil, deck };
 };
 
-const Fleet = (() => {
+const Fleet = await (async () => {
   const { patch, rib, blob, mirror } = Shop, M = Panels.M; 
   // ---- the pieces bolted to every shell
   const fitOut = (F, o) => {
@@ -208,6 +208,6 @@ const Fleet = (() => {
       const { kit, alu, F } = K; void F; kit.m(.60, .08, .06, { t: 0, me: .5, ro: .4 }).box(-.24, .66, -1.20, .24, .735, -.86); alu(.25); for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .13, s = i < 3 ? 1 : -1; kit.tube([[x, .72, -1.03 + s * .02], [x, .765, -1.03 + s * .06], [x, .745, -1.03 + s * .14]], .022, 8); } } };
 
   const specs = [r34, sup, nsx, s15, ae];
-  const cars = [Object.assign(CarModel, { name: 'RX-7' })]; for (const d of specs) cars.push(Object.assign(build(d), { name: d.name })); Panels.done();
+  const cars = [Object.assign(CarModel, { name: 'RX-7' })]; for (const d of specs) { cars.push(Object.assign(build(d), { name: d.name })); await breathe(); } Panels.done();
   return { cars };
 })();
