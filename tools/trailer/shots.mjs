@@ -63,3 +63,31 @@ for (let n = 0; n < 6; n++) for (const [k, time, sky] of [['day', 'noon', 'dry']
   shots[`c${n}_${k}`] = { time, sky, len: .1, pre: 3, set: at + `const W=Object.values(${JSON.stringify(VIEWS)});TR.lens=()=>{const v=W[Math.max(0,Math.min(5,Math.round(TR.lt*60)))];TR.round(v[0],v[1],v[2],[0,0,.05],40);};` };
   if (k === 'day') shots[`c${n}_seat`] = { time, sky, len: .1, pre: 3, set: at + `TR.lens=dt=>{L.Cam.view=1;L.Cam.seatY=0;L.Cam.seatP=.10;L.Car.S.seq=9;L.Car.S.fit=1;L.Car.camera(dt||.016);};` };
 }
+// ---------- Project Lucid: the dream itself ----------
+// the dreamer somewhere, led by the film: heading, walking 0..1, on foot, in the air or in the water
+const put = (x, y, z, yaw, o = {}) => `{const P=L.P;if(P.mode==='drive')L.Car.S.active=false;P.mode='${o.m || 'walk'}';P.pos.set(${x},${y},${z});P.prev.copy(P.pos);P.vel.set(0,0,0);L.Cam.yaw=P.yaw=P.pyaw=${yaw};L.Cam.pitch=${o.pitch || 0};L.Cam.out=true;L.Dreamer.snap();L.Dream.rain.on=false;L.Dream.rain.t=99;L.Dream.rain.s.fill(0);L.Game.pilot=()=>{const I=L.I,t=TR.lt;I.mx=0;I.my=${o.my ?? 0};I.shift=${o.sh ? 'true' : 'false'};I.jump=false;};}`;
+const up = `L.Dream.rain.force=1;`, me = `const P=L.P,q=L.U.uFocus.value;`;
+const free = lens => `TR.free();TR.lens=dt=>{const t=TR.lt;${me}${lens}};`;
+const live = (out, view = 0) => `L.Game.state='play';L.Cam.out=${out};L.Cam.view=${view};L.Cam.focus.set(0,-9999,0);`;
+const DR = { time: 'dream', sky: 'dream' }, gate = id => `const G=L.GATE.L.find(e=>e.id==='${id}').A,gx=G.p.x,gz=G.p.z,gs=Math.sin(G.yaw),gc=Math.cos(G.yaw);`;
+Object.assign(shots, {
+  g01: { ...DR, len: 4.4, pre: 5, set: up + put(-204, 4.1, 4.2, -1.57, { my: '.42' }) + `TR.near=5;` + free(`TR.look(V(q.x+4.6-t*.28,q.y+.55+t*.10,q.z+.75-t*.10),V(q.x-3,q.y+1.75,q.z-.1),46);`) },
+  g02: { ...DR, len: 4, pre: 6.5, set: up + `L.Signs.noon.force=1;TR.near=22;` + put(-190, 4.1, 3, -1.57) + free(`const k=ss(.9,3.4,t);TR.look(V(-213.4-t*.22,5.1+.45*k,2.6),V(-217.6-k*14,mix(3.1,6.6,k),2.4),mix(54,48,k));`) },
+  g03: { ...DR, len: 2.8, pre: 3, set: put(-154.45, 4.2, -184.75, 3.14) + `let k=0;TR.tick=t=>{if(!k&&t>-.35){k=1;L.Game.touch();}};` + free(`const c=L.Signs.can.L[0].p,y=Math.max(5.0,Math.min(c.y,7.6));TR.look(V(-152.65,mix(5.05,5.3,ss(0,2.6,t)),-183.55),V(-154.3,mix(5.05,y,.75),-185.6),44);`) },
+  g04: { ...DR, len: 3.4, pre: 11, set: up + `L.Signs.still.force=1;` + put(-216.5, 4.1, 6.6, -1.2) + `TR.near=4;` + free(`TR.look(V(-209.4-t*.75,5.35+t*.05,2.2+t*.55),V(-219,5.4,3.8),44);`) },
+  g05: { ...DR, len: 3.4, pre: 8, set: put(-290, 4.1, -78, 0, { my: 't<2.0?.6:0' }) + `L.Signs.two.force=1;TR.near=11;` + free(`TR.look(V(q.x+.62,q.y+1.62,q.z-2.4),V(q.x-.25,q.y+1.25,q.z+7),40);`) },
+  g06: { ...DR, len: 5, pre: 2, set: put(-222, 60, 3.4, -1.57) + `L.P.pos.y=60;let k=0;TR.near=6;TR.tick=t=>{if(!k){L.P.pos.y=48;L.P.prev.y=48;L.P.vel.set(0,0,0);if(t>-2.35)k=1;}};` + free(`const k=ss(1.5,4.8,t);TR.look(V(mix(-213.2,-209.6,k),mix(4.55,6.3,k),mix(4.9,4.5,k)),V(-223,mix(5.5,Math.max(5.6,Math.min(q.y+1.3,15)),1-k),3.3),50);`) },
+  g07: { ...DR, len: 6, pre: 3, set: put(-214, 33, -9.5, -1.57, { m: 'fly' }) + `for(const [k,f] of [['want',()=>1],['v',()=>ss(-.2,4.6,TR.lt)]])Object.defineProperty(L.Dream.fold,k,{get:f,set(){}});` + free(`TR.look(V(q.x+5.4+t*.35,q.y+.9-t*.12,q.z+1.5),V(q.x-10,q.y+mix(-.6,4.4,ss(.6,5,t)),q.z-1),60);`) },
+  g08: { ...DR, len: 5, pre: 8, set: put(-300, 4.1, 60, 0) + `L.U.uMem.value[4]=1;Object.assign(L.Signs.whale,{on:true,x:-262,y:50,z:112,yaw:Math.PI,k:0,age:0});` + free(`const w=L.Signs.whale;TR.look(V(w.x+31-t*1.1,(w.py||50)-3-t*.5,w.z-15+t*2.2),V(w.x-1,(w.py||50)-1.4,w.z-1.5),58);`) },
+  g09: { ...DR, len: 3.6, pre: 7.5, set: put(-290, 4.1, 0, 0) + `Object.assign(L.Signs.whale,{on:true,x:-290,y:34,z:84,yaw:Math.PI,k:0,age:0});` + free(`const w=L.Signs.whale;TR.look(V(-290.4,5.0,-22+t*.4),V(w.x*.3-290*.7,(w.py||34)*.9,w.z-4),66);`) },
+  g10: { ...DR, len: 3.4, pre: 7, set: put(-290, 4.1, -88, 0, { my: '.5' }) + free(`TR.look(V(q.x+.5,q.y+.40,q.z-4.6+t*.2),V(q.x+.05,q.y+.55,q.z+2),38);`) },
+  g11: { ...DR, len: 4, pre: 3, set: (() => `const D=L.GATE.D[0].A;` + put(-48.6, 3.3, 9.5, 1.5708, { my: 't>.1?.95:0' }) + live(false))() },
+  g12: { ...DR, len: 3.2, pre: 3, set: put(-49.6, 3.3, 9.8, 1.5708) + free(`TR.look(V(-54.6+t*.3,4.95,3.6+t*.3),V(-46,4.3,9.2),44);`) },
+  g13: { ...DR, len: 3.6, pre: 4, set: put(470, -21, 52, 3.5, { m: 'swim', my: '.75', pitch: -.12 }) + free(`TR.look(V(q.x+1.5-t*.35,q.y+.9,q.z+2.7),V(q.x-1.4,q.y-.5,q.z-7),54);`) },
+  g14: { ...DR, len: 3.6, pre: 4, set: put(520, 446, -118, 2.4, { m: 'fly', my: '.35' }) + free(`TR.look(V(q.x-3.2,q.y+1.0+t*.2,q.z+4.2),V(q.x+7,q.y+1.2,q.z-8),58);`) },
+  g15: { ...DR, len: 4.4, pre: 4, set: up + put(-196.5, 4.1, -312, 3.1, { my: '.5' }) + free(`const k=ss(-.5,4.6,t);TR.look(V(mix(-206,-190,k),mix(5.2,5.9,k),mix(-302,-306.5,k)),V(mix(-198,-192,k),7.3,-336),62);`) },
+  g16: { ...DR, len: 3.4, pre: 2, set: gate('iroha') + up + put(-226.6, 4.1, -322, 2.9, { my: 't>1.3?0:.5' }) + free(`TR.look(V(gx+gs*(17-t*1.1)+2.4,5.3,gz+gc*(17-t*1.1)),V(gx-.4,7.0,gz),46);`) },
+  g17: { ...DR, len: 4.4, pre: .8, set: `TR.free();` + gate('ebisu') + `L.store.s.assist='sport';const pi=Pilot(L.Tracks.by.ebisu,{vmax:21});SetCar(0,gx+gs*44,4.05,gz+gc*44,G.yaw+Math.PI);L.Car.vel.set(-gs*21,0,-gc*21);L.Cam.yaw=G.yaw+Math.PI;L.Cam.pitch=-.10;L.Game.pilot=()=>{const I=L.I;I.analog=true;if(L.Gates.passed){pi();return;}I.steer=0;I.thr=.45;I.brk=0;};` + live(true) },
+  g18: { ...DR, len: 3.4, pre: .8, set: `TR.free();` + gate('iroha') + `L.store.s.assist='sport';const pi=Pilot(L.Tracks.by.iroha,{vmax:21});SetCar(1,gx+gs*36,4.05,gz+gc*36,G.yaw+Math.PI);L.Car.vel.set(-gs*17,0,-gc*17);L.Cam.yaw=G.yaw+Math.PI;L.Game.pilot=()=>{const I=L.I;I.analog=true;if(L.Gates.passed){pi();return;}I.steer=0;I.thr=.35;};` + live(true, 1) },
+  g19: { ...DR, len: 9, pre: 9, set: put(-206, 33, -6, -1.57, { m: 'fly' }) + `L.U.uMem.value[4]=1;for(const [k,f] of [['want',()=>1],['v',()=>1]])Object.defineProperty(L.Dream.fold,k,{get:f,set(){}});Object.assign(L.Signs.whale,{on:true,x:-250,y:44,z:88,yaw:Math.PI,k:0,age:0});` + free(`TR.look(V(q.x+6.2+t*.42,q.y+.7+t*.10,q.z+.4),V(q.x-10,q.y+4.0,q.z),58);`) },
+});

@@ -324,7 +324,7 @@ vec3 atmos(vec3 col,vec3 P){
 vec3 bump(vec3 N,vec2 uv,float k){vec2 t=(texture(uNorm,uv).rg*2.-1.)*k; vec3 a=abs(N);
   if(a.y>a.x&&a.y>a.z)return normalize(N+vec3(t.x,0.,t.y)); if(a.x>a.z)return normalize(N+vec3(0.,t.y,t.x)); return normalize(N+vec3(t.x,t.y,0.));}
 vec2 dom(vec3 P,vec3 N){vec3 a=abs(N);return a.y>a.x&&a.y>a.z?P.xz:(a.x>a.z?P.zy:P.xy);}
-vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.w+off;return textureLod(uPlanar,q,lod).rgb*(1.+uNoon*4.);}
+vec3 planar(vec3 P,vec2 off,float lod){vec4 c=uPlanarM*vec4(P,1.);vec2 q=c.xy/c.w+off;vec3 r=textureLod(uPlanar,q,lod).rgb*(1.+uNoon*4.);return r/(1.+uNoon*.62*max(r.r,max(r.g,r.b)));}
 `;
 
 // Vertex side: the dream can fold the western streets upward.

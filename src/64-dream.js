@@ -15,7 +15,7 @@ const Dream = (() => {
   // ---- rain that falls upward: it is only ever already falling when you turn round
   const rain = { on: false, v: -.62, ph: 0, force: 0, t: 8, s: Motes.un.uSect.value, amt: 0 };
   function raining(dt) {
-    const c = P.pos, ok = c.y < 70 && U.uUnder.value < .5 && P.inKon < 0 && c.x < 30; rain.t -= ok || rain.on ? dt : 0; if (rain.t < 0) { rain.on = !rain.on; rain.t = rain.on ? 48 : 70 + r() * 50; }
+    const c = P.pos, ok = c.y < 70 && U.uUnder.value < .5 && P.inKon < 0 && c.x < 30 && (TOD.wk > .5 || Clock.over === null); rain.t -= ok || rain.on ? dt : 0; if (rain.t < 0) { rain.on = !rain.on; rain.t = rain.on ? 48 : 70 + r() * 50; }
     const az = Math.atan2(f.z, f.x), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + Math.PI / 8 + .05, steep = Math.abs(f.y) > .72; let n = 0;
     for (let i = 0; i < 8; i++) { const s = (i + .5) / 8 * TAU - Math.PI; if (!steep && Math.abs(wrapPi(s - az)) > half) rain.s[i] = rain.on && ok ? 1 : 0; n += rain.s[i]; } if (!ok && !rain.on) for (let i = 0; i < 8; i++) rain.s[i] = Math.max(0, rain.s[i] - dt * .5);
     if (TOD.wk > .5) { const f = store.s.sky === 'rain' && ok && !tunAt(c.x, c.y, c.z) ? 1 : 0; rain.on = false; rain.t = 40; rain.v = 1; n = 8 * f; for (let i = 0; i < 8; i++) rain.s[i] = f; } else if (rain.v === 1 && Game.state === 'play' && !Opening.on) rain.v = -.62; if (rain.force) { n = 8; for (let i = 0; i < 8; i++) rain.s[i] = 1; } rain.ph += rain.v * dt * Signs.world;

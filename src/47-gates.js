@@ -19,7 +19,8 @@ const GATE = { H: 5.3, R: 1.3, L: [], D: [] };
     if (home) for (const [lx, lz, k, r] of [[-w * .62, 1.8, 2.7, 12], [w * .62, 1.8, 2.7, 12], [0, 6, 1.9, 16]]) lamp(x + lx * c + lz * s, y + 1.9, z - lx * s + lz * c, hue[0], hue[1], hue[2], r, k);
   };
   ids.forEach((id, k) => { const t = Tracks.by[id], n = Tracks.courses.indexOf(t), w = W[k]; x -= w; const dx = x + 191, z = -337 + .0034 * dx * dx, yaw = Math.atan2(-.0068 * dx, 1);
-    let i = 1; if (t.closed) { let m = 1e9; for (let q = -18; q <= -13; q++) { const K = Math.abs(t.K[t.at(q)]) + Math.abs(q + 14) * .002; if (K < m) { m = K; i = t.at(q); } } } const p = t.P[i], T = t.T[i];
+    let i = 1; if (t.closed) { let m = 1e9; for (let q = -46; q <= -13; q++) { let K = Math.abs(q + 14) * .0012; for (let j = -2; j <= 16; j++) K += Math.abs(t.K[t.at(q + j)]) * (j < 3 ? .25 : .11); // there must be room ahead for one who comes through fast
+      if (K < m) { m = K; i = t.at(q); } } } const p = t.P[i], T = t.T[i];
     const e = { id, t, n, w, k, H: GATE.H, R: GATE.R, soft: 3.1, hue: HUE[id], hour: HOURS[id][0], when: HOURS[id][1], A: { p: V3(x, CITY_Y, z), yaw, home: true, tile: true, place: 'town' }, B: { p: V3(p.x, p.y, p.z), yaw: Math.atan2(T.x, T.z), home: false, place: 'hills' } }; e.A.e = e.B.e = e; e.A.o = e.B; e.B.o = e.A; GATE.L.push(e);
     frame(x, CITY_Y, z, yaw, w, e.hue, n, true); frame(p.x, p.y, p.z, e.B.yaw, w, e.hue, n, false); x -= w + gap; });
   // two doors that stand alone, with nothing behind them. One leads up to the shop among the stars, the other down to the one on the bed of the sea
