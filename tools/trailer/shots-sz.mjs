@@ -38,4 +38,10 @@ export const sites = {
   z23a: base('lantern', { len: 2.4, pre: 1, look: 3 }, `D.put(D.me,12,-30,0,{});D.cam=t=>D.see(5,t,2.4);`),
   z23b: base('lantern', { len: 2.4, pre: 1, look: 3 }, `D.put(D.me,12,-30,0,{});D.cam=t=>D.see(3,t,2.4);`),
   z23c: base('lantern', { len: 2.4, pre: 1, look: 3 }, `D.put(D.me,12,-30,0,{});D.cam=t=>D.see(2,t,2.4);`),
+  // one flower too many: somebody goes in petals, slowly
+  z31: base('saltreach', { len: 4, pre: 1.4, look: 12 }, `D.put(D.me,4,-31.6,-Math.PI/2,{gun:'anvil'});${foe(0, 13, -31.6, 1.57, "{gun:'heron',hp:60}")}D.play=(t,c)=>{D.press=0;D.aim(D.foes[0],1.25,14);if(t>.7&&D.foes[0].alive)D.press=8;};window.SPEED=t=>D.mix(1,.34,D.ss(.7,.95,t));D.cam=t=>D.view(10.6+t*.12,1.55,-29.9-t*.08,13,1.25,-31.6,46);`),
+  // a rose in the hand
+  z32: base('lantern', { len: 3, pre: 1.4, look: 10 }, `D.put(D.me,24,-20,Math.PI,{gun:'anvil',way:[[24,-8]],f:1,btn:4});D.play=t=>{D.me.cur=3;D.press=t>1.5&&t<1.6?8:0;};`),
+  // a posy goes off at their feet and the yard is a garden
+  z33: base('saltreach', { len: 3.4, pre: 1.2, look: 10 }, `D.put(D.me,38,-16,0,{});${foe(0, 13, -31.2, 1.4, "{gun:'heron',hp:30}")}${foe(1, 14.6, -30, 1.7, "{gun:'anvil',hp:30}")}${foe(2, 14.8, -32.4, 1.5, "{gun:'swift',hp:30}")}let k=0;D.play=t=>{if(!k&&t>.5){k=1;D.toss('burr',13.8,0,-31.1);}};window.SPEED=t=>D.mix(1,.4,D.ss(.55,.75,t));D.cam=t=>D.view(8.6+t*.2,1.5,-29.6,13.8,1.2,-31.2,50);`),
 };
