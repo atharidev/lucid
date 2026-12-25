@@ -77,6 +77,25 @@ vec3 stars(vec3 d){
   float a=starLayer(d,90.,.09)*2.6+starLayer(d.zxy,210.,.10)*1.3;
   return a*mix(vec3(1.,.82,.62),vec3(.72,.80,1.),h21(floor(d.xy*70.)));
 }
+// a flower from the front. q -1..1, its number, how far open, its colour
+vec4 bloom(vec2 q,float sd,float o,vec3 c){
+  float n=5.+floor(fract(sd*7.3)*2.99),s=6.28318/n,r=length(q)/max(o,.05),a=atan(q.y,q.x)+sd*40.,k=(fract(a/s)-.5)*2.,k2=(fract(a/s+.5)-.5)*2.;
+  float e=mix(.40,.97,pow(max(cos(k*1.5708),0.),.6))-.13*exp(-k*k*46.)*step(.5,fract(sd*3.1)),e2=mix(.26,.62,pow(max(cos(k2*1.5708),0.),.6)),w=fwidth(length(q))/max(o,.05)*1.2+.004;
+  float A=ss(e+w,e-w,r),B=ss(e2+w,e2-w,r),H=ss(.19+w,.19-w,r);
+  vec3 p=c*mix(.52,1.06,ss(.10,.85,r))*(1.-.16*exp(-k*k*60.)*ss(.9,.3,r))*(1.-.22*ss(.75,1.,abs(k)));
+  vec3 p2=mix(c,vec3(1.),.30)*mix(.62,1.05,ss(.1,.6,r))*(1.-.25*ss(.7,1.,abs(k2)));
+  p=mix(p*(1.-.30*ss(e2+.14,e2,r)*(1.-B)),p2,B); p=mix(p,vec3(1.,.74,.20)*(.70+.45*step(.5,fract(r*24.+k*2.))),H);
+  return vec4(p,A);
+}
+vec3 petalHue(float s){float i=floor(fract(s)*7.);return i<1.?vec3(1.,.50,.68):i<2.?vec3(1.,.93,.93):i<3.?vec3(1.,.64,.30):i<4.?vec3(.70,.50,1.):i<5.?vec3(1.,.36,.44):i<6.?vec3(.48,.70,1.):vec3(1.,.83,.32);}
+// the night sky worn like a cloth, always drifting. h: the place on it, seen from its middle; N, V, the wearer's own number
+vec3 galaxy(vec3 h,vec3 N,vec3 V,float sd){
+  float t=uTime*.13+sd*40.,c=cos(t),s=sin(t),f=max(dot(N,V),0.); vec3 d=normalize(h-V*.35+N*.15); d.xz=mat2(c,-s,s,c)*d.xz; c=cos(t*.37);s=sin(t*.37); d.xy=mat2(c,-s,s,c)*d.xy;
+  float w=texture(uNoise,d.xy*.55+t*.05).r-.5,a=texture(uNoise,d.yz*.42+w*.35+t*.035).r,b=texture(uNoise,d.zx*.50-w*.30-t*.03).r;
+  vec3 g=textureLod(uNebula,d.zyx,0.).rgb*2.4+vec3(.34,.10,.62)*ss(.42,.74,a)*.60+vec3(.04,.26,.62)*ss(.44,.76,b)*.60+vec3(.95,.34,.46)*ss(.56,.80,a)*ss(.46,.70,b)*.75;
+  g+=stars(d.zxy)*1.2+starLayer(d,22.,.16)*vec3(1.,.93,.85)*3.2+starLayer(d.yzx,11.,.10)*vec3(.80,.90,1.)*3.6;
+  return (g+vec3(.012,.012,.050))*(.45+.55*f)+vec3(.26,.34,.95)*pow(1.-f,3.)*.45;
+}
 vec3 cosmos(vec3 d){
   vec3 q=uStarRot*d;
   return textureLod(uNebula,q,0.).rgb+stars(q);

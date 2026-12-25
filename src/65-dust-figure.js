@@ -1,4 +1,4 @@
-// ---------- the runners of the hourglass: hooded, with nothing but dark inside the hood, and a thin line of light in the colour of their side. ----------
+// ---------- the runners of the hourglass: hooded, the moving night sky for a head, and a thin line of light in the colour of their side. ----------
 const Runner = (() => {
   // cut in a rest pose, feet on the ground, facing +z. bones: 0 hips 1 chest 2 head, 3 4 5 left thigh shin foot, 6 7 8 right, 9 10 11 left arm forearm hand, 12 13 14 right
   const HY = .922, KN = .497, AN = .085, HX = .088, SX = .178, SY = 1.415, EL = 1.14, WR = .885, J = [[0, HY, 0], [0, 1.0, 0], [0, 1.50, -.008]]; for (const s of [1, -1]) J.push([s * HX, HY, 0], [s * HX, KN, 0], [s * HX, AN, 0]); for (const s of [1, -1]) J.push([s * SX, SY, 0], [s * (SX + .015), EL, 0], [s * (SX + .017), WR, 0]);
@@ -15,15 +15,14 @@ const Runner = (() => {
   // a mantle over the shoulders, its hem a line of light
   const mant = (x, y, z) => { const a = S1(.10, .23, Math.abs(x)) * .62 * S1(1.50, 1.36, y); return [[1, 1 - a], [x > 0 ? 9 : 12, a]]; };
   loft([[1.175, .262, .190, -.012], [1.24, .256, .184, -.012], [1.32, .240, .168, -.012], [1.39, .212, .146, -.014], [1.445, .166, .118, -.016], [1.49, .112, .098, -.012], [1.52, .092, .092, -.004]], [1, 0, 0], mant, 28); loft([[1.158, .262, .190, -.012], [1.164, .266, .194, -.012], [1.180, .266, .194, -.012], [1.186, .262, .190, -.012]], TR, mant, 28);
-  // nothing: the dark in the hood
-  loft([[1.44, .062, .062, -.004], [1.50, .064, .066, -.002], [1.56, .078, .086, .006], [1.62, .088, .096, .008], [1.70, .088, .094, .004], [1.76, .070, .076, -.004], [1.80, .034, .040, -.010], [1.806, .002, .002, -.010]], VO, only(2), 18);
-  // the hood, open to the front, drawn forward at the brow
-  { const G = 2.36, rows = [[1.455, .118, .108, -.020, 2.75], [1.50, .110, .112, -.014, 2.62], [1.56, .112, .124, -.006, 2.46], [1.63, .118, .134, .002, 2.40], [1.70, .117, .134, .004, 2.44], [1.765, .104, .124, .006, 2.58], [1.815, .078, .102, .010, 2.84], [1.846, .042, .066, .010, 3.10], [1.856, .004, .010, .004, 3.14]]; void G; const w = (x, y, z) => { const k = S1(1.46, 1.56, y); return [[2, k], [1, 1 - k]]; }; const b0 = pos.length / 3, n = 26, E = [[], []];
-    rows.forEach(([y, rx, rz, cz, A], k) => { const up = rows[Math.min(k + 1, rows.length - 1)], dn = rows[Math.max(k - 1, 0)], sl = -((up[1] + up[2]) - (dn[1] + dn[2])) / 2 / ((up[0] - dn[0]) || .01); for (let i = 0; i <= n; i++) { const q = lerp(-A, A, i / n), s = Math.sin(q), t = -Math.cos(q), fw = Math.pow(Math.max(0, t), 1.5) * .030 * S1(1.55, 1.78, y); vert(s * rx, y - fw * .4, cz + t * rz + fw, s, sl, t, [1, 0, 0], w(0, y, 0)); if (i === 0) E[0].push([s * rx, y - fw * .4, cz + t * rz + fw]); if (i === n) E[1].push([s * rx, y - fw * .4, cz + t * rz + fw]); } if (k) for (let i = 0; i < n; i++) { const p = b0 + (k - 1) * (n + 1) + i, q = p + n + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); } });
-    // its edge
-    const path = [...E[0].slice(0, -1), ...E[1].slice(0, -1).reverse()], m = path.length, b1 = pos.length / 3; path.forEach((p, i) => { const a = path[Math.max(0, i - 1)], b = path[Math.min(m - 1, i + 1)], T = V3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), A = V3(0, 0, 1).cross(T).normalize(), B = V3().crossVectors(T, A); for (let k = 0; k <= 6; k++) { const q = k / 6 * TAU, c = Math.cos(q), s = Math.sin(q), x = A.x * c + B.x * s, y = A.y * c + B.y * s, z = A.z * c + B.z * s; vert(p[0] + x * .0075, p[1] + y * .0075, p[2] + z * .0075, x, y, z, TR, w(0, p[1], 0)); } if (i) for (let k = 0; k < 6; k++) { const o = b1 + (i - 1) * 7 + k; idx.push(o, o + 7, o + 1, o + 1, o + 7, o + 8); } }); }
+  // the head: a piece of the night sky, no face
+  loft([[1.47, .068, .068, -.006], [1.52, .066, .068, -.004], [1.545, .068, .082, .004], [1.575, .083, .097, .008], [1.62, .095, .107, .006], [1.67, .101, .113, .002], [1.72, .100, .113, -.002], [1.765, .088, .101, -.004], [1.803, .061, .072, -.006], [1.823, .030, .036, -.006], [1.829, .002, .002, -.006]], VO, only(2), 28);
+  // a collar in the colour of the side
+  loft([[1.508, .092, .092, -.004], [1.511, .099, .099, -.004], [1.527, .099, .099, -.004], [1.531, .090, .090, -.004]], TR, only(1), 24);
   // a satchel on the back, a strap across
   loft([[1.02, .080, .036, -.165], [1.03, .118, .056, -.165], [1.16, .124, .062, -.170], [1.30, .116, .056, -.168], [1.345, .080, .034, -.160]], [.30, 0, 1], only(1), 14, 0, TAU, .6); for (const y of [1.10, 1.24]) loft([[y, .128, .066, -.169], [y + .003, .130, .068, -.169], [y + .021, .130, .068, -.169], [y + .024, .127, .064, -.169]], BT, only(1), 14, 0, TAU, .6);
+  // the build of a man: straight from the shoulders down, the coat no longer than the hips
+  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y > 1.46) continue; const w = 1 + .15 * Math.exp(-(((y - 1.03) / .13) ** 2)) + .06 * S1(1.1, 1.3, y), h = S1(.92, .62, y); pos[i] *= w * (1 - .13 * h); pos[i + 2] *= (1 + (w - 1) * .8) * (1 - .06 * h); if (y < .92) pos[i + 1] = .92 - (.92 - y) * .58; }
   for (const s of [1, -1]) { const o = s > 0 ? 3 : 6, X = s * HX, leg = (x, y) => { const a = S1(KN + .07, KN - .07, y), b = S1(AN + .06, AN - .01, y); return [[o, 1 - a], [o + 1, a * (1 - b)], [o + 2, a * b]]; };
     loft([[.070, .055, .068, .002, X], [.14, .054, .064, -.004, X], [.25, .058, .066, -.008, X], [.36, .062, .070, -.008, X], [.44, .062, .068, -.002, X], [.50, .064, .070, .006, X], [.56, .066, .072, .006, X], [.65, .073, .080, .002, X], [.74, .080, .086, .002, X], [.82, .084, .090, .002, X], [.90, .078, .084, .004, X], [.94, .050, .050, .004, X]], DK, leg, 14);
     loft([[.12, .058, .068, -.002, X], [.125, .064, .074, -.002, X], [.24, .068, .076, -.008, X], [.30, .070, .078, -.008, X], [.305, .062, .070, -.008, X]], BT, leg, 14); // boot shafts
@@ -43,10 +42,10 @@ const Runner = (() => {
     vec2 u=vec2(atan(vL.z,vL.x)*.14,vL.y);float w1=texture(uNoise,u*vec2(8.,2.6)+uD.w*7.).r-.5,w2=texture(uNoise,u*37.).b-.5;vec3 T=normalize(cross(vec3(0.,1.,0.),N)+1e-4),B=cross(N,T);N=normalize(N+(T*w1*.40+B*w2*.22)*ss(16.,3.,dist));
     vec3 al=mix(vec3(.115,.105,.10),uT*.13+.035,.55)*vC.x*(1.+w1*.45+w2*.6);if(kind==1.){al=vec3(.055,.040,.030)*(1.+w2*.8);ro=.6;}
     if(sand>.5){float g=texture(uNoise,vL.xy*3.+vL.zz*2.+vec2(0.,uTime*.10)).r;al=vec3(.62,.42,.22)*(.62+.7*g);ro=1.;}
-    if(kind==2.){gl_FragColor=vec4(atmos(vec3(.0015,.0012,.0022)+uT*ed*3.,P),1.);return;}
+    if(kind==2.){gl_FragColor=vec4(atmos(galaxy(normalize(vL-vec3(0.,1.67,0.)),N,V,uD.w)*1.4+vec3(1.,.6,.75)*ed*2.+vec3(1.,.8,.9)*uD.y*.35,P),1.);return;}
     float nv=max(dot(N,V),0.),rim=pow(1.-nv,2.8);vec3 c=shadeP(P,N,V,al,ro,0.,mix(.55,1.,ss(0.,1.,vL.y)),envAt(P,N,V,.7),.35);
     c+=uT*rim*mix(.85,.45,sand)*(1.+.8*ss(20.,50.,dist));c+=uT*uT*vC.y*mix(1.5,.12,sand);if(sand>.5){float k=ss(.90,.99,texture(uNoise,vL.xy*.42+vL.zz*.3+uD.w).g)*ss(.40,.60,texture(uNoise,vL.xy*.7+vec2(uTime*.03,0.)).r);c+=vec3(1.,.36,.08)*k*.9*(.7+.3*sin(uTime*4.+vL.y*7.));}
-    c=mix(c,vec3(1.5,1.3,1.1),uD.y*.55);c+=(uT+.25)*ed*4.;gl_FragColor=vec4(atmos(c,P),1.);}`;
+    c=mix(c,vec3(1.5,1.3,1.1),uD.y*.55);c+=(uT*.4+vec3(.7,.40,.52))*ed*2.6;gl_FragColor=vec4(atmos(c,P),1.);}`;
   const SFS = shadowMat.fragmentShader, shVS = SKIN + 'void main(){gl_Position=projectionMatrix*viewMatrix*(skin()*vec4(position,1.));}';
   const guns = {}, gunGeo = id => guns[id] || (guns[id] = (() => { const o = Guns.worn(id); return { geo: o.g.build(true), muz: o.muz, lh: o.lh }; })());
   const a = V3(), b = V3(), c = V3(), d = V3(), x_ = V3(), y_ = V3(), z_ = V3(), k_ = V3(), h_ = V3(), W = new Matrix4(), T = new Matrix4(), Q = new Quaternion(), eu = new THREE.Euler(), YY = V3(0, 1, 0);
