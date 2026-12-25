@@ -9,7 +9,7 @@ class D: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
 }
 setbuf(stdout, nil)
 let app = NSApplication.shared; app.setActivationPolicy(.accessory)
-let cf = WKWebViewConfiguration(); cf.websiteDataStore = .nonPersistent(); cf.mediaTypesRequiringUserActionForPlayback = []
+let cf = WKWebViewConfiguration(); cf.websiteDataStore = .nonPersistent(); cf.mediaTypesRequiringUserActionForPlayback = ProcessInfo.processInfo.environment["GESTURE"] != nil ? .all : []
 let d = D(); cf.userContentController.add(d, name: "t")
 let lite = "for(const [k,v] of [['maxTouchPoints',5],['platform','iPhone']])Object.defineProperty(navigator,k,{get:()=>v});Object.defineProperty(window,'devicePixelRatio',{get:()=>3});"
 let hook = "addEventListener('error',e=>webkit.messageHandlers.t.postMessage('ERR '+(e.message||'')+' '+(e.filename||'').slice(-30)+':'+e.lineno));addEventListener('unhandledrejection',e=>webkit.messageHandlers.t.postMessage('REJ '+(e.reason&&e.reason.stack||e.reason)));for(const k of ['error','warn']){const o=console[k];console[k]=(...x)=>{webkit.messageHandlers.t.postMessage(k+': '+x.map(String).join(' ').slice(0,900));o.apply(console,x)}};"
@@ -33,6 +33,7 @@ DispatchQueue.global().async {
     case "js": DispatchQueue.main.async { w.callAsyncJavaScript("return (" + t + ")", arguments: [:], in: nil, in: .page) { r in switch r { case .success(let v): print("=", v); case .failure(let e): print("= ERR", (e as NSError).userInfo["WKJavaScriptExceptionMessage"] ?? e) }; g.signal() } }; _ = g.wait(timeout: .now() + 30)
     case "mem": DispatchQueue.main.async { let x = foot(pid("_webProcessIdentifier")), y = foot(pid("_gpuProcessIdentifier")); print(t.padding(toLength: 14, withPad: " ", startingAt: 0), "page", Int(x), "graphics", Int(y), "together", Int(x + y), "| highest", Int(peak), "(page", Int(pw), "graphics", Int(pg), ")"); peak = 0; g.signal() }; g.wait()
     case "size": DispatchQueue.main.async { let q = t.split(separator: "x").map { Double($0)! }; win.setContentSize(NSSize(width: q[0], height: q[1])); g.signal() }; g.wait()
+    case "click": DispatchQueue.main.async { let q = t.split(separator: " ").map { Double($0)! }, at = NSPoint(x: q[0], y: H - q[1]); for k in [NSEvent.EventType.leftMouseDown, .leftMouseUp] { if let e = NSEvent.mouseEvent(with: k, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: win.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { if k == .leftMouseDown { w.mouseDown(with: e) } else { w.mouseUp(with: e) } } }; g.signal() }; g.wait() // a real press, as the browser counts it
     case "go": DispatchQueue.main.async { w.load(URLRequest(url: URL(string: t)!)); g.signal() }; g.wait()
     case "shot": DispatchQueue.main.async { w.takeSnapshot(with: nil) { i, e in if let i = i, let c = i.tiffRepresentation, let b = NSBitmapImageRep(data: c), let j = b.representation(using: .jpeg, properties: [.compressionFactor: 0.85]) { try? j.write(to: URL(fileURLWithPath: t)) } else { print("no shot", e ?? "") }; g.signal() } }; _ = g.wait(timeout: .now() + 10)
     case "vm": DispatchQueue.main.async { let q = Process(); q.launchPath = "/usr/bin/footprint"; q.arguments = ["-p", String(pid(t == "gpu" ? "_gpuProcessIdentifier" : "_webProcessIdentifier"))]; try? q.run(); q.waitUntilExit(); g.signal() }; _ = g.wait(timeout: .now() + 40)
