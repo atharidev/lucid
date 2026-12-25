@@ -49,6 +49,13 @@ Mazda, Nissan, Toyota, Honda, Mitsubishi, Subaru, Suzuki, Autozam, Lexus, Porsch
 
 The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.
 
+## Saved on the device, and phones
+
+- **Save on this device** (title screen, or Settings): keeps all of Lucid and the Wake Up message (about 11 MB), checked file by file, so it opens without downloading again and without a connection. `build.mjs` writes `save.json`, `sw.js` and `manifest.webmanifest`; `src/53-save.js` fetches, `src/sw.txt` hands out. A newer version is fetched by itself and opens the next time. After changing the three.js version run `node tools/save/three.mjs`.
+- **Phones keep the picture sharp.** Only when the game runs badly for several seconds does it offer a softer picture, for that session only (`watch` in `src/62-game.js`).
+- **Adam's voice** (`src/69-adam.js`): directions to the Wake Up door and questions, now and then, in quiet moments. Words in `wake/say/lines.json`, spoken by `node tools/wake/say.mjs`, to read in `docs/adam-lines.md`. Some people call "Wake up!" as they turn to petals.
+- Test: `node tools/save/test.mjs`
+
 ## Wake Up
 
 A giant door stands on the open sea across from the 7-Eleven, with a path of light leading to it (walk or drive), and it is in the menu under Places. Behind it is a message from Adam about the purpose of life, about 6 minutes. It lives in `wake/`, a page of its own that is only fetched when somebody opens it; the dream sleeps meanwhile and you come back to where you were. No name, answer or choice is saved or sent.

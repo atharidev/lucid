@@ -1,0 +1,30 @@
+// ---------- the whole game kept on this device: it opens at once, and without a connection. sw.js hands the files out; this fetches, checks and refreshes them ----------
+const Keep = (() => {
+  const d = document, can = location.protocol.startsWith('http') && 'serviceWorker' in navigator && 'caches' in window && !!window.crypto?.subtle, BOX = 'lucid-keep', key = h => 'keep/' + h, K = { state: can ? 'none' : 'cannot', done: 0, size: 0, note: '' }, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, app = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches && !d.fullscreenElement || navigator.standalone === true;
+  const mb = n => (n / 1048576).toFixed(n < 1e7 ? 1 : 0) + ' MB', $ = id => d.getElementById(id);
+  function paint() {
+    const s = K.state, pc = K.size ? Math.min(99, Math.floor(K.done / K.size * 100)) : 0, t = $('kTitle'); d.documentElement.classList.toggle('cankeep', can); d.documentElement.classList.toggle('kept', s === 'kept'); t.disabled = s === 'busy' || s === 'kept'; t.style.setProperty('--k', s === 'busy' ? pc / 100 : 0);
+    t.lastElementChild.textContent = s === 'busy' ? `Saving ${pc}%` : s === 'kept' ? 'Saved on this device' : s === 'failed' ? 'Try saving again' : 'Save on this device';
+    $('kGo').textContent = s === 'busy' ? `Saving ${pc}%` : s === 'kept' ? 'Remove it' : s === 'failed' ? 'Try again' : 'Save on this device'; $('kGo').disabled = s === 'busy';
+    $('kNote').textContent = K.note || (s === 'kept' ? `Saved, ${mb(K.size)}. Lucid opens from this device, also without a connection. New versions are fetched by themselves. Apex, Dustline and Site Zero still need the internet.` : s === 'busy' ? 'You can go on playing.' : `Keeps all of Lucid and the Wake Up message on this device${K.size ? `, ${mb(K.size)}` : ''}. Next time it opens without downloading again, even with no connection.${IOS && !app ? ' On an iPhone or iPad, first choose Share, then Add to Home Screen, open Lucid from there and save it there. Safari may clear what it kept for pages you have not opened in a week.' : ''}`);
+  }
+  const list = async () => { const r = await fetch('save.json?keep=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; return r.json(); }, held = async () => { const c = await caches.open(BOX), r = await c.match('keep/now'); return r ? r.json() : null; };
+  const hex = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 24);
+  // everything new is fetched and checked first; only when all of it is there does it take the place of the old
+  async function bring(N) {
+    const c = await caches.open(BOX), all = Object.entries(N.files); K.size = N.size; K.done = 0; let i = 0, was = 0;
+    const one = async ([path, [h, n]]) => { if (!await c.match(key(h))) { let b = null, type = ''; for (let k = 0; k < 3 && !b; k++) try { const r = await fetch((path === 'index.html' ? './' : path) + '?keep=' + h, { cache: 'no-store', mode: 'cors' }); if (!r.ok) continue; const x = await r.arrayBuffer(); if (await hex(x) === h) { b = x; type = r.headers.get('content-type') || ''; } } catch (e) { if (k === 2) throw e; await new Promise(r => setTimeout(r, 600 * (k + 1))); } if (!b) throw new Error('changed'); await c.put(key(h), new Response(b, { headers: { 'content-type': type, 'content-length': b.byteLength, 'cache-control': 'private, no-store' } })); } K.done += n; if (performance.now() - was > 120) { was = performance.now(); paint(); } };
+    await Promise.all([0, 1, 2, 3].map(async () => { while (i < all.length) await one(all[i++]); }));
+    await c.put('keep/now', new Response(JSON.stringify(N), { headers: { 'content-type': 'application/json' } })); const use = new Set(all.map(e => e[1][0])); for (const q of await c.keys()) { const h = q.url.split('/keep/')[1]; if (h && h !== 'now' && !use.has(h)) await c.delete(q); }
+  }
+  async function save() {
+    if (!can || K.state === 'busy') return; K.state = 'busy'; K.note = ''; K.done = 0; paint();
+    try { const N = await list(); K.size = N.size; const e = await navigator.storage?.estimate?.().catch(() => null); if (e && e.quota - e.usage < N.size * 1.2) throw new DOMException('', 'QuotaExceededError'); await navigator.storage?.persist?.().catch(() => false); await bring(N); await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; K.state = 'kept'; }
+    catch (e) { K.state = 'failed'; K.note = e?.name === 'QuotaExceededError' ? 'There is not enough free room on this device. Free some, then try again.' : navigator.onLine === false ? 'The connection was lost. What was fetched is kept, so trying again goes on from there.' : 'Not everything arrived. What was fetched is kept, so trying again goes on from there.'; } paint();
+  }
+  async function drop() { K.state = 'busy'; await caches.delete(BOX); for (const r of await navigator.serviceWorker.getRegistrations()) if (r.active?.scriptURL.endsWith('/sw.js') && r.scope === new URL('./', location.href).href) await r.unregister(); K.state = 'none'; K.note = ''; paint(); }
+  async function begin() { if (!can) return paint(); paint(); try { const N = await held(); if (N) { K.state = 'kept'; K.size = N.size; paint(); await navigator.serviceWorker.register('sw.js'); if (navigator.onLine !== false && !navigator.connection?.saveData) setTimeout(() => fresher(N).catch(() => {}), 25000); } else if (navigator.onLine !== false) { list().then(n => { K.size = n.size; paint(); }).catch(() => {}); } } catch { /* a private window */ } }
+  async function fresher(N) { const M = await list(); if (M.v === N.v) return false; await bring(M); K.state = 'kept'; K.note = 'A newer version has been saved. It opens the next time you start Lucid.'; paint(); return true; }
+  $('kTitle').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); save(); }); $('kGo').addEventListener('click', () => K.state === 'kept' ? drop() : save()); begin();
+  return Object.assign(K, { save, drop, held, refresh: async () => fresher(await held()) });
+})();

@@ -143,7 +143,7 @@ const Arcade = (() => {
     try { sessionStorage.setItem('lucid.twist', JSON.stringify({ at: Date.now(), id: e.id, pic: pic.toDataURL('image/jpeg', .72), th, g, size: v && bring().gun ? .55 : .62, a: glow(e), b: other(e) })); } catch { /* no room: the game simply opens */ }
   }
   // the dream lies still: nothing is drawn, heard or worked out, and the large pictures are given back
-  function sleep(on) { if (on === Loop.still) return; if (on) { Loop.stop(); setTimeout(() => { if (Loop.still) { canvas.style.visibility = 'hidden'; Snd.sleep(true); dropTargets(); } }, 700); } else { Loop.still = false; resize(); Loop.still = true; buildTargets(true); canvas.style.visibility = ''; Snd.sleep(false); Loop.go(); } }
+  function sleep(on) { if (on === Loop.still) return; if (on) { Adam.still(); Loop.stop(); setTimeout(() => { if (Loop.still) { canvas.style.visibility = 'hidden'; Snd.sleep(true); dropTargets(); } }, 700); } else { Loop.still = false; resize(); Loop.still = true; buildTargets(true); canvas.style.visibility = ''; Snd.sleep(false); Loop.go(); } }
   function open(e, T, t0) {
     const f = frameEl = document.createElement('iframe'); f.id = 'game'; f.title = e.name; f.allow = 'autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock; accelerometer; gyroscope'; f.src = href(e); f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#07090d;opacity:.001;transform:scale(.42) rotate(-26deg);will-change:transform'; came = document.title; busy = 1;
     document.body.append(f); const fail = () => { clearInterval(iv); if (gone === e) location.replace(href(e)); };

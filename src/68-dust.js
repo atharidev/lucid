@@ -17,6 +17,7 @@ var Dust = (() => {
 
   // ---- in and out
   function enter() {
+    Adam.still();
     if (D.on) return; if (Game.state === 'replay') Replay.stop(); was = { p: P.pos.clone(), yaw: P.yaw, mode: P.mode, out: Cam.out, view: Cam.view, k: P.inKon, cy: Cam.yaw, cp: Cam.pitch }; Hand.stow(); for (const k of ['chain', 'run', 'toast', 'hint']) $(k).classList.remove('on'); make(); D.on = true; P.mode = 'walk'; P.inKon = -1; P.vel.set(0, 0, 0); Cam.out = false; hid = hideAll(); night = false; Glass.show(true); Glass.use(0); Glass.fill = 0; Glass.pour = 1; document.body.dataset.dust = 'menu'; Dreamer.own(1); D.skill = S.skill; attract(); fade(1); Snd.arrive(P.pos); menu(true); fresh = 3; I.ev.length = 0; cubeFace = -6;
   }
   function leave() {
@@ -63,7 +64,7 @@ var Dust = (() => {
     if (u_.hp <= 0) out(u_, from, gun, crit);
   };
   function out(u_, by, gun, crit) {
-    u_.alive = false; u_.gone = .01; u_.deaths++; u_.back = D.mode === 'night' ? (u_.sand ? 1e9 : 9) : 2.7; const v = by && by !== u_ ? a.subVectors(u_.p, by.p).setY(0).normalize() : null; Shots.burst(u_.p, u_.crouch ? 1.2 : 1.7 * (u_.size || 1), u_.sand ? [1, .72, .36] : RGB[sideOf(u_)], v && v.clone(), 46); Snd.sandfall(u_.p, 1); const lost = u_.streak; u_.streak = 0; u_.path = null; if (demo) { if (by && by !== u_) by.kills++; return; }
+    u_.alive = false; u_.gone = .01; u_.deaths++; u_.back = D.mode === 'night' ? (u_.sand ? 1e9 : 9) : 2.7; const v = by && by !== u_ ? a.subVectors(u_.p, by.p).setY(0).normalize() : null; Shots.burst(u_.p, u_.crouch ? 1.2 : 1.7 * (u_.size || 1), u_.sand ? [1, .72, .36] : RGB[sideOf(u_)], v && v.clone(), 46); Snd.sandfall(u_.p, 1); if (!u_.me && !u_.sand && !demo) Adam.cry(u_.p); const lost = u_.streak; u_.streak = 0; u_.path = null; if (demo) { if (by && by !== u_) by.kills++; return; }
     if (by && by !== u_) { by.kills++; by.streak++; by.pts += 100; if (D.mode === 'team') { D.score[by.team]++; leads(); } if (D.mode === 'ladder') climb(by, u_, gun); if (first && !u_.sand) { first = false; if (by !== me) tell('First out', `${by.name}, with ${gunName(gun)}`); else { by.pts += 50; note('First out of the match', 50); } } }
     if (!u_.sand && D.mode !== 'ladder') Prizes.drop(u_.me ? (Arms.id && Arms.id !== 'shard' ? Arms.id : prim) : u_.gun, u_.p);
     for (const [w, t] of u_.dmgBy || []) if (w !== by && w.team !== u_.team && D.time - t < 6) { w.pts += 40; if (w.me) note('Assist', 40); } u_.dmgBy?.clear();

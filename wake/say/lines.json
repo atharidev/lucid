@@ -1,0 +1,19 @@
+{
+ "about": "What Adam says now and then in the dream, before and after the Wake Up door has been opened. Questions and an invitation only: the answers are behind the door, with their sources. No ayah and no hadith is spoken or quoted here.",
+ "lines": [
+  { "id": "h1", "kind": "hint", "text": "Hi, it's Adam. I made this game. When you have a few minutes, look for the door on the sea, across from the 7-Eleven. I left a message there for you.", "src": "Adam" },
+  { "id": "h2", "kind": "hint", "text": "There is a door standing on the sea, with a way of light leading to it. It's called Wake Up. It takes about six minutes.", "src": "Adam" },
+  { "id": "h3", "kind": "hint", "text": "There are many doors in this dream. The one I really want you to open is called Wake Up.", "src": "Adam" },
+  { "id": "q1", "kind": "ask", "text": "Can I ask you something? When did you last sit quietly, and ask yourself why you are here?", "src": "Adam" },
+  { "id": "q2", "kind": "ask", "when": "drive", "text": "You know where this road goes. Do you know where your life is going?", "src": "Adam" },
+  { "id": "q3", "kind": "ask", "text": "You can bring any car you like in this dream. You can't keep one of them when it ends. What will you take with you?", "src": "Adam" },
+  { "id": "q4", "kind": "ask", "text": "Everything in this city was made for a reason. The lamps, the roads, the doors. And you? Why were you created?", "src": "Adam" },
+  { "id": "q5", "kind": "ask", "text": "You were not created without a purpose. Do you know what it is?", "src": "First sentence: 23:115, short form of Tafsir Ibn Kathir (abridged English), the same words as in the Wake Up message" },
+  { "id": "q6", "kind": "ask", "text": "Ask your heart honestly. Are you living the purpose Allah created you for?", "src": "Adam, the same question as in the Wake Up message (51:56)" },
+  { "id": "q7", "kind": "ask", "text": "A dream feels long while you are in it. Then it ends. This life ends too.", "src": "Adam, the last sentence as in the Wake Up message" },
+  { "id": "q8", "kind": "ask", "text": "If you pray, and the time has come, pause the game and pray. The city will wait for you.", "src": "Adam" },
+  { "id": "a1", "kind": "after", "text": "You opened the door. Thank you. If you want to think about it again, it's still open.", "src": "Adam" },
+  { "id": "a2", "kind": "after", "text": "If you made a good decision behind that door, today is a good day to begin.", "src": "Adam" }
+ ],
+ "shouts": [["w1", "Wake up!", 0.92], ["w2", "Wake up!", 1.08], ["w3", "Hey, wake up!", 1.0], ["w4", "Wake up! Wake up!", 1.05]]
+}
