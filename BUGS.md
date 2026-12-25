@@ -51,6 +51,7 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 43 | Fine dark specks in light paint through a long lens | KPGC10, R34 | open: only seen in telephoto pictures, not from where a player stands |
 | 44 | Dark flap in the paint above the headlamp | GR Supra A90 | fixed: wing and bonnet edge meet at one height; the lamp is one lens round the corner |
 | 45 | Black sliver at the corner of the boot | KPGC10 | fixed: the lid's lining stands back from the overhanging tail |
+| 46 | A hard line of light crossed the path to the Wake Up door | sea | fixed: the running light now swells and fades instead of starting at an edge |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 
