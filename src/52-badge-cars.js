@@ -3,7 +3,7 @@ const BADGE_CARS = {
   0: {"key":"eg6","words":["CIVIC SiR","VTEC"],"has":["front","rear","name","script","cap","horn"]},
   2: {"key":"r32","words":["GT-R","SKYLINE"],"has":["front","script","cap","horn"]},
   6: {"key":"ap1","words":["S2000",""],"has":["front","rear","name","cap","horn"]},
-  9: {"key":"na6","words":["EUNOS",""],"has":["name","cap","horn"]},
+  9: {"key":"na6","words":["EUNOS",""],"has":["front","name","cap","horn"]},
   10: {"key":"22b","words":["IMPREZA","STi"],"has":["front","script","cap","horn"]},
   11: {"key":"evo6","words":["EVOLUTION VI",""],"has":["front","rear","name","cap","horn"]},
   13: {"key":"ek9","words":["","TYPE R"],"has":["front","rear","script","cap","horn"]},
