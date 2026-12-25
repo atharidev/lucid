@@ -1,5 +1,6 @@
 // node tools/trailer/rec-site.mjs <shot ids> [--draft]   records the two other games (Project Apex, Dustline) from the games site, on a held clock.
 // The pages are the published ones; only this local server adds a handle (window.QA) to look in from outside.
+import { room, mind } from '../../../site-zero/tools/chrome.mjs'; // waits for free memory, stops if it runs low
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url)), LIST = process.env.SHOTS || './shots-site.mjs', ROOT = path.resolve(HERE, process.env.SITE || '../../../athari-games/site'), OUT = process.env.OUT || path.resolve(HERE, '../../previews/trailer/raw'), draft = process.argv.includes('--draft');
 const { sites } = await import(LIST), want = process.argv[2] === 'all' ? Object.keys(sites) : process.argv[2].split(',');
@@ -10,7 +11,7 @@ const srv = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (ROOT.endsWith('site-zero')) p = p.replace(/^\/sitezero\//, '/'); if (!path.extname(p)) p += '.html'; if (p.endsWith('/shots-lib.js')) { s.writeHead(200, { 'content-type': 'text/javascript' }); return s.end(fs.readFileSync(path.join(HERE, 'sz-lib.js'))); } const f = path.join(ROOT, p); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { s.writeHead(404); return s.end(); }
   let d = fs.readFileSync(f); if (ADD[p]) d = Buffer.concat([d, Buffer.from(ADD[p])]); s.writeHead(200, { 'content-type': TY[path.extname(f).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(d);
 }).listen(0, '127.0.0.1'); await new Promise(r => srv.once('listening', r)); const port = srv.address().port;
-const PORT = +(process.env.DBG || 9361), DIR = path.join(process.env.TMPDIR || '/tmp', 'lucid-trailer-chrome-' + PORT); const ch = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=' + PORT, '--user-data-dir=' + DIR, '--use-angle=metal', '--enable-gpu', '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+const PORT = +(process.env.DBG || 9361), DIR = path.join(process.env.TMPDIR || '/tmp', 'lucid-trailer-chrome-' + PORT); await room(); const ch = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=' + PORT, '--user-data-dir=' + DIR, '--use-angle=metal', '--enable-gpu', '--no-first-run', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' }); mind(ch);
 const wait = ms => new Promise(r => setTimeout(r, ms)); for (let i = 0; i < 60; i++) { try { await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); break; } catch { await wait(200); } }
 // the page's clock, frames and sound card, all held by the recorder once it says so
 const HOLD = (secs, seed) => `window.LT=-9;{let s=${seed};const real=Math.random;window.__seed=()=>{Math.random=()=>{s=(s*16807)%2147483647;return (s&0xffffff)/0x1000000;};};

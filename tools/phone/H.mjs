@@ -1,10 +1,11 @@
 // run(fn,{q:'?debug',w,h,mobile,dpr}) : one headless Chrome per run, own server
+import { room, mind } from '../../../site-zero/tools/chrome.mjs'; // waits for free memory, stops if it runs low
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
 const ROOT=process.cwd(), wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function run(fn,{q='?debug',w=1280,h=720,mobile=false,dpr=1,init=''}={}){
   const srv=http.createServer((rq,s)=>{const p=path.join(process.env.ROOT||ROOT,decodeURIComponent(rq.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(p,(e,d)=>{if(e){s.statusCode=404;return s.end();}if(process.env.COI){s.setHeader('Cross-Origin-Opener-Policy','same-origin');s.setHeader('Cross-Origin-Embedder-Policy','require-corp');}s.setHeader('content-type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(p)]||'application/octet-stream');s.end(d);});}).listen(0,'127.0.0.1');await new Promise(r=>srv.once('listening',r));
   const port=srv.address().port,PORT=9500+Math.floor(Math.random()*400),DIR='/private/tmp/claude-501/s/060401846421/scratchpad/n/prof'+PORT;
-  const ch=spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+PORT,'--user-data-dir='+DIR,'--use-angle=metal','--enable-gpu','--no-first-run',...(process.env.EXPOSE?['--js-flags=--expose-gc']:[]),'--enable-precise-memory-info','--mute-audio','--autoplay-policy=no-user-gesture-required',`--window-size=${w},${h}`,'about:blank'],{stdio:'ignore'});
+  await room(); const ch = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',['--headless=new','--remote-debugging-port='+PORT,'--user-data-dir='+DIR,'--use-angle=metal','--enable-gpu','--no-first-run',...(process.env.EXPOSE?['--js-flags=--expose-gc']:[]),'--enable-precise-memory-info','--mute-audio','--autoplay-policy=no-user-gesture-required',`--window-size=${w},${h}`,'about:blank'],{stdio:'ignore'}); mind(ch);
   const errs=[];try{
   for(let i=0;i<80;i++){try{await(await fetch(`http://127.0.0.1:${PORT}/json`)).json();break;}catch{await wait(150);}}
   const T=await(await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`,{method:'PUT'})).json(),ws=new WebSocket(T.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let n=0;const pend=new Map();
