@@ -52,6 +52,9 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 44 | Dark flap in the paint above the headlamp | GR Supra A90 | fixed: wing and bonnet edge meet at one height; the lamp is one lens round the corner |
 | 45 | Black sliver at the corner of the boot | KPGC10 | fixed: the lid's lining stands back from the overhanging tail |
 | 46 | A hard line of light crossed the path to the Wake Up door | sea | fixed: the running light now swells and fades instead of starting at an edge |
+| 47 | Arriving suddenly beside a car (from the menu, or by falling) could freeze the page for good: the doors were measured on the thinned-out far copy, whose length has no end | every parked car | fixed: always measured on the full car |
+| 48 | Down while gliding forward sped you up instead of taking you down | touch | fixed: Down is a control of its own |
+| 49 | Labels in the top row ran over each other, Fly was out of reach, things could only be stepped through one by one | touch, on foot | fixed: fewer and larger buttons, one picture that opens everything you can hold |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 

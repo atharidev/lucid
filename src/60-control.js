@@ -7,7 +7,7 @@ const _a = V3(), _b = V3(), _g = { y: 0, n: V3(), surf: '', glass: 0, road: fals
 const spaceG = y => lerp(1, .14, spaceAt(y));
 
 function splashAt(p, k) { Fx.splash(p.x, p.y, p.z, k); trail.add(p.x, p.z, 0, .5 + k * .9, .5 + k * .9, 0, 0, .9, 1); Snd.splash(p, k); }
-function setMode(m) { if (P.mode === m) return; const was = P.mode; P.mode = m; if (m === 'swim') P.grounded = false; Game.onMode(m, was); }
+function setMode(m) { if (P.mode === m) return; const was = P.mode; P.mode = m; P.landing = false; if (m === 'swim') P.grounded = false; Game.onMode(m, was); }
 
 function stepPlayer(dt, t) {
   const p = P.pos, v = P.vel; P.prev.copy(p); P.pyaw = P.yaw; camAxes();
@@ -32,9 +32,9 @@ function stepPlayer(dt, t) {
     const hs = Math.hypot(v.x, v.z); P.speed = hs; P.pitch = damp(P.pitch, P.grounded ? hs * .021 : clamp(-v.y * .012, -.1, .5), 6, dt); P.roll = damp(P.roll, 0, 6, dt);
     if (P.grounded) { P.stepD += hs * dt; const L = P.stepL = Cam.out ? Dreamer.stride(hs) / 2 : lerp(.72, 1.25, clamp((hs - 2) / 5)); if (P.stepD > L) { P.stepD = 0; P.foot = -P.foot; const cs = Math.cos(P.yaw), sn = Math.sin(P.yaw), x = p.x + cs * .10 * P.foot, z = p.z - sn * .10 * P.foot; Snd.step(p, P.surf, clamp(.35 + hs * .09)); if (P.surf === 'sand') trail.add(x, z, P.yaw, .062, .15, .85, 0, 0, 1); if (P.wade > .05) { trail.add(x, z, 0, .35, .35, 0, 0, .55, 1); for (let i = 0; i < 4 + hs; i++) Fx.spray(x, p.y + P.wade, z, v.x * .4 + (Math.random() - .5) * 1.4, 1 + Math.random() * 1.4, v.z * .4 + (Math.random() - .5) * 1.4, .035); } Game.onStep(x, p.y, z); } }
   } else if (P.mode === 'fly') {
-    if (dbl && !I.shift) { setMode('walk'); P.tapT = -9; }
+    if (dbl && !I.shift) { setMode('walk'); P.tapT = -9; } if (took('land')) P.landing = !P.landing; if (I.jump) P.landing = false;
     const boost = I.shift ? 1 : 0, w = I.my, a = lerp(20, 11, sp), sv = v.length();
-    v.addScaledVector(f, w * a * (1 + boost * 1.25) * dt); v.addScaledVector(r, I.mx * a * .72 * dt); if (I.jump) v.y += 15 * dt; if (I.shift && w <= .05) v.y -= 17 * dt;
+    v.addScaledVector(f, w * a * (1 + boost * 1.25) * dt); v.addScaledVector(r, I.mx * a * .72 * dt); if (I.jump) v.y += 15 * dt; if (I.sink || I.shift && w <= .05 && !I.touch) v.y -= 17 * dt; if (P.landing) v.y = damp(v.y, -clamp((p.y - P.gy) * .9, 2.4, 22), 3, dt); if (I.touch && !w && !I.mx) { const k = Math.exp(-1.6 * dt); v.x *= k; v.z *= k; if (!I.jump && !I.sink && !P.landing) v.y *= k; } /* thumbs off: it stops and hangs there */
     if (w > 0) { v.addScaledVector(f, Math.max(0, -f.y) * 9 * dt * w); const k = 1 - Math.exp(-1.9 * dt * w); const n = v.length(); if (n > .5) { _a.copy(f).multiplyScalar(n); v.lerp(_a, k); } }
     const cd = lerp(lerp(.026, .0135, boost), .016, sp), lin = lerp(.32, .10, sp) * (w || I.mx || I.jump ? 1 : 1.9); v.multiplyScalar(Math.exp(-(lin + cd * sv) * dt)); v.y += Math.sin(t * 1.4) * .10 * dt * (1 - Math.min(1, sv / 6));
     p.addScaledVector(v, dt); World.push(p, .34, 1.6, .12, v); const c = World.ceiling(p, .3, 1.7); if (p.y + 1.75 > c) { p.y = c - 1.75; if (v.y > 0) v.y = 0; }
@@ -45,7 +45,7 @@ function stepPlayer(dt, t) {
     P.speed = sv; const hs = Math.hypot(v.x, v.z); const d = wrapPi(Cam.yaw - P.yaw); P.yaw += d * (1 - Math.exp(-7 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 4, dt);
     const lean = clamp(sv / 15), pit = hs > .5 || sv > 1 ? Math.atan2(-v.y, Math.max(hs, .01)) : 0; P.pitch = damp(P.pitch, lerp(.12, 1.32 + clamp(pit, -1.1, 1.5), lean), 3.4, dt); P.roll = damp(P.roll, clamp(-wrapPi(Cam.yaw - P.yaw) * 1.5 - I.mx * .0, -1, 1) * lean + I.mx * .35 * lean, 4, dt);
   } else if (P.mode === 'swim') {
-    const w = I.my, a = I.shift && w <= .05 ? 0 : 1, sv = v.length(), fast = I.shift && w > .05 ? 1.75 : 1;
+    const w = I.my, a = I.sink || I.shift && w <= .05 ? 0 : 1, sv = v.length(), fast = I.shift && w > .05 ? 1.75 : 1;
     v.addScaledVector(f, w * 7.6 * fast * dt); v.addScaledVector(r, I.mx * 5.2 * dt); if (I.jump) v.y += 7 * dt; if (!a) v.y -= 7 * dt;
     if (w > .1 && sv > .5) { _a.copy(f).multiplyScalar(sv); v.lerp(_a, 1 - Math.exp(-1.25 * dt)); }
     v.multiplyScalar(Math.exp(-(1.02 + .10 * sv) * dt)); const top = wy - lerp(1.42, 1.02, clamp(sv / 2.6) * (I.my > .1 && f.y > -.3 ? 1 : 0)), over = p.y - top; // float with the head just out

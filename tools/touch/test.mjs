@@ -1,0 +1,31 @@
+// Real fingers on a phone, out of the car: node tools/touch/test.mjs folder [width height]
+import { run } from '../phone/H.mjs'; import fs from 'node:fs';
+const [dir, w = 844, h = 390] = process.argv.slice(2); fs.mkdirSync(dir, { recursive: true }); let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'BAD ', n, v ? '' : x); };
+const errs = await run(async ({ ev, shot, touch, wait }) => {
+  const n = `${dir}/${w}-`, J = async e => JSON.parse(await ev(`JSON.stringify(${e})`)), box = id => J(`L.Touch.box.${id}||null`);
+  const tap = async (x, y, ms = 60) => { await touch('touchStart', [[x, y]]); await wait(ms); await touch('touchEnd', []); await wait(120); };
+  const press = async (id, ms) => { const b = await box(id); if (!b) { ok('there is a button: ' + id, false); return; } await tap(b[0], b[1], ms); };
+  // no button over another, none off the screen, none on the stick
+  const clear = async name => { const B = await J('L.Touch.box'), k = Object.entries(B), hits = []; const st = [w > h ? 104 : 104, 0, 58]; for (let i = 0; i < k.length; i++) { const [a, [x, y, r, wd = 1]] = k[i]; if (x - r * wd < -1 || x + r * wd > w + 1 || y - r < -1 || y + r > h + 1) hits.push(a + ' off screen'); for (let j = i + 1; j < k.length; j++) { const [b, [X, Y, R, WD = 1]] = k[j]; const dx = Math.max(0, Math.abs(x - X) - (wd > 1 ? r * wd - r : 0) - (WD > 1 ? R * WD - R : 0)); if (Math.hypot(dx, y - Y) < r + R - 1) hits.push(a + '/' + b); } } ok('nothing overlaps: ' + name, !hits.length, hits.join(', ')); };
+  await ev('L.Opening.finish(true);1'); await tap(w / 2, h / 3); await wait(2200); await ev('L.Car.pos.distanceTo(L.P.pos)'); await clear('walking'); await shot(n + '1-walk.jpg');
+  // walk and run
+  const p0 = await J('[L.P.pos.x,L.P.pos.z]'), sy = h - 92 - (h > w ? 68 : 0); await touch('touchStart', [[104, sy, 1]]); await touch('touchMove', [[104, sy - 30, 1]]); await wait(500); const slow = await ev('L.P.speed'); await touch('touchMove', [[104, sy - 75, 1]]); await wait(1100); const quick = await ev('L.P.speed'); await touch('touchEnd', []); const p1 = await J('[L.P.pos.x,L.P.pos.z]');
+  ok('the stick walks, and all the way runs', slow > .5 && quick > slow * 1.4 && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 1, [slow, quick]);
+  // things in the hand
+  await press('items'); await wait(400); ok('the picture opens the choice', await ev('document.getElementById("tray").classList.contains("on")')); await shot(n + '2-tray.jpg');
+  const by = async name => { const r = await J(`(()=>{const e=[...document.querySelectorAll('#tray button')].find(e=>e.querySelector('span').textContent===${JSON.stringify(name)});if(!e)return null;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r.width,r.height]})()`); if (!r) { ok('in the choice: ' + name, false); return; } await wait(150); await tap(r[0], r[1]); await wait(500); };
+  const gun = await ev('L.Guns.S.kestrel.n'); await by(gun); ok('one tap takes it', await ev('L.Hand.at().id==="kestrel"&&!document.getElementById("tray").classList.contains("on")')); await wait(900); await clear('with a flower gun'); await shot(n + '3-gun.jpg');
+  const s0 = await ev('L.Arms.shots'); await press('fire', 400); ok('fire', await ev('L.Arms.shots') > s0); await press('aim'); ok('aim stays on', await ev('L.Touch.aimed')); await press('aim');
+  { const b = await box('items'), i = await ev('L.Hand.cur'); await touch('touchStart', [[b[0], b[1]]]); await touch('touchMove', [[b[0] - 45, b[1]]]); await touch('touchEnd', []); await wait(200); ok('a swipe takes the next', await ev('L.Hand.cur') === i + 1 && !await ev('document.getElementById("tray").classList.contains("on")')); }
+  await press('items'); await wait(300); await by('Empty hands'); ok('empty hands', await ev('!L.Hand.item')); await press('items'); await wait(300); await tap(w / 2, 8); ok('a tap beside it closes it', !await ev('document.getElementById("tray").classList.contains("on")'));
+  // up, along, still, down
+  const y0 = await ev('L.P.pos.y'); await press('fly'); await wait(300); ok('one tap flies', await ev('L.P.mode==="fly"')); await press('rise', 1300); await wait(200); const y1 = await ev('L.P.pos.y'); ok('up', y1 > y0 + 4, [y0, y1]); await clear('flying'); await shot(n + '4-fly.jpg');
+  await wait(2200); ok('thumbs off: it hangs still', await ev('L.P.vel.length()') < 1, await ev('L.P.vel.length()'));
+  await press('rise', 1500); await touch('touchStart', [[104, sy, 1]]); await touch('touchMove', [[104, sy - 45, 1]]); await wait(300); const a = await ev('L.P.pos.y'), sk = await box('sink'); await touch('touchStart', [[104, sy - 45, 1], [sk[0], sk[1], 2]]); await wait(700); const vy = await ev('L.P.vel.y'); await touch('touchEnd', []); ok('down goes down while gliding on', await ev('L.P.pos.y') < a && vy < -2, [a, vy]);
+  if (await ev('L.P.mode') !== 'fly') { await press('fly'); await wait(200); } await press('rise', 900); await press('fast'); await wait(150); ok('fast stays on', await ev('L.Touch.fast')); await press('fast');
+  await ev('L.Hand.pick(2,true);1'); await wait(500); await clear('flying with a flower gun'); await shot(n + '5-fly-gun.jpg'); await ev('L.Hand.pick(0,true);1');
+  await press('land'); await wait(150); ok('land is on', await ev('L.P.landing')); let top = 0; for (let i = 0; i < 90 && await ev('L.P.mode') === 'fly'; i++) { top = Math.min(top, await ev('L.P.vel.y')); await wait(100); } ok('it comes down by itself, gently at the end', await ev('L.P.mode') !== 'fly', await ev('L.P.mode')); await wait(300); ok('standing', await ev('L.P.mode==="swim"||L.P.grounded'));
+  // the car: a big button beside it, and driving looks as before
+  await ev('(()=>{const c=L.Car;L.P.pos.set(c.pos.x+1.9,c.pos.y+.1,c.pos.z);L.P.vel.set(0,0,0)})()'); await wait(700); if (await ev('!!L.Game.can()')) { await clear('beside the car'); await shot(n + '6-car.jpg'); await press('use'); await wait(1500); ok('use takes the wheel', await ev('L.P.mode==="drive"')); await wait(3500); await shot(n + '7-drive.jpg'); } else ok('beside the car', false);
+}, { w: +w, h: +h, mobile: true, dpr: 2 });
+if (errs.length) { bad++; console.log(errs.slice(0, 3)); } console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);

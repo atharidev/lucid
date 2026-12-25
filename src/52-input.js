@@ -108,7 +108,7 @@ const Nav = (() => {
 
 function readInput(dt) {
   const k = c => I.keys.has(c) ? 1 : 0; let x = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft'), y = k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown');
-  I.steer = -x; I.thr = Math.max(0, y); I.brk = Math.max(0, -y); I.analog = false; I.jump = !!k('Space'); I.shift = !!(k('ShiftLeft') || k('ShiftRight')); I.crouch = !!(k('KeyZ') || ctx() === 'dust' && k('KeyC')); I.crouchPad = false; I.photoRoll = k('KeyR') - k('KeyF');
+  I.steer = -x; I.thr = Math.max(0, y); I.brk = Math.max(0, -y); I.analog = false; I.jump = !!k('Space'); I.shift = !!(k('ShiftLeft') || k('ShiftRight')); I.crouch = !!(k('KeyZ') || ctx() === 'dust' && k('KeyC')); I.crouchPad = I.sink = false; I.photoRoll = k('KeyR') - k('KeyF');
   I.fire = !!(I.mouse & 1); { const m = !!(I.mouse & 2); if (store.s.aimBtn === 'press') { if (took('aim')) I.aimOn = !I.aimOn; if (I.shift || ctx() === 'drive') I.aimOn = false; } else { I.aimOn = m; took('aim'); } I.aim = !!I.aimOn; }
   const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } I.mx = x; I.my = y;
   Touch.read(dt); Pad.read(dt); I.crouch ||= I.crouchPad;
