@@ -35,9 +35,20 @@ const Stitch = (() => {
     54: ['#ffffff', '#ff2f2a', 'Ring', 'Leader', 'bolt', 'bolt', '先頭', 'slash'],
     55: ['#ffffff', '#ff4a42', 'Calm', 'Storm', 'curls', 'spark', '静嵐', 'wave'],
     49: ['#ffffff', '#ff2f2a', 'Red', 'Room', 'pulse', 'heart', '赤い部屋', 'flames'],
+    56: ['#ffffff', '#9fe0c4', 'Mint', 'Condition', 'curls', 'heart', '薄荷', 'wave'],
+    57: ['#ffffff', '#b48cff', 'Violet', 'Hour', 'slash', 'bolt', '紫の刻', 'flames'],
+    58: ['#ffffff', '#f2b24a', 'Wide', 'Awake', 'pulse', 'heart', '目覚め', 'wave'],
+    59: ['#ffffff', '#ff5a4a', 'Gravel', 'Road', 'slash', 'bolt', '砂利道', 'flames'],
+    60: ['#ffffff', '#ffd23a', 'Snow', 'Pass', 'pulse', 'bolt', '雪の峠', 'wave'],
+    61: ['#ffffff', '#5a9bff', 'Blue', 'Hour', 'curls', 'bolt', '青い時', 'wave'],
+    62: ['#ffffff', '#ff4a4a', 'Night', 'Shift', 'pulse', 'heart', '夜勤', 'flames'],
+    63: ['#ffffff', '#ffb24a', 'Round', 'Trip', 'curls', 'bolt', '往復', 'wave'],
+    64: ['#ffffff', '#e0584e', 'Slow', 'Sunday', 'curls', 'heart', '日曜日', 'wave'],
+    65: ['#ffffff', '#ffb21e', 'Late', 'Bloom', 'pulse', 'heart', '遅咲き', 'flames'],
+    66: ['#ffffff', '#cfd6da', 'Old', 'Friend', 'curls', 'heart', '旧友', 'wave'],
   };
   // ---- what is cut in silver into the black of the gear lever: grown afresh for every car, from its own seed
-  const CUT = { rx7: 'sakura', gtr: 'storm', supra: 'wind', nsx: 'plum', s15: 'sakura', ae86: 'maple', 0: 'storm', 13: 'plum', 47: 'flame', 2: 'snow', 45: 'storm', 14: 'flame', 10: 'snow', 11: 'sakura', 6: 'ginkgo', 46: 'maple', 48: 'ginkgo', 17: 'wind', 26: 'wave', 16: 'sakura', 15: 'bamboo', 9: 'bamboo', 49: 'plum', 54: 'plum', 55: 'plum', 52: 'plum', 53: 'plum', 50: 'plum', 51: 'bamboo' };
+  const CUT = { rx7: 'sakura', gtr: 'storm', supra: 'wind', nsx: 'plum', s15: 'sakura', ae86: 'maple', 0: 'storm', 13: 'plum', 47: 'flame', 2: 'snow', 45: 'storm', 14: 'flame', 10: 'snow', 11: 'sakura', 6: 'ginkgo', 46: 'maple', 48: 'ginkgo', 17: 'wind', 26: 'wave', 16: 'sakura', 15: 'bamboo', 9: 'bamboo', 49: 'plum', 54: 'plum', 55: 'plum', 52: 'plum', 53: 'plum', 50: 'plum', 51: 'bamboo', 56: 'bamboo', 57: 'sakura', 58: 'plum', 59: 'bamboo', 60: 'plum', 61: 'sakura', 62: 'bamboo', 63: 'plum', 64: 'sakura', 65: 'bamboo', 66: 'plum' };
   const bloom = { // each about 30 across, drawn as a cut: silver, with the black left standing between
     sakura: x => { for (let i = 0; i < 5; i++) { x.save(); x.rotate(i / 5 * TAU); x.beginPath(); x.moveTo(0, -3); x.bezierCurveTo(-13, -10, -10, -23, -3, -24); x.lineTo(0, -20); x.lineTo(3, -24); x.bezierCurveTo(10, -23, 13, -10, 0, -3); x.fill(); x.restore(); } x.globalCompositeOperation = 'destination-out'; x.lineWidth = 1.5; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + .3, r = i % 2 ? 9 : 12; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * r, Math.sin(a) * r); x.stroke(); x.beginPath(); x.arc(Math.cos(a) * r, Math.sin(a) * r, 1.5, 0, TAU); x.fill(); } },
     plum: x => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - PI / 2; x.beginPath(); x.arc(Math.cos(a) * 12, Math.sin(a) * 12, 9.6, 0, TAU); x.fill(); } x.globalCompositeOperation = 'destination-out'; x.lineWidth = 1.7; for (let i = 0; i < 5; i++) { const a = (i + .5) / 5 * TAU - PI / 2; x.beginPath(); x.moveTo(Math.cos(a) * 7, Math.sin(a) * 7); x.lineTo(Math.cos(a) * 20, Math.sin(a) * 20); x.stroke(); } x.beginPath(); x.arc(0, 0, 4.6, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over'; x.beginPath(); x.arc(0, 0, 2.6, 0, TAU); x.fill(); },

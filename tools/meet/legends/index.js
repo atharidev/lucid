@@ -6,5 +6,16 @@ import n3 from './dc5.js'
 import n4 from './fd2.js'
 import n5 from './fk8.js'
 import n6 from './fl5.js'
-export const LEGENDS = [{ ...n0, id: 49 }, { ...n1, id: 50 }, { ...n2, id: 51 }, { ...n3, id: 52 }, { ...n4, id: 53 }, { ...n5, id: 54 }, { ...n6, id: 55 }]
+import n7 from './s13.js'
+import n8 from './s14.js'
+import n9 from './rps13.js'
+import n10 from './evo5.js'
+import n11 from './evo9.js'
+import n12 from './gdb.js'
+import n13 from './levin.js'
+import n14 from './fc3s.js'
+import n15 from './a70.js'
+import n16 from './a90.js'
+import n17 from './kpgc10.js'
+export const LEGENDS = [{ ...n0, id: 49 }, { ...n1, id: 50 }, { ...n2, id: 51 }, { ...n3, id: 52 }, { ...n4, id: 53 }, { ...n5, id: 54 }, { ...n6, id: 55 }, { ...n7, id: 56 }, { ...n8, id: 57 }, { ...n9, id: 58 }, { ...n10, id: 59 }, { ...n11, id: 60 }, { ...n12, id: 61 }, { ...n13, id: 62 }, { ...n14, id: 63 }, { ...n15, id: 64 }, { ...n16, id: 65 }, { ...n17, id: 66 }]
 export const RECORDS = LEGENDS.map(l => ({ ...l.data, id: l.id }))

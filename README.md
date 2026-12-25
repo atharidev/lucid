@@ -1,6 +1,6 @@
 # Project Lucid
 
-A calm first-person game inside a lucid dream: a coastal city at night, a beach at golden hour, a deep sea and open space, all in one world. Walk, swim and fly through your own eyes, and drive any of 29 tuned cars from the garage, from the driver's seat or from behind.
+A calm first-person game inside a lucid dream: a coastal city at night, a beach at golden hour, a deep sea and open space, all in one world. Walk, swim and fly through your own eyes, and drive any of 40 tuned cars from the garage, from the driver's seat or from behind.
 
 The dream begins in the rain outside a 7-Eleven, where the cars are waiting: Mazda RX-7 (FD3S), Nissan Skyline GT-R (R34), Toyota Supra RZ, Honda NSX, Nissan Silvia (S15) and Toyota Sprinter Trueno (AE86). Each has its own engine sound, gearing and weight. Get in, and your hands lock the steering wheel onto its hub before the engine starts.
 
@@ -44,6 +44,6 @@ West of town the hills begin: four circuits (Ebisu, Meihan, Nikko, Tsukuba) and 
 
 Gamepads work too. The picture adjusts itself to the computer it runs on; Esc has the settings.
 
-Mazda, Nissan, Toyota, Honda, their model names and 7-Eleven are trademarks of their owners. This is a non-commercial fan project with no connection to them. The cars and the shop are modelled in code; no game or manufacturer files are used.
+Mazda, Nissan, Toyota, Honda, Mitsubishi, Subaru, their model names and 7-Eleven are trademarks of their owners. This is a non-commercial fan project with no connection to them. The cars and the shop are modelled in code; no game or manufacturer files are used.
 
 The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.

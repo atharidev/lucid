@@ -26,7 +26,9 @@ const ROTARY = `const VO=[
 {n:6,rev:2,dl:[.0,.18,.04,.22,.08,.26],bd:.42,va:[1,.90,.98,.91,.97,.92],ri:.007,bl:.056,hu:.46,hw:.34,tb:0,d1:11.8,k1:.46,d2:3.05,k2:.50,dr:1.30,br:.92,ns:.20,ig:.52,ia:210,ib:620,iq:.40,cam:0,cg:0,wh:0,wf:0,wg:0,lu:.22,id:780,top:6800,sb:.36,gn:0.92},
 {n:6,rev:2,dl:[.0,.10,.03,.13,.05,.15],bd:.24,va:[1,.94,.98,.95,.97,.95],ri:.007,bl:.052,hu:.45,hw:.33,tb:3000,d1:12.0,k1:.44,d2:2.9,k2:.44,dr:1.26,br:.86,ns:.24,ig:.22,ia:220,ib:560,iq:.42,cam:0,cg:0,wh:.034,wf:3500,wg:7000,lu:.14,id:780,top:6900,sb:.34,gn:0.92},
 {n:10,rev:2,dl:[.0,.02,.01,.03,.02,.02,.01,.03,.0,.02],bd:.06,va:[1,.99,.98,.99,.98,1,.99,.98,.99,.98],ri:.003,bl:.026,hu:.30,hw:.28,tb:0,d1:7.4,k1:.40,d2:1.70,k2:.46,dr:1.18,br:1.46,ns:.12,ig:.70,ia:380,ib:1420,iq:.30,cam:0,cg:0,wh:0,wf:0,wg:0,lu:.10,id:1000,top:9200,sb:.12,gn:0.92},
-{n:6,rev:2,dl:[.0,.14,.05,.18,.08,.12],bd:.55,va:[1,.93,.97,.92,.98,.94],ri:.007,bl:.058,hu:.44,hw:.33,tb:2500,d1:9.6,k1:.42,d2:2.15,k2:.46,dr:1.30,br:.98,ns:.36,ig:.22,ia:270,ib:560,iq:.46,cam:0,cg:0,wh:.050,wf:2400,wg:5200,lu:.42,id:920,top:6900,sb:.26,gn:0.90}];
+{n:6,rev:2,dl:[.0,.14,.05,.18,.08,.12],bd:.55,va:[1,.93,.97,.92,.98,.94],ri:.007,bl:.058,hu:.44,hw:.33,tb:2500,d1:9.6,k1:.42,d2:2.15,k2:.46,dr:1.30,br:.98,ns:.36,ig:.22,ia:270,ib:560,iq:.46,cam:0,cg:0,wh:.050,wf:2400,wg:5200,lu:.42,id:920,top:6900,sb:.26,gn:0.90},
+{n:6,rev:2,dl:[.0,.05,.02,.06,.03,.05],bd:.10,va:[1,.95,.98,.94,.98,.96],ri:.004,bl:.036,hu:.36,hw:.30,tb:0,d1:8.4,k1:.40,d2:1.9,k2:.46,dr:1.22,br:1.24,ns:.20,ig:.86,ia:300,ib:980,iq:.32,cam:0,cg:0,wh:0,wf:0,wg:0,lu:.30,id:950,top:7600,sb:.20,gn:0.92},
+{n:6,rev:2,dl:[.0,.06,.02,.07,.03,.06],bd:.05,va:[1,.98,.99,.97,.99,.98],ri:.006,bl:.050,hu:.42,hw:.32,tb:2700,d1:9.0,k1:.42,d2:2.05,k2:.46,dr:1.30,br:1.02,ns:.26,ig:.24,ia:280,ib:640,iq:.42,cam:0,cg:0,wh:.045,wf:2300,wg:5600,lu:.12,id:750,top:7000,sb:.34,gn:0.92}];
 class Rotary{constructor(sr){this.sr=sr;this.c=0;this.i=0;this.sd=1234567;this.r=900;this.t=0;this.b=0;this.o=0;this.cm=0;this.am=new Float32Array(12).fill(1);this.jt=new Float32Array(12);this.up=new Float32Array(12);this.b0=new Float32Array(4096);this.b1=new Float32Array(4096);this.b2=new Float32Array(4096);
 this.l1=this.l2=this.tl=this.t2=this.q1=this.q2=this.w1=this.w2=this.w3=this.w4=this.px=this.dc=this.lv=this.nl=this.sb=this.hx=this.h2=this.mb=this.md=this.hunt=0;this.kd=-1;}
 rnd(){this.sd=(this.sd*1664525+1013904223)|0;return (this.sd>>>0)/4294967296;}
@@ -54,7 +56,7 @@ if(V.ig>0){const fi=(V.ia+(V.ib-V.ia)*rn)*(1+.12*C),f=2*Math.sin(3.14159*Math.mi
 this.md+=.42*this.mb;const mh=nz*(.4+.6*Math.abs(I))-this.md-.5*this.mb;this.mb+=.42*mh;y+=this.mb*(.010+.020*rn);
 if(V.wh>0){const f=2*Math.sin(3.14159*Math.min(.155,(V.wf+V.wg*this.b*.62)/sr));this.w1+=f*this.w2;const h=nz-this.w1-.055*this.w2;this.w2+=f*h;this.w3+=f*this.w4;const h4=this.w2-this.w3-.35*this.w4;this.w4+=f*h4;y+=this.w4*this.b*this.b*V.wh*(.25+.75*t)*.20;}
 out[k]=y*V.gn*(.66+.40*rn)*(1+.55*idle)*this.o;}}}`;
-const KIN = [0, 1, 2, 3, 4, 5, 4, 4, 5, 5, 5, 4, 3, 1, 3, 1, 3, 2]; // whose starter, shift and blow-off a voice shares
+const KIN = [0, 1, 2, 3, 4, 5, 4, 4, 5, 5, 5, 4, 3, 1, 3, 1, 3, 2, 5, 2]; // whose starter, shift and blow-off a voice shares
 const Snd = (() => {
   let A = null, out, water, wet, rev, ready = false, hushed = false, noiseB, brownB, eng = null, engP, amb = {}, slots = [], t0 = 0; const O = { skim: 0 }, a = V3(), b = V3(), R = Math.random;
   const vol = () => (store.s.mute ? 0 : Math.pow(store.s.vol / 100, 1.6) * .95) * (hushed ? .12 : 1);
