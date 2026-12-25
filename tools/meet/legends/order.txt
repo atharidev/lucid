@@ -16,3 +16,16 @@ fc3s
 a70
 a90
 kpgc10
+s30
+z32
+gt2000
+cosmo
+sw20
+jzx100
+st205
+nd
+rx8
+grc
+beat
+capp
+az1

@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wrap } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { blade, bowl, corner } from './kit.js'
+import { blade, bowl, corner, bar } from './kit.js'
 const { sin, cos, PI, abs, max } = Math
 const shape = form({ L: 4330, base: 2570, over: 690,
   top: [[-2110, 772], [-2050, 794], [-1800, 830], [-1475, 868], [-1100, 896], [-760, 914], [-300, 920], [200, 926], [700, 934], [1095, 938], [1500, 930], [1800, 912], [2000, 892], [2110, 870]],
@@ -36,12 +36,12 @@ export default {
       // full-width dark face with four round lamps, a bright frame round it, the GT-R letters in the mesh
       f.fill(metal, reflect([[0, 768], [716, 764], [726, 740], [720, 584], [0, 578]]), 12, 3); f.fill(0x0d0e10, reflect([[0, 758], [706, 754], [714, 736], [708, 594], [0, 588]]), 10, 6)
       f.hole(reflect([[0, 748], [364, 746], [364, 604], [0, 600]]), 6, { depth: 34, lip: 4, grill: 12 }); f.line(metal, [[-364, 676], [364, 676]], 5, 6); if (!low) f.mark(enamel, 210, 700, 130, 46, 10, true)
-      for (const [o, y, h] of [[f, 500, 66], [r, 552, 70]]) { o.fill(metal, reflect([[0, y + h / 2], [716, y + h / 2 - 2], [730, y], [716, y - h / 2], [0, y - h / 2]]), 14, 26); o.line(0x9a9da2, [[-700, y - 6], [700, y - 6]], 3, 30) }
+      bar(g, -1, metal, { x: 640, y: 500, h: 62, out: 40, z: 1960 }); bar(g, 1, metal, { x: 640, y: 552, h: 66, out: 40, z: 1880 })
       f.hole(reflect([[0, 450], [420, 448], [400, 372], [0, 366]]), 10, { depth: 60, lip: 6, base: 0x141518 }); if (!low) for (let j = 0; j < 4; j++) f.line(0x83878c, [[-390, 378 + j * 18], [390, 378 + j * 18]], 7, -46); f.fill(trim, reflect([[0, 346], [560, 356], [690, 384], [684, 330], [0, 296]]), 12, 18)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         for (const x of [452, 612]) { f.circle(metal, s * x, 672, 73, 73, 9); f.circle(bright, s * x, 672, 64, 64, 12); f.circle(head, s * x, 672, 34, 34, 14); if (!low) for (let k = -4; k < 5; k++) { const h = 58 * (1 - (k / 5) ** 2) ** .5; f.line(metal, [[s * x + k * 12, 672 - h], [s * x + k * 12, 672 + h]], 1.6, 16) } f.circle(coverGlass, s * x, 672, 66, 66, 19) }
         f.fill(signal[i], P([[500, 448], [500, 412], [646, 414], [646, 446]]), 8, 9)
-        corner(g, i, -1, [[-2150, 536], [-1980, 530], [-1980, 470], [-2150, 466]], [[metal, 0, 26]]); corner(g, i, 1, [[2150, 588], [1880, 578], [1880, 520], [2150, 516]], [[metal, 0, 26]])
+        
         // twin tail lamps on a dark panel
         const lens = round(P([[318, 646], [318, 762], [690, 764], [690, 644]]), [8, 8, 8, 8]); r.fill(metal, lens, 0, 5); r.fill(0x141518, shrink(lens, 7), 0, 7); r.fill(tail, P([[520, 656], [520, 752], [680, 752], [680, 656]]), 7, 10); r.fill(stop, P([[404, 656], [404, 752], [512, 752], [512, 656]]), 7, 10); r.fill(signal[i], P([[328, 706], [328, 752], [396, 752], [396, 706]]), 6, 10); r.fill(reverse, P([[328, 656], [328, 698], [396, 698], [396, 656]]), 6, 10); r.fill(coverGlass, shrink(lens, 6), 0, 16)
         // riveted black flares over the rear wheels, narrow lips at the front
