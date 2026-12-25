@@ -15,7 +15,7 @@ export default {
   like: 4, eye: [.365, 1.010, .150],
   data: { make: 'Nissan', name: 'Fairlady Z Z32 Twin Turbo', year: 1989, drive: 'RWD', cc: 2960, mass: 1510, tank: 72,
     meta: ['JP', 'Coupe', 'Wide and low twin-turbo V6', '#7a0f18', 'VG30DETT', 'V6', 'turbo', 'front', 'RHD', 'multilink / multilink', 'viscous'],
-    dimensions: [4310, 1790, 1250, 2450, 1500, 1540], tires: [[235, 45, 17], [255, 40, 17]], wheels: [38, [30, 24], [8.5, 9.5], 17, 235, 255, 17, 17], brakes: [[280, 30], [297, 18]],
+    dimensions: [4310, 1790, 1250, 2450, 1495, 1535], tires: [[235, 45, 17], [255, 40, 17]], wheels: [38, [30, 24], [8.5, 9.5], 17, 235, 255, 17, 17], brakes: [[280, 30], [297, 18]],
     geom: [.550, .462, .215, 2.05, .62, .82], rc: [750, 7200, .82, 3000, .24], shaft: [[3.214, 1.925, 1.302, 1, .752], 3.692, 3.369, .23],
     dyno: [[750, 170], [1500, 246], [2200, 330], [2800, 384], [3600, 400], [4800, 394], [5600, 372], [6400, 338], [6800, 306], [7200, 256]],
     setup: [38, 15.8, -1.1, -1.2, 6, 34, 36, 2320, 3300, 16, 11, 48, 20, 66, 98, 5, 38, 1, .93], response: [.11, .30, .064, 3100, .05], tuning: [106, 124, 118], options: { gripX: 1.01 }, engine: 'VG30DETT · 3.0 V6 Twin Turbo' },
@@ -33,7 +33,7 @@ export default {
       const { M, front: f, rear: r, hull: b, bonnet, lid, gate, low, L } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.hole(reflect([[0, 522], [410, 516], [410, 462], [0, 456]]), 8, { depth: 56, lip: 6, base: 0x111214 }); if (!low) f.line(0x4a4e54, [[-400, 488], [400, 488]], 9, -36)
       f.hole(reflect([[0, 400], [480, 394], [560, 352], [520, 300], [0, 290]]), 14, { depth: 90, lip: 7, base: 0x101113 }); if (!low) for (let j = 0; j < 5; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-460, 306 + j * 18], [460, 306 + j * 18]], 7, -70)
-      f.line(trim, [[-800, 432], [800, 432]], 3, 3); f.circle(metal, 0, 578, 23, 23, 5); f.circle(0x14161a, 0, 578, 18, 18, 7); f.fill(trim, reflect([[0, 244], [640, 252], [780, 272], [770, 218], [0, 186]]), 12, 18)
+      f.line(trim, [[-800, 432], [800, 432]], 3, 3); f.fill(trim, reflect([[0, 244], [640, 252], [780, 272], [770, 218], [0, 186]]), 12, 18)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // wedge lamps lying in the bonnet line
         const lens = round(P([[392, 578], [372, 652], [560, 684], [764, 654], [756, 584], [600, 560]]), [8, 14, 60, 18, 18, 50]); f.fill(trim, lens, 0, 3); f.fill(0x55595e, shrink(lens, 7), 0, 5); for (const x of [478, 632]) { f.fill(metal, round(P([[x - 66, 578], [x - 66, 650], [x + 66, 654], [x + 66, 580]]), 14), 0, 8); f.fill(bright, round(P([[x - 57, 585], [x - 57, 643], [x + 57, 646], [x + 57, 587]]), 12), 0, 10); f.circle(head, s * x, 616, 30, 25, 12) } f.fill(coverGlass, shrink(lens, 5), 0, 17)

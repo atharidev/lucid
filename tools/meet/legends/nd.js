@@ -31,7 +31,7 @@ export default {
       const { M, front: f, rear: r, hull: b, low, L, top, flank, lid } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       // wide smiling mouth
       f.hole(reflect([[0, 462], [330, 456], [440, 410], [380, 320], [220, 282], [0, 276]]), 30, { depth: 96, lip: 9, base: 0x101113 }); if (!low) for (let j = 0; j < 7; j++) { const y = 300 + j * 23, w = 330 + 70 * sin(j / 6 * PI); f.line(0x34383c, [[-w, y], [w, y]], 5, -60) }
-      if (!low) { f.ring(metal, 0, 560, 42, 34, 6, 6); f.line(metal, [[-34, 574], [-12, 566], [0, 548], [12, 566], [34, 574]], 6, 8) } f.fill(trim, reflect([[0, 258], [440, 262], [640, 292], [620, 226], [0, 194]]), 12, 14)
+      if (!low) { } f.fill(trim, reflect([[0, 258], [440, 262], [640, 292], [620, 226], [0, 194]]), 12, 14)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[430, 538], [520, 588], [700, 622], [690, 566], [560, 528]]), [8, 30, 14, 14, 30]); f.fill(0x0c0d0f, lamp, 0, 3); for (const [x, y] of [[520, 556], [590, 572], [648, 588]]) { f.circle(metal, s * x, y, 26, 20, 6); f.circle(head, s * x, y, 19, 14, 8) } f.line(bright, P([[446, 540], [560, 534], [682, 570]]), 6, 9); f.fill(coverGlass, shrink(lamp, 3), 0, 14)
         f.fill(0x101113, P([[500, 400], [640, 440], [660, 400], [560, 340]]), 16, 4); f.fill(signal[i], P([[540, 396], [630, 422], [636, 406], [556, 372]]), 6, 8); corner(g, i, -1, [[-1720, 470], [-1640, 470], [-1640, 434], [-1720, 434]], [[trim, 0, 3], [signal[i], 5, 6]])
@@ -40,7 +40,7 @@ export default {
         r.fill(0x141518, P([[500, 350], [660, 390], [660, 360], [540, 316]]), 10, 5); if (!low) { skirt(g, i, s, 0x17181b, -800, 760, 150, 222, 14, 20); b.tube(trim, 26, seq(14, t => { const a = t * PI; return [s * (345 + 150 * cos(a)), 900 + 128 * sin(a) ** .7, 690] }), 14, 28) } }
       // folded roof behind the seats
       b.patch(0x1b1c1f, 30, 10, (u, v) => { const x = 2 * u - 1; return [x * lerp(600, 560, v), 884 + 40 * sin(PI * v) ** .6 * (1 - x ** 8), lerp(716, 940, v) - 40 * x * x] }, null, true)
-      if (!low) { r.ring(metal, 0, 734, 40, 32, 6, 6); r.line(metal, [[-32, 747], [-11, 740], [0, 723], [11, 740], [32, 747]], 5, 8); r.mark(enamel, -300, 720, 170, 30, 8) } r.fill(trim, reflect([[0, 336], [360, 334], [420, 296], [410, 262], [0, 258]]), 12, 4)
+      if (!low) { r.mark(enamel, -300, 720, 170, 30, 8) } r.fill(trim, reflect([[0, 336], [360, 334], [420, 296], [410, 262], [0, 258]]), 12, 4)
       b.patch(paint, 40, 6, (u, v) => { const t = 2 * u - 1, z = 1840 - 90 * t * t, p = top(t * 560, z - 40 + 60 * v, 0); return [p[0], p[1] + 16 * smooth(v), p[2]] }, null, true)
       ledge(b, trim, -540, -240, 884, 796, 640, 630, 140)
     },

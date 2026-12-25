@@ -16,7 +16,7 @@ export default {
   like: 12, eye: [.330, 1.070, .070],
   data: { make: 'Nissan', name: 'Skyline 2000 GT-R KPGC10', year: 1971, drive: 'RWD', cc: 1989, mass: 1100, tank: 100,
     meta: ['JP', 'Classic coupe', 'Free-breathing straight six', '#a9aca8', 'S20', 'I6', 'NA', 'front', 'RHD', 'strut / semi-trailing arm', 'plate'],
-    dimensions: [4330, 1610, 1370, 2570, 1370, 1365], tires: [[195, 60, 15], [225, 50, 15]], wheels: [34, [4, -14], [7.5, 9], 15, 205, 230, 15, 15], brakes: [[270, 20], [240, 0]],
+    dimensions: [4330, 1665, 1370, 2570, 1370, 1365], tires: [[195, 60, 15], [225, 50, 15]], wheels: [34, [4, -14], [7.5, 9], 15, 205, 230, 15, 15], brakes: [[270, 20], [240, 0]],
     geom: [.555, .480, .17, 1.62, .56, .90], rc: [850, 7600, 0, 0, 0], shaft: [[2.957, 1.858, 1.311, 1, .852], 4.444, 2.922, .27],
     dyno: [[850, 104], [1800, 132], [2800, 150], [3800, 163], [4800, 173], [5600, 177], [6400, 171], [7000, 161], [7300, 150], [7600, 132]],
     setup: [34, 16.5, -.9, -1.0, 5.2, 26, 30, 1850, 2700, 14, 9, 46, 17, 62, 93, 4, 36, 1, .87], response: [.15, .28, .064, 3000, .052], tuning: [107, 126, 118], options: { gripX: .97 }, engine: 'S20 · 2.0 I6 24-valve' },
@@ -25,7 +25,7 @@ export default {
     // the line that starts over the front wheel and rises behind the door
     sculpt: (z, y) => 6 * bell((y - lerp(700, 716, (z + 2165) / 4330)) / 12) * smooth((z + 1900) / 300) * smooth((560 - z) / 160) - 12 * bell((y - 690) / 60) * smooth((z - 520) / 160) * smooth((2050 - z) / 300),
     crown: (x, z, r) => z < -760 ? 12 * bell((x - 330) / 40) * (1 - r ** 8) : 0,
-    hood: [-2090, 640, 660], boot: [2165, 600, 640], gate: [610, 620],
+    hood: [-2090, 640, 660], lidTuck: [0, 45], boot: [2165, 622, 640], gate: [610, 620],
     doors: [-690, 500], threshold: z => 60 * smooth((z + 830) / 120) * smooth((840 - z) / 220), cut: (j, v) => j ? -10 * (1 - v) ** 4 : 20 * (1 - v) ** 4,
     glass: { foot: [-770, 664, 130], header: [-240, 568, 1286, 50, 28], roof: [[60, 588, 1350, 34, 26], [420, 590, 1366, 0, 26], [660, 580, 1354, -18, 26]], back: [860, 562, 1316, -50, 28], heel: [1390, 610, -90],
       post: 40, sail: 270, kick: -90, cRound: 30, rake: 14, b: 26, a: .040, c: .06, top: .94, frameless: false },
@@ -45,10 +45,10 @@ export default {
         // twin tail lamps on a dark panel
         const lens = round(P([[318, 646], [318, 762], [690, 764], [690, 644]]), [8, 8, 8, 8]); r.fill(metal, lens, 0, 5); r.fill(0x141518, shrink(lens, 7), 0, 7); r.fill(tail, P([[520, 656], [520, 752], [680, 752], [680, 656]]), 7, 10); r.fill(stop, P([[404, 656], [404, 752], [512, 752], [512, 656]]), 7, 10); r.fill(signal[i], P([[328, 706], [328, 752], [396, 752], [396, 706]]), 6, 10); r.fill(reverse, P([[328, 656], [328, 698], [396, 698], [396, 656]]), 6, 10); r.fill(coverGlass, shrink(lens, 6), 0, 16)
         // riveted black flares over the rear wheels, narrow lips at the front
-        for (const [j, z] of axles.entries()) { const w = j ? 66 : 24, R = j ? 332 : 322; b.patch(j ? trim : paint, 40, 6, (u, v) => { const q = lerp(-.02, 1.02, u) * PI, o = R + (j ? 74 : 26) * v, y = 306 + o * sin(q), p = flank(s, z + o * cos(q), max(250, y), 0); return [p[0] + s * w * (1 - v) ** .7, y, z + o * cos(q)] }, null, s > 0); if (j && !low) for (let k = 0; k < 11; k++) { const q = lerp(.08, .92, k / 10) * PI, p = flank(s, z + 392 * cos(q), 306 + 392 * sin(q), 9); b.pod(metal, p[0], p[1], p[2], 5, 7, 7, .9) } }
+        for (const [j, z] of axles.entries()) { const w = j ? 30 : 18, R = j ? 332 : 322; b.patch(j ? trim : paint, 40, 6, (u, v) => { const q = lerp(-.02, 1.02, u) * PI, o = R + (j ? 74 : 26) * v, y = 306 + o * sin(q), p = flank(s, z + o * cos(q), max(250, y), 0); return [p[0] + s * w * (1 - v) ** .7, y, z + o * cos(q)] }, null, s > 0); if (j && !low) for (let k = 0; k < 11; k++) { const q = lerp(.08, .92, k / 10) * PI, p = flank(s, z + 392 * cos(q), 306 + 392 * sin(q), 9); b.pod(metal, p[0], p[1], p[2], 5, 7, 7, .9) } }
         if (!low) { sideTools(i, b).mark(enamel, -960, 600, 130, 44, 9, s === 1); sideTools(i, b).line(metal, [[-1040, 262], [640, 262]], 9, 8); } }
       blade(lid, paint, trim, (t, v) => [t * 676, 912 + 60 * smooth(v) - 10 * t * t, 1960 + 186 * v - 12 * t * t], (t, v) => 14 + 24 * smooth(v))
-      r.fill(0x141518, rect(0, 704, 616, 108), 6, 6); if (!low) { gate.mark(enamel, 0, 700, 130, 46, 10); gate.circle(0xb5161c, 0, 826, 13, 13, 7) }
+      r.fill(0x141518, rect(0, 704, 616, 108), 6, 6); if (!low) { gate.mark(enamel, 0, 700, 130, 46, 10); }
     },
     engine(b) {
       // S20: 24 valves under two slim covers, three twin-choke carburettors with open trumpets

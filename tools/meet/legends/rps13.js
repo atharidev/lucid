@@ -36,7 +36,7 @@ export default {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, doors, sideTools } = g, { paint, tail, trim, reflector, metal, reverse, enamel, bright, signal, coverGlass, stop, head } = M
       headlamps.hardware(g)
       f.hole(reflect([[0, 380], [196, 378], [172, 262], [0, 256]]), 18, { depth: 96, lip: 8, base: 0x141518 })
-      if (!low) { for (let j = 0; j < 6; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-170, 276 + j * 18], [170, 276 + j * 18]], 8, -72); f.ring(metal, 0, 586, 26, 18, 4, 7); f.line(metal, [[-32, 586], [32, 586]], 6, 8) }
+      if (!low) { for (let j = 0; j < 6; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-170, 276 + j * 18], [170, 276 + j * 18]], 8, -72); f.line(metal, [[-32, 586], [32, 586]], 6, 8) }
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         f.fill(trim, P([[404, 520], [404, 562], [500, 560], [500, 520]]), 5, 4); f.fill(bright, P([[410, 526], [410, 556], [494, 554], [494, 526]]), 4, 8)
         f.hole(P([[216, 418], [560, 424], [560, 330], [236, 318]]), 16, { depth: 74, lip: 8, base: 0x141518 }); f.circle(metal, s * 512, 376, 34, 34, -8); f.circle(signal[i], s * 512, 376, 29, 29, -5); f.circle(coverGlass, s * 512, 376, 31, 31, 0)

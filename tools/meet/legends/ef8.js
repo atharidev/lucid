@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, strip, skirt, blade, corner } from './kit.js'
+import { strip, skirt, blade, corner } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 3800, base: 2300, over: 765,
   top: [[-1810, 600], [-1750, 646], [-1600, 694], [-1400, 738], [-1137, 780], [-900, 808], [-700, 818], [-200, 822], [300, 836], [700, 868], [1000, 910], [1300, 954], [1500, 974], [1640, 972], [1730, 948], [1770, 920]],
@@ -34,7 +34,7 @@ export default {
       const { M, front: f, rear: r, hull: b, gate, lid, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.fill(trim, reflect([[0, 530], [366, 530], [366, 508], [0, 506]]), 4, 6)
       f.hole(reflect([[0, 424], [430, 424], [446, 392], [438, 330], [0, 324]]), 12, { depth: 86, lip: 8, grill: 22 }); f.line(trim, [[-430, 380], [430, 380]], 15, -10)
-      f.line(trim, [[-822, 484], [822, 484]], 10, 4); if (!low) aitch(f, M, 0, 588, 78, 7)
+      f.line(trim, [[-822, 484], [822, 484]], 10, 4); if (!low) 
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // long narrow lamps that taper towards the middle
         const lamp = round(P([[376, 520], [386, 590], [450, 612], [640, 624], [756, 618], [768, 520]]), [10, 24, 30, 30, 26, 8])
@@ -46,7 +46,7 @@ export default {
         const lens = [[500, 730], [500, 606], [800, 606], [800, 730]]; r.fill(trim, P([[494, 738], [494, 598], [800, 598], [800, 738]]), 6, 4); r.fill(tail, P([[508, 726], [508, 612], [690, 612], [690, 726]]), 6, 8); r.fill(signal[i], P([[696, 726], [696, 612], [800, 612], [800, 726]]), 6, 8); r.fill(reverse, P([[430, 726], [430, 612], [496, 612], [496, 726]]), 6, 9); r.fill(stop, P([[530, 712], [530, 640], [670, 640], [670, 712]]), 10, 11); r.fill(coverGlass, P([[432, 728], [432, 610], [800, 610], [800, 728]]), 4, 16)
         const back = [[L, 604], [1740, 606], [1644, 610], [1658, 722], [L, 734]]; corner(g, i, 1, back, [[trim, 0, 4], [signal[i], 6, 7], ...(low ? [] : [[coverGlass, 4, 11]])])
         if (!low) { strip(g, i, s, paint, [-790, -722, 644, 846], 432, 476, 11); strip(g, i, s, trim, [-790, -722, 644, 846], 427, 433, 5); skirt(g, i, s, paint, -800, 846, 160, 262, 16, 34); const v = sideTools(i, b); v.mark(enamel, 760, 350, 120, 42, 14, s === 1); g.doors[i][0] && sideTools(i, g.doors[i][0]).mark(enamel, 520, 380, 150, 46, 8, s === 1) } }
-      r.fill(0x5a0a0d, rect(0, 669, 850, 116), 5, 6); r.fill(coverGlass, rect(0, 669, 846, 112), 5, 14); if (!low) { r.mark(enamel, 0, 672, 210, 62, 17); aitch(gate, M, 0, 800, 58, 12) }
+      r.fill(0x5a0a0d, rect(0, 669, 850, 116), 5, 6); r.fill(coverGlass, rect(0, 669, 846, 112), 5, 14); if (!low) { r.mark(enamel, 0, 672, 210, 62, 17); }
       // the lower, upright window with its black frame
       gate.fill(trim, round(reflect([[0, 918], [566, 912], [606, 756], [0, 750]]), [4, 30, 26, 4, 4, 26, 30, 4].slice(0, reflect([[0, 918], [566, 912], [606, 756], [0, 750]]).length)), 0, 4); gate.fill(coverGlass, reflect([[0, 904], [548, 898], [582, 770], [0, 764]]), 22, 7)
       r.line(trim, [[-816, 500], [816, 500]], 10, 4); r.line(trim, [[-740, 296], [740, 296]], 4, 3)

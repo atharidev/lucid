@@ -3,11 +3,6 @@ import { lerp, sides, smooth, mirror, rect, round, shrink } from '@apex/bodies/t
 import { wrap } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 const { sin, cos, abs, min, PI } = Math
-// Honda's H in its frame. tint: what stands behind the bright letter
-export function aitch(o, M, x, y, w, k, tint) {
-  o.fill(M.metal, rect(x, y, w, w * .80), w * .16, k); o.fill(tint ?? 0x0b0c0e, rect(x, y, w * .86, w * .67), w * .13, k + 2)
-  for (const s of sides) o.line(M.metal, [[x + s * w * .29, y + w * .27], [x + s * w * .20, y - w * .26]], w * .085, k + 5); o.line(M.metal, [[x - w * .22, y], [x + w * .22, y]], w * .085, k + 5)
-}
 // a strip along the whole flank, cut where the door is cut. cuts: [front end, front gap, rear gap, (rear door), rear end]
 export function strip(g, i, s, m, cuts, y0, y1, out, lift = y => y) { const own = [g.hull, g.doors[i][0], ...(cuts.length > 4 ? [g.doors[i][1] || g.hull] : []), g.hull]; for (let k = 0; k < cuts.length - 1; k++) { const a = cuts[k] + (k ? 5 : 0), b = cuts[k + 1] - (k < cuts.length - 2 ? 5 : 0); (own[k] || g.hull).patch(m, 24, 6, (u, v) => { const z = lerp(a, b, u); return g.flank(s, z, lift(lerp(y0, y1, v), z), out * sin(PI * lerp(.08, .92, v)) ** .55) }, null, s > 0) } }
 // the skirt between the wheels
@@ -32,12 +27,6 @@ export function sr20(b, { x = 10, y = 735, z = -1290, front = -1900, lid = 0x171
   b.radiator(front + 110, Y - 60, wide); b.battery(-(wide - 190), Y - 40, z + 180); b.tank(wide - 150, Y - 30, z + 190, 52, 58, 0xd8d6c8); b.tank(-(wide - 180), Y - 50, z - 250, 60, 58, 0x2a2d30)
   b.tube(0xc4c8cc, 15, [[-(wide - 90), Y + 34, z + 150], [0, Y + 52, z + 170], [wide - 90, Y + 34, z + 150]])
 }
-// Mitsubishi's three diamonds
-export function tri(o, m, x, y, R, k) { for (let j = 0; j < 3; j++) { const a = j * PI * 2 / 3, t = [[0, 0], [-.31, .51], [0, 1], [.31, .51]]; o.fill(m, t.map(([u, h]) => [x + (u * cos(a) - h * sin(a)) * R, y + (u * sin(a) + h * cos(a)) * R]), 0, k) } }
-// Toyota's three rings
-export function rings(o, m, x, y, w, k) { o.ring(m, x, y, w * .5, w * .34, w * .06, k); o.ring(m, x, y, w * .17, w * .30, w * .055, k + 1); o.ring(m, x, y + w * .13, w * .32, w * .13, w * .055, k + 1) }
-// Subaru's six stars on their blue plate
-export function stars(o, M, x, y, w, k) { o.circle(M.metal, x, y, w * .5, w * .29, k); o.circle(0x12337f, x, y, w * .45, w * .245, k + 2); for (const [a, h, t] of [[-.24, .05, .13], [.02, .12, .07], [.18, .08, .07], [.24, -.04, .07], [.08, -.12, .07], [-.06, -.06, .07]]) { const r = t * w, q = r * .28; o.fill(M.metal, [[r, 0], [q, q], [0, r], [-q, q], [-r, 0], [-q, -q], [0, -r], [q, -q]].map(([u, v]) => [x + a * w + u, y + h * w + v]), 0, k + 4) } }
 // four-door flank: end plates of a boot wing; at(v) = [half width, y, front z, rear z]
 export function plate(o, m, s, at, w = 34, n = 14) { for (const q of [1, 0]) o.patch(m, 10, n, (u, v) => { const [x, y, a, c] = at(v); return [s * (x - (q ? 0 : w)), y, lerp(a, c, u)] }, null, q ? s > 0 : s < 0); for (const e of [2, 3]) o.patch(m, 2, n, (u, v) => { const p = at(v); return [s * lerp(p[0] - w, p[0], u), p[1], p[e]] }); o.patch(m, 10, 2, (u, v) => { const p = at(1); return [s * lerp(p[0] - w, p[0], v), p[1], lerp(p[2], p[3], u)] }, null, true) }
 // a bright bumper of half-round section that follows the face and runs on along the flanks. e: -1 front, 1 rear; y(t): its middle, t = 0 centre ... 1 end; x: where the face ends; z: how far it reaches along the flank

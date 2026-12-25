@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth, blend 
 import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import boxer from '@apex/bodies/22b.js'
 import { form } from './form.js'
-import { skirt, blade, bowl, corner, stars, plate } from './kit.js'
+import { skirt, blade, bowl, corner, plate } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 4465, base: 2540, over: 925,
   top: [[-2140, 740], [-2050, 772], [-1900, 812], [-1650, 858], [-1307, 902], [-1000, 940], [-760, 958], [-300, 968], [300, 984], [900, 1010], [1300, 1034], [1600, 1048], [1850, 1046], [2050, 1026], [2140, 1000]],
@@ -33,7 +33,7 @@ export default {
     detail(g) {
       const { M, front: f, rear: r, hull: b, bonnet, hood, top, gate, lid, low, L, sideTools } = g, { paint, tail, trim, reflector, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       // the three-part grille of the last face: shield in the middle, a wing at each side
-      const shield = reflect([[0, 690], [116, 688], [158, 640], [138, 556], [70, 524], [0, 520]]); f.hole(shield, 18, { depth: 40, lip: 7, grill: 10 }); f.line(metal, [...shield, shield[0]], 9, 7); if (!low) stars(f, M, 0, 610, 104, 8)
+      const shield = reflect([[0, 690], [116, 688], [158, 640], [138, 556], [70, 524], [0, 520]]); f.hole(shield, 18, { depth: 40, lip: 7, grill: 10 }); f.line(metal, [...shield, shield[0]], 9, 7); if (!low) 
       f.hole(reflect([[0, 470], [440, 468], [404, 330], [0, 318]]), 24, { depth: 92, lip: 9, grill: 20 }); f.fill(trim, reflect([[0, 226], [620, 232], [760, 250], [752, 196], [0, 176]]), 12, 14)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const wing = P([[206, 680], [376, 676], [352, 592], [214, 576], [200, 628]]); f.hole(wing, 10, { depth: 40, lip: 6, grill: 10 }); if (!low && i === 0) f.mark(enamel, s * 290, 636, 84, 34, 9, true)
@@ -48,7 +48,7 @@ export default {
       // bonnet scoop
       const lift = (u, v) => { const x = 2 * u - 1; return top(x * lerp(276, 230, v), -1420 + 330 * v + 26 * x * x, 62 * (1 - v) ** .8 * (1 - x ** 8) + 4) }; hood.patch(paint, 26, 12, lift, null, true); hood.patch(trim, 26, 4, (u, v) => blend(lift(u, 0), top((2 * u - 1) * 276, -1416 + 26 * (2 * u - 1) ** 2, 2), v))
       blade(lid, paint, trim, (t, v) => [t * 660, 1274 + 10 * sin(PI * v) + 20 * v, 1960 + 210 * v], (t, v) => 10 + 20 * sin(PI * smooth(v))); lid.pod(paint, 0, 1040, 1960, 560, 22, 80, .4, 8); lid.pod(stop, 0, 1050, 2044, 150, 8, 10, .4)
-      r.fill(trim, reflect([[0, 336], [420, 334], [500, 290], [490, 256], [0, 250]]), 12, 4); if (!low) { stars(gate, M, 0, 900, 110, 7); gate.mark(enamel, 340, 716, 120, 44, 7) }
+      r.fill(trim, reflect([[0, 336], [420, 334], [500, 290], [490, 256], [0, 250]]), 12, 4); if (!low) { gate.mark(enamel, 340, 716, 120, 44, 7) }
     },
     engine(b) { boxer.engine(b) } },
 }

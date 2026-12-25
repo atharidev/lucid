@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, skirt, blade, bowl, corner } from './kit.js'
+import { skirt, blade, bowl, corner } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 4540, base: 2700, over: 910,
   top: [[-2180, 636], [-2130, 684], [-2050, 744], [-1900, 814], [-1700, 866], [-1500, 906], [-1360, 922], [-1000, 926], [-350, 936], [0, 946], [600, 976], [1100, 1012], [1500, 1048], [1760, 1062], [1950, 1042], [2150, 1016]],
@@ -35,7 +35,7 @@ export default {
       // black mesh between the lamps, trapezoid mouth and two hooded pockets
       f.hole(reflect([[0, 660], [420, 656], [440, 640], [380, 588], [200, 556], [0, 544]]), 10, { depth: 46, lip: 6, grill: -14 })
       f.hole(reflect([[0, 428], [352, 428], [374, 408], [408, 262], [0, 256]]), 12, { depth: 90, lip: 8, grill: 22 })
-      if (!low) { aitch(f, M, 0, 606, 82, 14, 0xa4151a); f.mark(enamel, -270, 612, 116, 40, 8, true) }
+      if (!low) { f.mark(enamel, -270, 612, 116, 40, 8, true) }
       f.line(trim, [[-780, 236], [780, 236]], 6, 4)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[446, 582], [506, 684], [640, 712], [800, 742], [836, 716], [824, 604], [700, 574], [580, 586]]), [10, 22, 60, 24, 24, 34, 44, 40])
@@ -54,7 +54,7 @@ export default {
       blade(lid, paint, trim, (t, v) => [t * 588, 1236 + 5 * sin(PI * v) - 26 * t * t + 12 * v, 2050 + 184 * v - 14 * t * t], (t, v) => 8 + 14 * sin(PI * smooth(v)))
       lid.pod(stop, 0, 1078, 2040, 130, 14, 12, .4)
       r.fill(trim, reflect([[0, 390], [470, 388], [560, 350], [628, 250], [0, 246]]), 16, 4); r.line(trim, [[-780, 566], [780, 566]], 5, 3)
-      if (!low) { for (let k = -3; k < 4; k++) r.fill(trim, rect(k * 88, 300, 9, 96), 2, 10); aitch(gate, M, 0, 902, 68, 9, 0xa4151a); gate.mark(enamel, 440, 950, 150, 48, 8); gate.mark(enamel, -440, 950, 130, 36, 8) }
+      if (!low) { for (let k = -3; k < 4; k++) r.fill(trim, rect(k * 88, 300, 9, 96), 2, 10); gate.mark(enamel, 440, 950, 150, 48, 8); gate.mark(enamel, -440, 950, 130, 36, 8) }
     },
     engine(b) { inline(b, { x: 40, y: 748, z: -1500, n: 4, pitch: 96, across: true, cover: 0xb3222a, lid: 0xb9bec4 }); b.radiator(-1960, 640, 740); b.airbox(-430, 710, -1420, 118, 150); b.tube(0x24272a, 42, [[-350, 710, -1420], [-250, 730, -1530], [-190, 710, -1590]]); b.battery(440, 740, -1250); b.tank(500, 716, -1580, 62, 62, 0xd8d6c8); b.tank(300, 810, -1220, 46, 50, 0x2a2d30); b.pod(0xb9bec4, 10, 656, -1690, 210, 62, 70, .4) } },
 }

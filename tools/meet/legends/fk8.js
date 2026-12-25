@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, skirt, blade, corner, ledge } from './kit.js'
+import { skirt, blade, corner, ledge } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 4557, base: 2700, over: 905,
   top: [[-2226, 700], [-2150, 766], [-2000, 828], [-1800, 876], [-1500, 924], [-1250, 950], [-1100, 956], [-350, 954], [0, 962], [600, 986], [1100, 1016], [1500, 1050], [1800, 1062], [1990, 1040], [2130, 1010]],
@@ -16,7 +16,7 @@ export default {
   like: 1, eye: [.365, 1.100, .060],
   data: { make: 'Honda', name: 'Civic Type R FK8', year: 2020, drive: 'FWD', cc: 1995, mass: 1390, tank: 46,
     meta: ['JP', 'Hot hatch', 'Loud looks, calm chassis', '#f1efe6', 'K20C', 'I4', 'Turbo', 'front', 'RHD', 'dual-axis strut / multi-link', 'helical'],
-    dimensions: [4557, 1877, 1434, 2700, 1600, 1595], tires: [[245, 30, 20], [245, 30, 20]], wheels: [34, [60, 60], [8.5, 8.5], 20, 235, 275, 19, 19], brakes: [[350, 32], [305, 11]],
+    dimensions: [4560, 1875, 1435, 2700, 1600, 1595], tires: [[245, 30, 20], [245, 30, 20]], wheels: [34, [60, 60], [8.5, 8.5], 20, 235, 275, 19, 19], brakes: [[350, 32], [305, 11]],
     geom: [.620, .490, .150, 1.66, .70, .915], rc: [820, 7000, 1.55, 3000, .27], shaft: [[3.625, 2.115, 1.529, 1.125, .911, .734], 4.111, 3.757, .16],
     dyno: [[820, 124], [1500, 226], [2000, 330], [2500, 400], [3500, 400], [4500, 400], [5200, 384], [6000, 362], [6500, 345], [7000, 302]],
     setup: [41.0, 18.0, -1.30, -1.40, 3.2, 35, 46, 2500, 3550, 19, 20, 43, 6, 74, 98, 3, 38, 1, .96], response: [.17, .24, .050, 2900, .047], tuning: [104, 114, 108, 1.73, 1.98, 1.86], options: { gripX: 1.13 }, engine: 'K20C · 2.0 I4 VTEC Turbo' },
@@ -35,7 +35,7 @@ export default {
       // black face: upper bar running into the lamps, mesh below it, deep mouth, sharp pockets with strakes
       f.hole(reflect([[0, 664], [430, 668], [456, 620], [380, 548], [0, 534]]), 10, { depth: 50, lip: 6, grill: -18 }); f.fill(trim, reflect([[0, 724], [420, 726], [440, 672], [0, 668]]), 6, 8)
       f.hole(reflect([[0, 378], [318, 378], [420, 268], [0, 262]]), 12, { depth: 90, lip: 8, grill: 20 }); f.fill(trim, reflect([[0, 244], [880, 262], [880, 206], [0, 198]]), 6, 6); f.line(red, [[-880, 262], [-400, 250], [400, 250], [880, 262]], 6, 12)
-      if (!low) { aitch(f, M, 0, 618, 90, 16, 0xa4151a); f.mark(enamel, 300, 606, 84, 32, 8, true) }
+      if (!low) { f.mark(enamel, 300, 606, 84, 32, 8, true) }
       // bonnet scoop
       hood.patch(trim, 10, 6, (u, v) => { const w = lerp(120, 176, v), q = top(lerp(-w, w, u), lerp(-1580, -1440, v), 4 + 3 * sin(PI * v)); return q }, null, true); hood.patch(paint, 10, 5, (u, v) => { const w = lerp(186, 130, v), q = top(lerp(-w, w, u), lerp(-1470, -1360, v), 26 * sin(PI * Math.min(1, .35 + v * .65))); return q }, null, true)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
@@ -58,7 +58,7 @@ export default {
       blade(lid, trim, trim, (t, v) => [t * 706, 1222 + 7 * sin(PI * v) + 14 * v - 20 * t * t + 14 * t ** 4, 1976 + 214 * v - 40 * (1 - t * t)], (t, v) => 8 + 16 * sin(PI * smooth(v)))
       lid.pod(stop, 0, 1018, 2070, 110, 7, 8, .4); r.fill(trim, reflect([[0, 330], [420, 326], [480, 278], [850, 296], [850, 230], [0, 214]]), 10, 5); r.line(red, [[-850, 298], [-480, 282], [-420, 330], [420, 330], [480, 282], [850, 298]], 6, 11)
       ledge(b, trim, -1062, -580, 944, 872, 726, 700, 214)
-      if (!low) { aitch(gate, M, 0, 846, 88, 13, 0xa4151a); gate.mark(enamel, 440, 806, 110, 50, 8); gate.mark(enamel, -440, 806, 130, 36, 8); wiper(g, 0, .10, .5, .16)
+      if (!low) { gate.mark(enamel, 440, 806, 110, 50, 8); gate.mark(enamel, -440, 806, 130, 36, 8); wiper(g, 0, .10, .5, .16)
         for (let k = -4; k < 5; k++) if (k) lid.pod(paint, k * 104, 1372 - k * k * 1.6, 1196, 5, 12, 40, .3); b.patch(paint, 6, 8, (u, v) => [lerp(-26, 26, u) * (1 - v * .7), 1398 + 54 * v, lerp(900, 1060, v)], null, true) }
     },
     engine(b) { inline(b, { x: 40, y: 760, z: -1510, n: 4, pitch: 96, across: true, cover: 0xb3222a, lid: 0xb9bec4 }); b.radiator(-1990, 640, 780); b.airbox(-450, 724, -1430, 128, 160); b.tube(0x24272a, 44, [[-360, 724, -1430], [-250, 744, -1570], [-60, 704, -1670]]); b.battery(470, 752, -1250); b.tank(520, 730, -1610, 62, 62, 0xd8d6c8); b.tank(320, 822, -1230, 46, 50, 0x2a2d30); b.pod(0x8d9095, 70, 644, -1690, 120, 84, 84, .5) } },

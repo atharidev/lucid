@@ -15,7 +15,7 @@ export default {
   like: 12, eye: [.330, 1.000, .360],
   data: { make: 'Nissan', name: 'Fairlady 240ZG', year: 1971, drive: 'RWD', cc: 2393, mass: 1010, tank: 60,
     meta: ['JP', 'Classic coupe', 'Long-nosed straight six', '#5c1626', 'L24', 'I6', 'NA', 'front', 'RHD', 'strut / strut', 'plate'],
-    dimensions: [4305, 1690, 1285, 2305, 1420, 1410], tires: [[205, 55, 15], [225, 50, 15]], wheels: [34, [6, -10], [7.5, 8.5], 15, 215, 230, 15, 15], brakes: [[272, 22], [242, 18]],
+    dimensions: [4305, 1690, 1285, 2305, 1355, 1345], tires: [[205, 55, 15], [225, 50, 15]], wheels: [34, [6, -10], [7.5, 8.5], 15, 215, 230, 15, 15], brakes: [[272, 22], [242, 18]],
     geom: [.520, .455, .165, 1.40, .55, .88], rc: [850, 7200, 0, 0, 0], shaft: [[2.906, 1.902, 1.308, 1, .864], 3.9, 2.922, .26],
     dyno: [[850, 132], [1800, 166], [2800, 192], [3800, 212], [4600, 220], [5400, 216], [6000, 206], [6500, 190], [7000, 164], [7200, 148]],
     setup: [35, 16, -1.0, -1.1, 5.4, 27, 30, 1900, 2720, 14, 9, 46, 18, 63, 94, 4, 36, 1, .88], response: [.13, .28, .062, 3000, .05], tuning: [107, 126, 118], options: { gripX: .98 }, engine: 'L24 · 2.4 I6 triple carburettor' },
@@ -33,7 +33,7 @@ export default {
     detail(g) {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, axles, flank, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.hole(reflect([[0, 398], [300, 396], [330, 372], [300, 338], [0, 330]]), 10, { depth: 80, lip: 7, base: 0x101113 }); if (!low) for (let j = 0; j < 3; j++) f.line(0x5a5e64, [[-290, 348 + j * 18], [290, 348 + j * 18]], 7, -58)
-      f.fill(trim, reflect([[0, 470], [560, 466], [640, 452], [636, 424], [0, 436]]), 10, 10); f.circle(metal, 0, 592, 24, 24, 5); f.circle(0x10224e, 0, 592, 19, 19, 7)
+      f.fill(trim, reflect([[0, 470], [560, 466], [640, 452], [636, 424], [0, 436]]), 10, 10); 
       f.fill(trim, reflect([[0, 316], [520, 322], [600, 336], [590, 292], [0, 282]]), 10, 16)
       // the rubber-topped rear bumper wraps to the wheel
       bar(g, 1, metal, { x: 600, y: 536, h: 54, out: 40, z: 1700 }); bar(g, 1, trim, { x: 600, y: 540, h: 16, out: 46, z: 1720 })
@@ -45,7 +45,7 @@ export default {
         const box = round(P([[316, 594], [316, 730], [668, 730], [668, 594]]), 16); r.fill(metal, box, 0, 4); r.fill(0x121315, shrink(box, 8), 0, 6)
         r.fill(tail, P([[344, 676], [344, 714], [652, 714], [652, 676]]), 5, 10); r.fill(signal[i], P([[430, 612], [430, 668], [652, 668], [652, 612]]), 6, 10); r.fill(reverse, P([[344, 612], [344, 668], [420, 668], [420, 612]]), 6, 10); r.line(metal, P([[344, 672], [652, 672]]), 4, 13); if (!low) for (let k = 0; k < 2; k++) r.line(0x5a0a0d, P([[344, 688 + 13 * k], [652, 688 + 13 * k]]), 2, 13); r.fill(coverGlass, shrink(box, 9), 0, 15)
         // riveted flares, black at both ends as on the ZG
-        for (const [j, z] of axles.entries()) { const w = j ? 60 : 46, R = 322; b.patch(trim, 40, 6, (u, v) => { const q = lerp(-.02, 1.02, u) * PI, o = R + 66 * v, y = 304 + o * sin(q), p = flank(s, z + o * cos(q), max(240, y), 0); return [p[0] + s * w * (1 - v) ** .7, y, z + o * cos(q)] }, null, s > 0); if (!low) for (let k = 0; k < 9; k++) { const q = lerp(.08, .92, k / 8) * PI, p = flank(s, z + 376 * cos(q), 304 + 376 * sin(q), 8); b.pod(metal, p[0], p[1], p[2], 5, 6, 6, .9) } }
+        for (const [j, z] of axles.entries()) { const w = j ? 34 : 34, R = 322; b.patch(trim, 40, 6, (u, v) => { const q = lerp(-.02, 1.02, u) * PI, o = R + 66 * v, y = 304 + o * sin(q), p = flank(s, z + o * cos(q), max(240, y), 0); return [p[0] + s * w * (1 - v) ** .7, y, z + o * cos(q)] }, null, s > 0); if (!low) for (let k = 0; k < 9; k++) { const q = lerp(.08, .92, k / 8) * PI, p = flank(s, z + 376 * cos(q), 304 + 376 * sin(q), 8); b.pod(metal, p[0], p[1], p[2], 5, 6, 6, .9) } }
         if (!low) { sideTools(i, b).mark(enamel, -640, 560, 210, 40, 8, s === 1); sideTools(i, b).line(metal, [[-780, 250], [700, 250]], 8, 7) } }
       r.fill(0x121315, rect(0, 662, 560, 132), 6, 3)
       blade(lid, paint, trim, (t, v) => [t * 640, 902 + 34 * smooth(v) - 16 * t * t, 1830 + 210 * v - 26 * t * t], (t, v) => 14 + 26 * smooth(v)); if (!low) gate.mark(enamel, 330, 800, 210, 40, 8)

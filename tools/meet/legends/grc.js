@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { skirt, blade, corner, ledge, rings } from './kit.js'
+import { skirt, blade, corner, ledge } from './kit.js'
 const { sin, PI } = Math
 const shape = form({ L: 4410, base: 2640, over: 930,
   top: [[-2140, 760], [-2050, 822], [-1900, 874], [-1650, 918], [-1400, 948], [-1180, 976], [-980, 990], [-300, 1000], [400, 1016], [1000, 1040], [1500, 1064], [1800, 1070], [1980, 1050], [2100, 1010]],
@@ -34,7 +34,7 @@ export default {
       const { M, front: f, rear: r, hull: b, hood, top, gate, lid, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       // tall square mouth with fine mesh, a black upper band and a pocket at each side
       f.fill(trim, reflect([[0, 742], [420, 742], [450, 708], [0, 690]]), 8, 5); f.hole(reflect([[0, 668], [400, 664], [470, 420], [440, 276], [0, 264]]), 14, { depth: 90, lip: 9, grill: 18 }); f.line(trim, reflect([[0, 560], [440, 556]]), 12, 6)
-      if (!low) { rings(f, metal, 0, 716, 92, 9); f.mark(enamel, 330, 616, 74, 34, 6) } f.fill(trim, reflect([[0, 250], [600, 256], [840, 290], [830, 226], [0, 192]]), 12, 16)
+      if (!low) { f.mark(enamel, 330, 616, 74, 34, 6) } f.fill(trim, reflect([[0, 250], [600, 256], [840, 290], [830, 226], [0, 192]]), 12, 16)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[452, 716], [470, 752], [650, 780], [790, 796], [780, 706], [700, 668], [600, 700]]), [6, 8, 30, 10, 20, 20, 30]); f.fill(trim, lamp, 0, 3); f.fill(0x1b1e22, shrink(lamp, 5), 0, 6); f.line(bright, P([[470, 726], [610, 712], [694, 682], [760, 712], [770, 780]]), 12, 12); for (let k = 0; k < 3; k++) f.circle(head, s * (596 + 56 * k), 738 + 8 * k, 20, 18, 11); f.fill(coverGlass, shrink(lamp, 3), 0, 18)
         corner(g, i, -1, [[-L, 712], [-1960, 756], [-1800, 830], [-1860, 836], [-L, 796]], [[trim, 0, 4], [bright, 9, 6], ...(low ? [] : [[coverGlass, 4, 11]])], 10)
@@ -46,7 +46,7 @@ export default {
         if (!low) { skirt(g, i, s, trim, -880, 960, 156, 236, 24, 60); b.patch(trim, 4, 8, (u, v) => g.flank(s, lerp(-880, -832, u) - 70 * (v - .5), 560 + 200 * v, 3), null, s > 0)
           hood.patch(0x0e0f11, 6, 4, (u, v) => top(s * lerp(300, 440, u), lerp(-1500, -1440, v) + 24 * u, 4), null, s > 0); hood.patch(trim, 6, 2, (u, v) => top(s * lerp(296, 444, u), lerp(-1510, -1494, v) + 24 * u, 11), null, s > 0) } }
       r.fill(trim, reflect([[0, 520], [560, 520], [620, 360], [800, 350], [800, 262], [0, 236]]), 14, 5); r.line(0x55595e, reflect([[0, 344], [560, 344]]), 5, 9)
-      if (!low) { rings(gate, metal, 0, 832, 84, 7); gate.mark(enamel, 380, 706, 170, 32, 8); gate.mark(enamel, -400, 706, 120, 32, 8); wiper(g, 0, .10, .5, .16) }
+      if (!low) { gate.mark(enamel, 380, 706, 170, 32, 8); gate.mark(enamel, -400, 706, 120, 32, 8); wiper(g, 0, .10, .5, .16) }
       blade(lid, trim, trim, (t, v) => [t * 600, 1386 - 14 * v - 24 * t * t + 6 * sin(PI * v), 1500 + 230 * v - 40 * t * t], (t, v) => 8 + 12 * sin(PI * smooth(v))); lid.pod(stop, 0, 1356, 1708, 120, 8, 8, .4)
       ledge(b, trim, -986, -640, 986, 900, 710, 690, 200)
     },

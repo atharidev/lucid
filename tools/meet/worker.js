@@ -1,6 +1,5 @@
-import { make, badge } from './entry.js'
+import { make } from './entry.js'
 self.onmessage = ({ data }) => { try {
-  if (data.badge !== undefined) { const b = badge(data.badge).transferToImageBitmap(); self.postMessage({ key: data.key, bitmap: b }, [b]); return }
   if (data.thin) { const g = thin(data.thin, data.cell); self.postMessage({ key: data.key, solid: g }, Object.values(g).map(v => v.buffer)); return }
   const t = performance.now(), r = make(data), L = []; for (const g of [r.solid, r.glass, ...(r.wheels || []), ...(r.hubs || []), r.pods]) if (g) for (const k in g) L.push(g[k].buffer); r.info.ms = Math.round(performance.now() - t); self.postMessage({ key: data.key, ...r }, L)
 } catch (e) { self.postMessage({ key: data.key, error: String(e && e.stack || e) }) } }

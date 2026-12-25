@@ -18,7 +18,8 @@ Everything is made in code: shapes, textures, light and sound. The only thing lo
 
 - **Play:** open `index.html` in a current desktop browser (needs WebGL2 and an internet connection for Three.js).
 - **Build:** `node build.mjs` joins `src/` into `index.html`.
-- **Your own badges:** put pictures into `assets/badges/<car>/`; names and sizes are in `assets/badges/README.md`.
+- **Your own badges:** all 53 cars have the same seven slots (front, rear, cap, horn, name, script, plate). Put pictures into `assets/badges/<car>/`; names and sizes are in `assets/badges/README.md`, what is still wanted in `assets/badges/MISSING.md`.
+- **Sizes of the cars:** `docs/cars.md` sets every car against its published figures; `node tools/meet/audit.mjs` measures them again. Factory in the garage is the car as it left the works, Tuned has the body kit, wheels and ride height.
 - **Trailer:** `node tools/trailer/rec.mjs all` records the shots inside the game, `mix.mjs` makes the sound, `cut.swift` the film, `check.swift` watches it (macOS, Google Chrome).
 
 West of town the hills begin: four circuits (Ebisu, Meihan, Nikko, Tsukuba) and two mountain passes (Haruna, Irohazaka), with drift points, runs against the clock, a ghost of your best run and replays. Esc has a list of places to drive to, the hour, the weather and three levels of driving help.

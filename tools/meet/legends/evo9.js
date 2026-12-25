@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { skirt, blade, bowl, corner, tri, plate } from './kit.js'
+import { skirt, blade, bowl, corner, plate } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 4490, base: 2625, over: 900,
   top: [[-2150, 742], [-2080, 770], [-1900, 820], [-1650, 862], [-1345, 906], [-1000, 944], [-760, 962], [-300, 972], [300, 984], [900, 1010], [1300, 1036], [1600, 1056], [1850, 1062], [2050, 1052], [2150, 1034]],
@@ -34,7 +34,7 @@ export default {
       const { M, front: f, rear: r, hull: b, bonnet, hood, top, gate, lid, low, L, sideTools } = g, { paint, tail, trim, reflector, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.hole(reflect([[0, 734], [400, 730], [352, 632], [120, 606], [0, 604]]), 14, { depth: 48, lip: 8, grill: -12 }); f.line(paint, [[-190, 590], [190, 590]], 6, 6)
       f.hole(reflect([[0, 480], [372, 478], [372, 262], [0, 256]]), 14, { depth: 100, lip: 9, base: 0x3d4144 })
-      if (!low) { tri(f, metal, 0, 672, 38, 6); for (let j = 0; j < 9; j++) f.line(j % 2 ? 0x8a8f95 : 0x5a5e64, [[-364, 272 + j * 24], [364, 272 + j * 24]], 9, -76); f.hole(reflect([[0, 548], [300, 546], [292, 524], [0, 522]]), 6, { depth: 30, lip: 4 }) }
+      if (!low) { for (let j = 0; j < 9; j++) f.line(j % 2 ? 0x8a8f95 : 0x5a5e64, [[-364, 272 + j * 24], [364, 272 + j * 24]], 9, -76); f.hole(reflect([[0, 548], [300, 546], [292, 524], [0, 522]]), 6, { depth: 30, lip: 4 }) }
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[440, 628], [462, 736], [640, 738], [826, 722], [836, 636], [640, 616]]), [10, 16, 50, 24, 16, 40]); f.fill(trim, lamp, 0, 4); f.fill(bright, shrink(lamp, 6), 0, 7); f.fill(0x24282d, shrink(lamp, 13), 0, 9)
         bowl(f, M, s * 548, 686, 40, true); bowl(f, M, s * 664, 690, 42, false); f.fill(signal[i], P([[738, 646], [738, 722], [812, 712], [820, 650]]), 10, 12); f.fill(coverGlass, shrink(lamp, 3), 0, 21)
@@ -48,7 +48,7 @@ export default {
       bonnet.fill(trim, reflect([[0, -1640], [250, -1628], [300, -1420], [0, -1408]]), 20, 5); if (!low) for (let k = 0; k < 5; k++) hood.patch(0x2a2c2f, 14, 3, (u, v) => top((2 * u - 1) * (240 + 10 * k), -1622 + 40 * k + 22 * v, 7 + 7 * v))
       blade(lid, 0x17181b, trim, (t, v) => [t * 682, 1262 + 14 * sin(PI * v) + 26 * v - 12 * bell(t / .5), 1976 + 182 * v], (t, v) => 9 + 16 * sin(PI * smooth(v))); lid.pod(stop, 0, 1066, 2060, 140, 8, 10, .4)
       // dark tray under the bumper with the fins
-      r.fill(trim, reflect([[0, 380], [360, 376], [480, 280], [470, 236], [0, 230]]), 14, 5); if (!low) { for (let k = -3; k < 4; k++) r.fill(trim, rect(k * 96, 296, 10, 100), 2, 11); tri(gate, metal, 0, 930, 40, 7); gate.mark(enamel, 0, 836, 380, 60, 8); wiper(g, 0, .1, .01, .01) }
+      r.fill(trim, reflect([[0, 380], [360, 376], [480, 280], [470, 236], [0, 230]]), 14, 5); if (!low) { for (let k = -3; k < 4; k++) r.fill(trim, rect(k * 96, 296, 10, 100), 2, 11); gate.mark(enamel, 0, 836, 380, 60, 8); wiper(g, 0, .1, .01, .01) }
     },
     engine(b) { inline(b, { x: 60, y: 780, z: -1480, n: 4, pitch: 96, across: true, cover: 0xa52823, lid: 0x24232a }); b.radiator(-1960, 640, 820); b.airbox(-440, 742, -1420, 120, 160); b.tube(0x24272a, 42, [[-360, 730, -1420], [-250, 720, -1660], [-60, 660, -1740]]); b.pod(0x6b5f55, 60, 640, -1690, 96, 70, 70, .4); b.battery(440, 748, -1220); b.tank(520, 740, -1600, 62, 62, 0xd8d6c8); b.tank(330, 820, -1140, 48, 50, 0x2a2d30); b.tube(0xc4c8cc, 16, [[-560, 850, -1220], [0, 890, -1130], [560, 850, -1220]]) } },
 }

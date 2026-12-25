@@ -34,7 +34,7 @@ export default {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, doors, sideTools } = g, { paint, tail, trim, reflector, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.hole(reflect([[0, 694], [250, 690], [286, 650], [262, 634], [0, 630]]), 10, { depth: 44, lip: 6 }); f.line(paint, [[-262, 660], [262, 660]], 9, 4)
       f.hole(reflect([[0, 424], [420, 422], [450, 400], [420, 266], [0, 258]]), 18, { depth: 96, lip: 9, base: 0x141518 })
-      if (!low) { for (let j = 0; j < 8; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-404, 280 + j * 18], [404, 280 + j * 18]], 8, -72); f.ring(metal, 0, 716, 24, 18, 4, 7); f.line(metal, [[-28, 716], [28, 716]], 6, 8) }
+      if (!low) { for (let j = 0; j < 8; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-404, 280 + j * 18], [404, 280 + j * 18]], 8, -72); f.line(metal, [[-28, 716], [28, 716]], 6, 8) }
       f.line(trim, [[-820, 572], [820, 572]], 3, 3)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // the narrow, angry lamp of the late cars

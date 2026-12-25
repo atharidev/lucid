@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, strip, skirt, blade, corner } from './kit.js'
+import { strip, skirt, blade, corner } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 3995, base: 2500, over: 766,
   top: [[-1900, 622], [-1840, 662], [-1700, 706], [-1500, 748], [-1250, 790], [-1000, 822], [-800, 840], [-300, 850], [300, 868], [800, 892], [1200, 926], [1500, 944], [1700, 920], [1800, 880], [1860, 850]],
@@ -16,7 +16,7 @@ export default {
   like: 0, eye: [.340, 1.060, .165],
   data: { make: 'Honda', name: 'Civic SiR II EF9', year: 1990, drive: 'FWD', cc: 1595, mass: 1010, tank: 45,
     meta: ['JP', 'Light hatch', 'First VTEC Civic', '#c3161d', 'B16A', 'I4', 'NA', 'front', 'RHD', 'double wishbone', 'open'],
-    dimensions: [3995, 1680, 1335, 2500, 1440, 1445], tires: [[195, 60, 14], [195, 60, 14]], wheels: [34, [45, 45], [5.5, 5.5], 16, 175, 205, 15, 15], brakes: [[242, 21], [239, 10]],
+    dimensions: [3995, 1680, 1335, 2500, 1450, 1455], tires: [[195, 60, 14], [195, 60, 14]], wheels: [34, [45, 45], [5.5, 5.5], 16, 175, 205, 15, 15], brakes: [[242, 21], [239, 10]],
     geom: [.620, .485, .135, 1.42, .64, .915], rc: [850, 8000, 0, 0, 0], shaft: [[3.166, 2.052, 1.416, 1.103, .870], 4.266, 3.000, .19],
     dyno: [[850, 76], [2000, 118], [3000, 132], [4000, 138], [5000, 141], [5500, 144], [6000, 149], [7000, 152], [7600, 148], [8000, 135]],
     setup: [28.5, 13.0, -.75, -1.05, 2.7, 31, 42, 2100, 3100, 16, 17, 40, 6, 71, 96, 3, 38, 1, .92], response: [.26, .25, .052, 2950, .047], tuning: [106, 137, 121], options: { gripX: 1.02, highCam: 5500 }, engine: 'B16A · 1.6 I4 VTEC' },
@@ -36,7 +36,7 @@ export default {
       f.fill(trim, reflect([[0, 552], [380, 552], [380, 528], [0, 526]]), 4, 6)
       f.hole(reflect([[0, 436], [404, 436], [420, 404], [414, 342], [0, 336]]), 12, { depth: 86, lip: 8, grill: 22 })
       f.line(trim, [[-404, 392], [404, 392]], 16, -10); f.line(trim, [[-826, 500], [826, 500]], 12, 4); f.line(0xb8151c, [[-826, 511], [826, 511]], 4, 7)
-      if (!low) aitch(f, M, 0, 610, 78, 7)
+      if (!low) 
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[392, 540], [404, 622], [470, 640], [640, 646], [760, 636], [772, 540]]), [10, 26, 30, 30, 26, 8])
         f.fill(trim, lamp, 0, 4); f.fill(bright, shrink(lamp, 6), 0, 7); f.fill(metal, shrink(P([[410, 548], [418, 616], [470, 632], [676, 638], [676, 548]]), 4), 14, 10); f.fill(head, P([[448, 562], [452, 616], [610, 622], [610, 562]]), 26, 12); f.line(bright, P([[682, 546], [682, 640]]), 6, 15)
@@ -51,7 +51,7 @@ export default {
         const back = [[L, 624], [1816, 626], [1728, 630], [1744, 726], [L, 738]]; corner(g, i, 1, back, [[trim, 0, 4], [tail, 6, 7], ...(low ? [] : [[coverGlass, 4, 11]])])
         if (!low) { strip(g, i, s, trim, [-930, -806, 548, 930], 462, 500, 9); strip(g, i, s, paint, [-930, -806, 548, 930], 500, 526, 9); skirt(g, i, s, paint, -900, 940, 170, 238, 14)
           const v = sideTools(i, b); for (const z of [[-L, -1600], [1600, L]]) wrap(g, i, z[0] < 0 ? -1 : 1, z[0] < 0 ? [[-L, 494], [-1590, 494], [-1590, 508], [-L, 508]] : [[L, 508], [1610, 508], [1610, 494], [L, 494]], trim, 5, 12); v.mark(enamel, 1420, 560, 116, 40, 8, s === 1);  } }
-      gate.fill(tail, rect(0, 681, 1130, 100), 5, 6); gate.line(trim, [[-560, 738], [560, 738]], 5, 9); if (!low) { gate.mark(enamel, 420, 700, 120, 42, 12); aitch(gate, M, 0, 800, 62, 7) }
+      gate.fill(tail, rect(0, 681, 1130, 100), 5, 6); gate.line(trim, [[-560, 738], [560, 738]], 5, 9); if (!low) { gate.mark(enamel, 420, 700, 120, 42, 12); }
       r.line(trim, [[-820, 512], [820, 512]], 12, 4); r.line(0xb8151c, [[-820, 523], [820, 523]], 4, 7); r.line(trim, [[-740, 300], [740, 300]], 4, 3)
       blade(lid, paint, trim, (t, v) => [t * (566 + 8 * v), 1296 - 14 * t * t - 24 * v, 1360 + 178 * v - 46 * t * t], (t, v) => 6 + 18 * smooth(v * 1.5))
       lid.pod(stop, 0, 1262, 1500, 88, 7, 6, .4); if (!low) wiper(g, 0, .12, .62, .17)

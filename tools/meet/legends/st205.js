@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { skirt, blade, bowl, corner, ledge, rings, plate } from './kit.js'
+import { skirt, blade, bowl, corner, ledge, plate } from './kit.js'
 const { sin, PI } = Math
 const shape = form({ L: 4420, base: 2535, over: 970,
   top: [[-2130, 652], [-2030, 700], [-1850, 758], [-1550, 822], [-1240, 874], [-1000, 904], [-840, 918], [-300, 930], [300, 944], [900, 964], [1400, 978], [1700, 978], [1950, 962], [2110, 930]],
@@ -16,7 +16,7 @@ export default {
   like: 11, eye: [.360, 1.040, .030],
   data: { make: 'Toyota', name: 'Celica GT-Four ST205', year: 1994, drive: 'AWD', cc: 1998, mass: 1390, tank: 68,
     meta: ['JP', 'Rally coupe', 'Four round eyes, four driven wheels', '#b4141c', '3S-GTE', 'I4', 'turbo', 'front', 'RHD', 'strut / strut', 'viscous'],
-    dimensions: [4420, 1750, 1305, 2535, 1510, 1490], tires: [[215, 50, 16], [215, 50, 16]], wheels: [36, [38, 38], [8, 8], 17, 235, 235, 17, 17], brakes: [[315, 32], [307, 20]],
+    dimensions: [4420, 1750, 1305, 2535, 1510, 1485], tires: [[215, 50, 16], [215, 50, 16]], wheels: [36, [38, 38], [8, 8], 17, 235, 235, 17, 17], brakes: [[315, 32], [307, 20]],
     geom: [.600, .470, .188, 1.48, .74, .86], rc: [800, 7400, 1.15, 3000, .24], shaft: [[3.384, 1.913, 1.258, .918, .732], 4.285, 3.583, .24],
     dyno: [[800, 118], [1500, 166], [2200, 244], [2800, 326], [3400, 362], [4200, 356], [5000, 340], [5800, 316], [6400, 286], [7000, 244], [7400, 206]],
     setup: [33, 13.4, -1.2, -1.1, 5, 32, 42, 2380, 3700, 20, 12, 38, 15, 70, 102, 16, 35, 1, .89], response: [.10, .31, .072, 2800, .05], tuning: [104, 113, 108, 1.32, 1.68, 1.59], options: { gripY: .98, center: [.5, .45, .55, 1.4] }, engine: '3S-GTE · 2.0 I4 Turbo' },
@@ -31,7 +31,7 @@ export default {
     badge: 'GT-FOUR', emblem: '#d9dce0', keepWing: true, optics: [620, 660, 650, 730, 84, 78],
     detail(g) {
       const { M, front: f, rear: r, hull: b, bonnet, hood, top, lid, gate, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
-      f.hole(reflect([[0, 588], [230, 584], [250, 552], [216, 500], [0, 494]]), 16, { depth: 60, lip: 7, base: 0x101113, grill: 12 }); if (!low) rings(f, metal, 0, 634, 72, 6)
+      f.hole(reflect([[0, 588], [230, 584], [250, 552], [216, 500], [0, 494]]), 16, { depth: 60, lip: 7, base: 0x101113, grill: 12 }); if (!low) 
       f.hole(reflect([[0, 398], [470, 392], [520, 340], [470, 278], [0, 268]]), 16, { depth: 90, lip: 8, base: 0x101113 }); if (!low) for (let j = 0; j < 5; j++) f.line(j % 2 ? 0x83878c : 0x5a5e64, [[-440, 292 + j * 22], [440, 292 + j * 22]], 7, -74)
       f.fill(trim, reflect([[0, 258], [560, 264], [760, 292], [748, 230], [0, 196]]), 12, 16)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
@@ -44,7 +44,7 @@ export default {
         if (!low) { skirt(g, i, s, paint, -860, 890, 168, 266, 20, 30); plate(lid, paint, s, v => [716 - 26 * (1 - v), lerp(938, 1146, v), lerp(1700, 1880, v), lerp(2040, 2150, v) + 18 * sin(PI * v)], 40, 18); sideTools(i, lid); for (const k of [0, 1]) bonnet.fill(0x121315, mirror(round([[430, -1230 + 0], [560, -1200], [560, -1160], [430, -1186]], 14), s), 0, 3) } }
       // long intake in the middle of the bonnet
       const lift = (u, v) => { const x = 2 * u - 1; return top(x * lerp(210, 190, v), -1560 + 330 * v + 20 * x * x, 26 * (1 - v) ** .8 * (1 - x ** 8) + 3) }; hood.patch(paint, 22, 10, lift, null, true); hood.patch(0x0d0e10, 22, 4, (u, v) => { const a = lift(u, 0), q = top((2 * u - 1) * 210, -1556 + 20 * (2 * u - 1) ** 2, 1); return a.map((n, k) => lerp(n, q[k], v)) })
-      r.fill(0x121315, rect(0, 750, 540, 126), 8, 4); r.line(trim, [[-780, 600], [780, 600]], 4, 3); r.fill(trim, reflect([[0, 346], [420, 342], [470, 302], [460, 268], [0, 262]]), 12, 4); if (!low) { rings(gate, metal, 0, 856, 74, 6); gate.mark(enamel, 330, 862, 160, 34, 8) }
+      r.fill(0x121315, rect(0, 750, 540, 126), 8, 4); r.line(trim, [[-780, 600], [780, 600]], 4, 3); r.fill(trim, reflect([[0, 346], [420, 342], [470, 302], [460, 268], [0, 262]]), 12, 4); if (!low) { gate.mark(enamel, 330, 862, 160, 34, 8) }
       blade(lid, paint, trim, (t, v) => [t * 700, 1106 + 34 * (1 - t ** 4) + 24 * v, 1896 + 196 * v], (t, v) => 10 + 18 * sin(PI * smooth(v))); lid.pod(stop, 0, 962, 2040, 84, 9, 9, .4)
       ledge(b, trim, -900, -560, 914, 824, 690, 670, 180); if (!low) wiper(g, .1, .12, .5, .16)
     },

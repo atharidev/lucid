@@ -35,7 +35,7 @@ export default {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, enamel, bright, signal, coverGlass, stop } = M
       headlamps.hardware(g)
       // wide mouth with one bar and the three-cornered shield
-      for (const s of sides) f.line(metal, mirror([[0, 546], [316, 546], [316, 418], [256, 398], [0, 392]], s), 9, 5); f.hole(reflect([[0, 538], [308, 538], [308, 426], [254, 408], [0, 402]]), 12, { depth: 70, lip: 5, base: 0x0e0f11 }); f.line(metal, [[-300, 486], [300, 486]], 9, -12); f.line(metal, [[-60, 508], [0, 456], [60, 508]], 7, -8); if (!low) for (let k = 0; k < 4; k++) f.line(0x3e4247, [[-290, 426 + k * 30], [290, 426 + k * 30]], 5, -40)
+      for (const s of sides) f.line(metal, mirror([[0, 546], [316, 546], [316, 418], [256, 398], [0, 392]], s), 9, 5); f.hole(reflect([[0, 538], [308, 538], [308, 426], [254, 408], [0, 402]]), 12, { depth: 70, lip: 5, base: 0x0e0f11 }); f.line(metal, [[-300, 486], [300, 486]], 9, -12); if (!low) for (let k = 0; k < 4; k++) f.line(0x3e4247, [[-290, 426 + k * 30], [290, 426 + k * 30]], 5, -40)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // large driving lamp under glass beside the mouth
         const cover = round(P([[330, 410], [330, 556], [440, 562], [520, 540], [540, 470], [500, 414], [420, 402]]), 40); f.fill(metal, cover, 0, 4); f.fill(0x15161a, shrink(cover, 8), 0, 6); f.circle(metal, s * 432, 482, 64, 64, 8); f.circle(bright, s * 432, 482, 57, 57, 10); if (!low) for (let k = -3; k < 4; k++) { const h = 52 * (1 - (k / 4) ** 2) ** .5; f.line(metal, [[s * 432 + k * 14, 482 - h], [s * 432 + k * 14, 482 + h]], 1.6, 13) } f.fill(coverGlass, shrink(cover, 6), 0, 17)
@@ -44,7 +44,7 @@ export default {
         const plate = round(P([[232, 500], [232, 660], [540, 654], [540, 506]]), 40); r.fill(0x8d9196, plate, 0, 6); r.fill(metal, shrink(plate, 7), 0, 9); for (const [x, m] of [[314, reverse], [460, stop]]) { r.circle(metal, s * x, 580, 64, 64, 12); r.circle(m, s * x, 580, 56, 56, 14); r.circle(m === stop ? tail : bright, s * x, 580, 24, 24, 17) } r.circle(coverGlass, s * 460, 580, 57, 57, 19)
         r.fill(metal, round(P([[176, 470], [176, 668], [222, 668], [222, 470]]), 14), 0, 44); corner(g, i, 1, [[1860, 560], [1720, 560], [1720, 520], [1860, 520]], [[metal, 0, 6], [signal[i], 7, 10]])
         if (!low) { const S = sideTools(i, b); S.line(trim, [[-820, 640], [-440, 640], [-440, 330], [-820, 330], [-820, 640]], 3, 2.5); S.fill(metal, [[-640, 596], [-600, 596], [-620, 566]], 2, 6); const p = g.flank(s, 1200, 768, 5); b.pod(metal, p[0], p[1], p[2], 8, 26, 44, .8) } }
-      r.fill(0x121315, rect(0, 566, 336, 180), 8, 4); if (!low) { gate.mark(enamel, 270, 724, 150, 30, 8); gate.circle(metal, 0, 690, 15, 15, 6) }
+      r.fill(0x121315, rect(0, 566, 336, 180), 8, 4); if (!low) { gate.mark(enamel, 270, 724, 150, 30, 8); }
       ledge(b, trim, -440, -120, 812, 722, 600, 590, 180)
     },
     engine(b) {

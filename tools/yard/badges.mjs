@@ -1,0 +1,18 @@
+// Writes the neutral placeholder pictures of every car's badge slots, their fingerprints, and the list of what is still wanted:
+//   node tools/yard/badges.mjs          A picture you have put in yourself is never overwritten. Then run node build.mjs
+import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path'; import crypto from 'node:crypto'; import { fileURLToPath } from 'node:url'; import { open } from '../../../site-zero/tools/chrome.mjs';
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), dir = path.join(root, 'assets/badges'), port = 4900 + process.pid % 90, sum = b => crypto.createHash('sha1').update(b).digest('hex');
+const sv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': { '.html': 'text/html', '.js': 'text/javascript', '.webp': 'image/webp', '.png': 'image/png' }[path.extname(f)] || 'application/octet-stream' }); r.end(e ? '' : b); }); }).listen(port, '127.0.0.1');
+const c = await open(), stop = async (m, k = 0) => { if (m) console.log(m); await c.close(); sv.close(); process.exit(k); }; setTimeout(() => stop('time limit', 1), 70000);
+const p = await c.page(`http://127.0.0.1:${port}/index.html?debug`, { w: 640, h: 360 }); if (!await p.until('!!(window.L&&L.Meet&&L.Badges&&L.Yard)', 50000)) await stop('the game did not start: ' + p.errs.slice(0, 3), 1);
+const all = JSON.parse(await p.ev(`(()=>{const B=L.Badges,out=[],png=c=>c.toDataURL('image/png').split(',')[1];for(const k of B.CARS){const s={};for(const n in B.SLOTS)s[n]=png(B.own(k,n));out.push({key:k,name:L.Yard.CARS.find(c=>c.own&&B.CARS[c.id]===k),s})}
+for(const id in L.BADGE_CARS){const d=L.BADGE_CARS[id],s={};for(const n of [...d.has,'plate']){let e;if(n==='plate')e=L.Meet.plateArt(+id);else{e=document.createElement('canvas');[,,e.width,e.height]=B.SLOTS[n];const q=e.getContext('2d');q.textAlign='center';q.textBaseline='middle';B.blank(n,d.words,d.dark)(q,e.width,e.height)}s[n]=png(e)}out.push({key:d.key,name:L.Yard.CARS.find(c=>!c.own&&c.id===+id),s})}
+return JSON.stringify(out.map(o=>({...o,name:o.name?o.name.maker+' '+o.name.name:o.key})))})()`));
+const jf = path.join(dir, 'placeholders.json'), old = fs.existsSync(jf) ? JSON.parse(fs.readFileSync(jf, 'utf8')) : {}, now = {}, want = [], SL = ['front', 'rear', 'cap', 'horn', 'name', 'script', 'plate']; let kept = 0, wrote = 0;
+for (const o of all) { fs.mkdirSync(path.join(dir, o.key), { recursive: true }); const row = [];
+  for (const s of SL) { if (!o.s[s] || o.key === 'ae86' && s === 'rear') { row.push('–'); if (!o.s[s]) continue; }
+    const b = Buffer.from(o.s[s], 'base64'), f = path.join(dir, o.key, s + '.png'), k = `${o.key}/${s}.png`, mine = fs.existsSync(f) && sum(fs.readFileSync(f)) !== old[k]; now[k] = mine ? old[k] || sum(b) : sum(b); if (mine) kept++; else { fs.writeFileSync(f, b); wrote++; } if (!(o.key === 'ae86' && s === 'rear')) row.push(mine ? 'yours' : 'wanted'); }
+  want.push(`| \`${o.key}/\` | ${o.name} | ${row.join(' | ')} |`); }
+fs.writeFileSync(jf, JSON.stringify(now, null, 1) + '\n');
+fs.writeFileSync(path.join(dir, 'MISSING.md'), `# Badge pictures still wanted\n\nWritten by \`tools/yard/badges.mjs\`. **wanted**: a neutral placeholder is showing, your PNG goes here. **yours**: your picture is in. **–**: empty, the real car has no badge there or I found none.\n\n| Folder | Car | ${SL.join(' | ')} |\n|${'---|'.repeat(SL.length + 2)}\n${want.join('\n')}\n`);
+await stop(`${all.length} cars, ${wrote} placeholders written, ${kept} of your own left alone`);

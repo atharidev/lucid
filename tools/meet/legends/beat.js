@@ -2,7 +2,7 @@
 import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth, seq } from '@apex/bodies/tooling.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, blade, corner, ledge } from './kit.js'
+import { blade, corner, ledge } from './kit.js'
 const { sin, cos, PI } = Math
 const shape = form({ L: 3295, base: 2280, over: 585,
   top: [[-1580, 586], [-1500, 634], [-1350, 690], [-1200, 730], [-1000, 772], [-800, 806], [-640, 824], [-200, 834], [300, 846], [700, 862], [1000, 862], [1250, 846], [1450, 824], [1560, 800]],
@@ -30,7 +30,7 @@ export default {
       const { M, front: f, rear: r, hull: b, lid, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       // two flat slots either side of the plate, long lamps wrapped round the corner
       f.hole(reflect([[0, 424], [420, 418], [420, 306], [0, 302]]), 14, { depth: 60, lip: 7, base: 0x101113 }); f.line(paint, [[-426, 364], [426, 364]], 20, 2); f.fill(trim, reflect([[0, 252], [440, 256], [600, 280], [590, 226], [0, 200]]), 10, 12)
-      if (!low) aitch(f, M, 0, 538, 44, 7, 0xd9dce0)
+      if (!low) 
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[330, 492], [336, 552], [480, 562], [606, 552], [606, 484], [460, 480]]), [10, 14, 40, 6, 6, 30]); f.fill(trim, lamp, 0, 3); f.fill(metal, shrink(lamp, 6), 0, 6); f.fill(bright, P([[352, 502], [356, 540], [500, 546], [500, 496]]), 8, 9); f.circle(head, s * 430, 522, 30, 20, 11); f.fill(signal[i], P([[514, 494], [514, 550], [600, 542], [600, 492]]), 5, 9); f.fill(coverGlass, shrink(lamp, 4), 0, 15)
         corner(g, i, -1, [[-L, 490], [-1430, 520], [-1400, 556], [-1460, 570], [-L, 552]], [[trim, 0, 4], [bright, 7, 6], ...(low ? [] : [[coverGlass, 4, 10]])], 10)
@@ -41,7 +41,7 @@ export default {
         const S = sideTools(i, b); S.fill(0x0d0e10, [[560, 660], [606, 656], [612, 520], [574, 460]], 8, 4)
         if (!low) { r.fill(reverse, P([[560, 340], [560, 376], [600, 374], [600, 340]]), 5, 6); b.tube(trim, 22, seq(14, t => { const a = t * PI; return [s * (296 + 128 * cos(a)), 850 + 116 * sin(a) ** .7, 590] }), 14, 26) } }
       b.patch(0x1b1c1f, 26, 10, (u, v) => { const x = 2 * u - 1; return [x * lerp(520, 490, v), 840 + 44 * sin(PI * v) ** .6 * (1 - x ** 8), lerp(620, 796, v) - 30 * x * x] }, null, true)
-      if (!low) aitch(r, M, 0, 668, 54, 8, 0xc4161c); r.fill(trim, reflect([[0, 318], [400, 316], [500, 290], [490, 262], [0, 258]]), 10, 4)
+      if (!low) r.fill(trim, reflect([[0, 318], [400, 316], [500, 290], [490, 262], [0, 258]]), 10, 4)
       blade(lid, paint, trim, (t, v) => [t * 560, 836 + 12 * sin(PI * v) + 36 * v - 8 * t * t, 1430 + 140 * v - 60 * t * t], (t, v) => 8 + 12 * sin(PI * smooth(v))); lid.pod(stop, 0, 862, 1560, 74, 8, 7, .4)
       ledge(b, trim, -610, -380, 830, 752, 550, 540, 130)
     },

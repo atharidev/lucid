@@ -3,7 +3,7 @@ import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from 
 import { wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { aitch, skirt, blade, corner, ledge } from './kit.js'
+import { skirt, blade, corner, ledge } from './kit.js'
 const { sin, PI, abs } = Math
 const shape = form({ L: 4595, base: 2735, over: 935,
   top: [[-2256, 690], [-2200, 742], [-2100, 792], [-1950, 838], [-1700, 886], [-1400, 924], [-1200, 938], [-1080, 942], [-350, 944], [0, 950], [600, 968], [1100, 1000], [1500, 1050], [1800, 1088], [1960, 1076], [2160, 1012]],
@@ -35,7 +35,7 @@ export default {
       // one black opening between the lamps, a wide mouth with its frame, upright blades at the corners
       f.hole(reflect([[0, 680], [396, 684], [420, 640], [470, 566], [330, 528], [0, 520]]), 14, { depth: 54, lip: 7, grill: -18 })
       f.hole(reflect([[0, 484], [470, 484], [506, 462], [616, 268], [0, 262]]), 12, { depth: 90, lip: 11, grill: 22 }); f.fill(trim, reflect([[0, 232], [860, 224], [860, 196], [0, 194]]), 6, 4)
-      if (!low) { aitch(f, M, 0, 626, 92, 16, 0xa4151a); f.mark(enamel, 300, 600, 90, 34, 8, true) }
+      if (!low) { f.mark(enamel, 300, 600, 90, 34, 8, true) }
       hood.patch(trim, 16, 3, (u, v) => { const x = lerp(-310, 310, u), q = top(x, -1880 + 66 * v + 30 * (x / 310) ** 2, 9); return q }, null, true)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[398, 640], [452, 696], [640, 728], [800, 764], [800, 610], [640, 594], [490, 578]]), [18, 20, 60, 10, 10, 60, 26])
@@ -55,7 +55,7 @@ export default {
       blade(lid, trim, trim, (t, v) => [t * 742, 1196 + 8 * sin(PI * v) + 30 * v - 26 * smooth((abs(t) - .8) / .2), 1984 + 224 * v - 70 * t * t], (t, v) => 7 + 15 * sin(PI * smooth(v)))
       lid.pod(stop, 0, 1078, 2010, 100, 7, 8, .4)
       r.fill(trim, reflect([[0, 336], [560, 334], [640, 262], [850, 250], [850, 210], [0, 210]]), 12, 5); ledge(b, trim, -1052, -590, 930, 858, 736, 700, 214)
-      if (!low) { for (let k = -3; k < 4; k++) if (abs(k) > 1) r.fill(trim, rect(k * 104, 268, 9, 100), 2, 14); aitch(gate, M, 0, 826, 92, 13, 0xa4151a); gate.mark(enamel, 430, 730, 150, 50, 8); gate.mark(enamel, -450, 730, 140, 38, 8); wiper(g, 0, .10, .55, .16); b.patch(trim, 6, 8, (u, v) => [lerp(-22, 22, u) * (1 - v * .7), 1376 + 46 * v, lerp(970, 1130, v) + 60 * (u - .5) * 0 - 20 * (1 - v)], null, true) }
+      if (!low) { for (let k = -3; k < 4; k++) if (abs(k) > 1) r.fill(trim, rect(k * 104, 268, 9, 100), 2, 14); gate.mark(enamel, 430, 730, 150, 50, 8); gate.mark(enamel, -450, 730, 140, 38, 8); wiper(g, 0, .10, .55, .16); b.patch(trim, 6, 8, (u, v) => [lerp(-22, 22, u) * (1 - v * .7), 1376 + 46 * v, lerp(970, 1130, v) + 60 * (u - .5) * 0 - 20 * (1 - v)], null, true) }
     },
     engine(b) { inline(b, { x: 40, y: 756, z: -1500, n: 4, pitch: 96, across: true, cover: 0xb3222a, lid: 0xb9bec4 }); b.radiator(-2010, 640, 780); b.airbox(-450, 720, -1420, 128, 160); b.tube(0x24272a, 44, [[-360, 720, -1420], [-250, 740, -1560], [-60, 700, -1660]]); b.battery(470, 748, -1240); b.tank(520, 726, -1600, 62, 62, 0xd8d6c8); b.tank(320, 818, -1220, 46, 50, 0x2a2d30); b.pod(0x8d9095, 70, 640, -1690, 120, 84, 84, .5) } },
 }

@@ -4,7 +4,7 @@ import { wrap, wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { retractable } from '@apex/bodies/lamp-wells.js'
 import { form } from './form.js'
-import { skirt, blade, corner, ledge, rings } from './kit.js'
+import { skirt, blade, corner, ledge } from './kit.js'
 const { sin, PI, abs } = Math
 const headlamps = retractable({ start: -2110, rear: -1720, inner: z => 402 - 16 * smooth((z + 2110) / 390), outer: z => 716 + 14 * smooth((z + 2110) / 620) + 6 * smooth((z + 1500) / 560), end: 736, fillet: 20, axisY: -12, axisZ: -40, angle: .78, pad: [14, 12, 6, 6], box: [556, 250, 170, 240, 490],
   optic(view, { M, low }) { for (const [m, w, h, r, d] of [[0x17171b, 256, 164, 16, 3], [0x070808, 234, 138, 14, 6], [M.metal, 222, 132, 22, 9], [M.bright, 212, 122, 18, 11], [M.head, 204, 114, 16, 13]]) view.fill(m, rect(0, 0, w, h), r, d); if (!low) { for (let j = -17; j <= 17; j++) view.line(M.metal, [[5.6 * j, -53], [5.6 * j, 53]], 2, 15); view.fill(M.coverGlass, rect(0, 0, 208, 120), 16, 16) } } })
@@ -19,7 +19,7 @@ export default {
   like: 7, eye: [.355, 1.030, .100],
   data: { make: 'Toyota', name: 'Supra A70 2.5 Twin Turbo R', year: 1990, drive: 'RWD', cc: 2492, mass: 1510, tank: 70,
     meta: ['JP', 'Grand tourer', 'Long-legged straight six', '#15171b', '1JZ-GTE', 'I6', 'twin turbo', 'front', 'RHD', 'double wishbone', 'helical'],
-    dimensions: [4620, 1745, 1300, 2595, 1480, 1490], tires: [[225, 50, 16], [225, 50, 16]], wheels: [35, [32, 28], [8, 8.5], 18, 235, 255, 17, 17], brakes: [[302, 25], [291, 20]],
+    dimensions: [4620, 1745, 1300, 2595, 1460, 1465], tires: [[225, 50, 16], [225, 50, 16]], wheels: [35, [32, 28], [8, 8.5], 18, 235, 255, 17, 17], brakes: [[302, 25], [291, 20]],
     geom: [.545, .478, .22, 2.05, .62, .92], rc: [750, 7200, .95, 3200, .24], shaft: [[3.251, 1.955, 1.310, 1, .753], 3.727, 3.180, .25],
     dyno: [[750, 140], [1500, 200], [2200, 272], [2800, 320], [3400, 345], [4200, 360], [4800, 363], [5500, 350], [6200, 317], [6800, 282], [7200, 236]],
     setup: [34, 15.6, -1.3, -1.2, 6.0, 33, 40, 2350, 3600, 17, 12, 43, 18, 70, 101, 6, 38, 1, .93], response: [.11, .32, .064, 3000, .05], tuning: [106, 122, 117, 1.25, 1.5, 1.4], options: { gripX: 1.0 }, engine: '1JZ-GTE · 2.5 I6 Twin Turbo' },
@@ -37,7 +37,7 @@ export default {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, doors, sideTools } = g, { paint, tail, trim, reflector, metal, reverse, enamel, bright, signal, coverGlass, stop, head } = M
       headlamps.hardware(g)
       f.hole(reflect([[0, 580], [180, 576], [420, 560], [420, 528], [0, 524]]), 8, { depth: 40, lip: 5, base: 0x141518 }); f.hole(reflect([[0, 394], [560, 388], [530, 286], [0, 274]]), 14, { depth: 90, lip: 8, base: 0x141518 })
-      if (!low) { for (const y of [306, 332, 358]) f.line(metal, [[-520, y], [520, y]], 5, -8); for (let j = 0; j < 5; j++) f.line(0x5a5e64, [[-500, 292 + j * 20], [500, 292 + j * 20]], 8, -70); rings(f, metal, 0, 620, 74, 6); f.mark(enamel, 0, 552, 150, 34, 8, true) }
+      if (!low) { for (const y of [306, 332, 358]) f.line(metal, [[-520, y], [520, y]], 5, -8); for (let j = 0; j < 5; j++) f.line(0x5a5e64, [[-500, 292 + j * 20], [500, 292 + j * 20]], 8, -70); f.mark(enamel, 0, 552, 150, 34, 8, true) }
       f.line(trim, [[-830, 470], [830, 470]], 10, 4)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const l = round(P([[432, 524], [432, 566], [600, 566], [746, 552], [746, 514]]), [5, 5, 20, 8, 8]); f.fill(trim, l, 0, 4); f.fill(signal[i], shrink(l, 6), 0, 8); f.fill(trim, P([[566, 380], [566, 306], [676, 312], [690, 376]]), 10, 4); f.fill(metal, P([[574, 372], [574, 314], [668, 319], [680, 369]]), 8, 7); f.fill(head, P([[590, 362], [590, 324], [658, 328], [666, 360]]), 8, 9); f.fill(coverGlass, P([[574, 372], [574, 314], [668, 319], [680, 369]]), 8, 14)

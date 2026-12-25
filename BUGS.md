@@ -39,6 +39,18 @@ Found while testing; each one was seen, fixed and seen again. Newest pass at the
 | 31 | The wheel waiting to be fitted lay half inside the dashboard | cockpits | fixed: each car has its own clear place |
 | 32 | (made and caught in this pass) town cars vanished for good after a person crossed in front of them | town traffic | fixed |
 | 33 | (made and caught in this pass) the loose wheel stuck out through the windscreen of every parked car | all six cars | fixed: its place is measured against the dash and the glass |
+| 34 | Bodies up to 6 % off their published size (track, width, wheels most of all) | all 53 cars | fixed: 51 of 53 within 1 % in all eight sizes; the Roadster ND and the Beat are measured with the roof down |
+| 35 | The Factory version of the six originals still wore lip, skirts, wing and big exhausts | six originals | fixed: the kit belongs to Tuned only |
+| 36 | Imitation maker's logos were drawn on noses, tails, caps and wheels | all 53 cars | fixed: taken out, neutral placeholders in seven slots per car |
+| 37 | Badges and plates of the six originals 4 % too narrow | six originals | fixed |
+| 38 | Number plates half black from far away | workshop cars | fixed: plates stand 4 mm further out |
+| 39 | (made and caught in this pass) rear plates sank into the body on several cars | S13, Evo V, Evo IX, Levin, R32, Z33 | fixed |
+| 40 | Tail lamps far too dark by day | all 53 cars | fixed |
+| 41 | Red specks in the black lower half of the Levin | Levin | fixed |
+| 42 | A dark band ran along the top of both front wings, beside the bonnet | Civic EG6 | fixed: that strip of paint was drawn face down |
+| 43 | Fine dark specks in light paint through a long lens | KPGC10, R34 | open: only seen in telephoto pictures, not from where a player stands |
+| 44 | Dark flap in the paint above the headlamp | GR Supra A90 | fixed: wing and bonnet edge meet at one height; the lamp is one lens round the corner |
+| 45 | Black sliver at the corner of the boot | KPGC10 | fixed: the lid's lining stands back from the overhanging tail |
 
 Known and left: in 80 simulated minutes of town traffic two turning cars touched once, for a third of a second, and one walker brushed a stopped car once.
 

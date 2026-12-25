@@ -37,7 +37,7 @@ export default {
       f.line(trim, [[-400, 655], [400, 655]], 4, 3)
       f.hole(reflect([[0, 352], [366, 352], [380, 300], [340, 256], [0, 250]]), 16, { depth: 80, lip: 9, grill: 20 })
       f.line(trim, [[-846, 536], [846, 536]], 3, 3)
-      if (!low) { f.line(paint, [[-838, 372], [838, 372]], 9, 7); f.fill(metal, rect(0, 594, 66, 54), 10, 12); f.fill(0xa4151a, rect(0, 594, 57, 46), 9, 15); for (const k of sides) f.line(metal, [[k * 18, 611], [k * 12, 577]], 6, 17); f.line(metal, [[-15, 593], [15, 593]], 6, 17); f.mark(enamel, -214, 594, 116, 40, 6, true) }
+      if (!low) { f.line(paint, [[-838, 372], [838, 372]], 9, 7); f.mark(enamel, -214, 594, 116, 40, 6, true) }
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // big drops of glass that climb on to the wings
         const lamp = round(P([[414, 572], [500, 690], [560, 742], [640, 762], [738, 752], [770, 690], [786, 566], [700, 549], [440, 549]]), [14, 34, 34, 40, 26, 40, 20, 40, 14])
@@ -57,7 +57,7 @@ export default {
         if (!low) {
           // the step of the sills sweeping up into the rear arch, with the red letters on it
           b.patch(paint, 40, 6, (u, v) => { const z = lerp(-880, 948, u), k = smooth((z - 470) / 240); return flank(s, z, 186 + (52 + 196 * k) * v, 10 + 10 * sin(PI * v) ** .6 * (1 - k * .4)) }, null, s > 0)
-          sideTools(i, b).mark(enamel, 806, 356, 208, 62, 24, s === 1); doors[i][0] && sideTools(i, doors[i][0]).line(trim, [[-780, 306], [476, 306]], 4, 4)
+          sideTools(i, b).mark(enamel, 806, 356, 208, 62, 15, s === 1); doors[i][0] && sideTools(i, doors[i][0]).line(trim, [[-780, 306], [476, 306]], 4, 4)
           b.tube(trim, 5, [[s * 575, 1398, -40], [s * 590, 1408, 400], [s * 584, 1392, 960], [s * 566, 1340, 1440]], 6, 22)
         } }
       // the spoiler over the glass, open under its middle
@@ -66,7 +66,7 @@ export default {
       for (const s of sides) lid.patch(paint, 6, 5, (u, v) => { const q = fin(s, u); q[1] -= v * (14 + 84 * smooth((u - .15) / .6) * (1 - u * .35)); q[2] += v * 24 * u; return q })
       lid.pod(stop, 0, 1312, 1758, 92, 7, 6, .4)
       r.line(trim, [[-812, 640], [812, 640]], 5, 3); r.line(trim, [[-820, 420], [820, 420]], 3, 3); r.fill(trim, reflect([[0, 336], [330, 336], [420, 318], [610, 316], [610, 240], [0, 240]]), 14, 4)
-      if (!low) { gate.fill(paint, rect(0, 868, 480, 44), 14, 13); gate.line(trim, [[-226, 846], [226, 846]], 6, 12); gate.fill(metal, rect(0, 918, 62, 46), 9, 9); gate.fill(0xa4151a, rect(0, 918, 54, 39), 8, 12); for (const k of sides) gate.line(metal, [[k * 17, 932], [k * 11, 904]], 5, 14); gate.line(metal, [[-14, 918], [14, 918]], 5, 14); gate.mark(enamel, 430, 716, 150, 48, 8); wiper(g, 0, .15, .62, .17); b.tube(trim, 5, [[0, 1400, 1212], [0, 1552, 1372]], 6, 2); b.pod(trim, 0, 1404, 1206, 24, 10, 36, .6) }
+      if (!low) { gate.fill(paint, rect(0, 868, 480, 44), 14, 13); gate.line(trim, [[-226, 846], [226, 846]], 6, 12); gate.mark(enamel, 430, 716, 150, 48, 8); wiper(g, 0, .15, .62, .17); b.tube(trim, 5, [[0, 1400, 1212], [0, 1552, 1372]], 6, 2); b.pod(trim, 0, 1404, 1206, 24, 10, 36, .6) }
     },
     engine(b) { inline(b, { x: 40, y: 742, z: -1410, n: 4, pitch: 96, across: true, cover: 0xb3222a, lid: 0xb9bec4 }); b.radiator(-1800, 640, 760); b.airbox(-430, 700, -1330, 118, 150); b.tube(0x24272a, 42, [[-350, 700, -1330], [-250, 720, -1440], [-190, 700, -1500]]); b.battery(440, 730, -1160); b.tank(500, 710, -1480, 62, 62, 0xd8d6c8); b.tank(300, 800, -1130, 46, 50, 0x2a2d30); b.pod(0xb9bec4, 10, 650, -1580, 210, 60, 70, .4) } },
 }

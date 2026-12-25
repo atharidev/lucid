@@ -2,7 +2,7 @@
 import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from '@apex/bodies/tooling.js'
 import { wrap } from '@apex/bodies/fixtures.js'
 import six from '@apex/bodies/evo6.js'
-import { skirt, blade, bowl, corner, tri } from './kit.js'
+import { skirt, blade, bowl, corner } from './kit.js'
 const { sin, PI, abs } = Math
 const { detail, engine, optics, ...shell } = six
 export default {
@@ -18,7 +18,7 @@ export default {
       const { M, front: f, rear: r, bonnet, hull: b, hood, lid, low, L, doors, top, flank, sideTools, axles } = g, { paint, tail, trim, bright, reverse, signal, metal, head, reflector, coverGlass, enamel, stop } = M
       f.hole(reflect([[0, 700], [352, 700], [306, 588], [0, 582]]), 14, { depth: 47, lip: 9, grill: 11 })
       f.hole(reflect([[0, 500], [398, 498], [404, 262], [0, 252]]), 18, { depth: 98, lip: 12, base: 0x3d4144, channel: 10 })
-      if (!low) { for (let j = -9; j < 10; j++) f.line(0x25292b, [[j * 40, 262], [j * 40, 490]], 3, -70); for (let j = 0; j < 6; j++) f.line(0x7c8186, [[-390, 282 + j * 38], [390, 282 + j * 38]], 5, -74); tri(f, 0xb8262a, 0, 640, 33, 2) } tri(r, metal, 0, 872, 26, 7)
+      if (!low) { for (let j = -9; j < 10; j++) f.line(0x25292b, [[j * 40, 262], [j * 40, 490]], 3, -70); for (let j = 0; j < 6; j++) f.line(0x7c8186, [[-390, 282 + j * 38], [390, 282 + j * 38]], 5, -74); } 
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const l = round(P([[374, 564], [405, 704], [694, 704], [789, 667], [792, 566]]), [8, 11, 15, 41, 12]); f.fill(trim, l, 0, 5); f.fill(metal, shrink(l, 7), 0, 9); f.fill(bright, P([[404, 576], [427, 693], [640, 691], [663, 575]]), 6, 11); f.circle(head, s * 543, 633, 103, 52, 13, .73); f.circle(0x585c62, s * 531, 627, 28, 17, 14); f.circle(head, s * 531, 639, 15, 13, 15)
         f.fill(signal[i], P([[659, 574], [641, 696], [756, 681], [787, 653], [785, 574]]), 11, 14); f.line(trim, P([[654, 570], [643, 699]]), 6, 16); if (!low) for (let j = 0; j < 12; j++) f.line(j % 4 === 2 ? bright : metal, [[s * (421 + j * 18), 583], [s * (421 + j * 18), 686]], 2, 16); f.fill(coverGlass, shrink(l, 5), 0, 21)

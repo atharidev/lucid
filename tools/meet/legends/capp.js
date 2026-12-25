@@ -30,7 +30,7 @@ export default {
     detail(g) {
       const { M, front: f, rear: r, hull: b, lid, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
       f.hole(reflect([[0, 416], [280, 412], [310, 356], [270, 290], [0, 284]]), 20, { depth: 70, lip: 8, base: 0x101113, grill: 16 }); f.hole(reflect([[0, 572], [90, 568], [84, 540], [0, 536]]), 12, { depth: 30, lip: 5, base: 0x0c0d0e }); f.fill(trim, reflect([[0, 250], [380, 256], [520, 284], [510, 226], [0, 198]]), 10, 12)
-      if (!low) f.line(metal, [[24, 616], [-20, 604], [20, 594], [-24, 582]], 7, 6)
+      if (!low) 
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         // soft oval lamps
         const lamp = round(P([[286, 512], [280, 586], [400, 632], [520, 612], [540, 540], [430, 500]]), [34, 40, 50, 34, 30, 50]); f.fill(trim, lamp, 0, 3); f.fill(metal, shrink(lamp, 6), 0, 6); bowl(f, M, s * 402, 564, 42, true, 8); f.fill(coverGlass, shrink(lamp, 3), 0, 18)

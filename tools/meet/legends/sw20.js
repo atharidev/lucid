@@ -4,7 +4,7 @@ import { wiper } from '@apex/bodies/fixtures.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { retractable } from '@apex/bodies/lamp-wells.js'
 import { form } from './form.js'
-import { skirt, blade, corner, ledge, rings, strip } from './kit.js'
+import { skirt, blade, corner, ledge, strip } from './kit.js'
 const { sin, PI } = Math
 const headlamps = retractable({ start: -1900, rear: -1540, inner: z => 402 - 14 * smooth((z + 1900) / 360), outer: z => 668 + 20 * smooth((z + 1900) / 620), end: 702, fillet: 20, axisY: -12, axisZ: -40, angle: .80, pad: [14, 12, 6, 6], box: [532, 232, 166, 226, 470],
   optic(view, { M, low }) { for (const [m, w, h, r, d] of [[0x17171b, 236, 160, 16, 3], [0x070808, 214, 136, 14, 6], [M.metal, 202, 128, 22, 9], [M.bright, 192, 118, 18, 11], [M.head, 184, 110, 16, 13]]) view.fill(m, rect(0, 0, w, h), r, d); if (!low) { for (let j = -16; j <= 16; j++) view.line(M.metal, [[5.3 * j, -52], [5.3 * j, 52]], 2, 15); view.fill(M.coverGlass, rect(0, 0, 188, 116), 16, 16) } } })
@@ -19,7 +19,7 @@ export default {
   like: 1, eye: [.355, 1.000, -.020],
   data: { make: 'Toyota', name: 'MR2 GT-S SW20', year: 1992, drive: 'RWD', cc: 1998, mass: 1260, tank: 54,
     meta: ['JP', 'Mid-engine coupe', 'Engine behind you, nose light', '#1f8f92', '3S-GTE', 'I4', 'turbo', 'mid', 'RHD', 'strut / strut', 'viscous'],
-    dimensions: [4170, 1695, 1240, 2400, 1470, 1450], tires: [[205, 50, 16], [225, 50, 16]], wheels: [36, [34, 32], [7.5, 8.5], 17, 215, 245, 17, 17], brakes: [[275, 28], [282, 22]],
+    dimensions: [4170, 1695, 1235, 2400, 1470, 1450], tires: [[205, 50, 16], [225, 50, 16]], wheels: [36, [34, 32], [7.5, 8.5], 17, 215, 245, 17, 17], brakes: [[275, 28], [282, 22]],
     geom: [.420, .452, .175, 1.42, .58, .84], rc: [800, 7400, 1.05, 3100, .24], shaft: [[3.230, 1.913, 1.258, .918, .731], 4.285, 3.583, .23],
     dyno: [[800, 116], [1600, 162], [2300, 228], [2900, 296], [3400, 326], [4300, 320], [5200, 306], [6000, 286], [6500, 262], [7000, 228], [7400, 192]],
     setup: [36, 15.4, -1.3, -1.6, 6, 36, 46, 2160, 3300, 18, 9, 43, 19, 66, 98, 5, 38, 1, .93], response: [.11, .30, .062, 3100, .05], tuning: [106, 124, 118], options: { gripX: 1.02 }, engine: '3S-GTE · 2.0 I4 Turbo' },
@@ -37,7 +37,7 @@ export default {
       headlamps.hardware(g)
       // one long low mouth with the driving lamps at its ends
       f.hole(reflect([[0, 412], [360, 410], [360, 306], [0, 302]]), 8, { depth: 80, lip: 6, base: 0x101113 }); f.line(paint, [[-352, 372], [352, 372]], 16, -4); if (!low) for (let j = 0; j < 3; j++) f.line(0x55595e, [[-346, 316 + 16 * j], [346, 316 + 16 * j]], 6, -60)
-      rings(f, metal, 0, 566, 78, 5); f.fill(trim, reflect([[0, 252], [600, 262], [760, 290], [750, 232], [0, 200]]), 12, 16)
+      f.fill(trim, reflect([[0, 252], [600, 262], [760, 290], [750, 232], [0, 200]]), 12, 16)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         f.fill(trim, P([[376, 308], [376, 408], [580, 404], [570, 320]]), 14, 3); f.fill(metal, P([[388, 318], [388, 398], [568, 394], [560, 328]]), 12, 6); f.fill(bright, P([[396, 326], [396, 390], [558, 386], [552, 334]]), 10, 8); f.fill(coverGlass, P([[390, 320], [390, 396], [566, 392], [558, 330]]), 12, 13)
         f.fill(trim, P([[430, 478], [430, 536], [736, 530], [736, 474]]), 6, 3); f.fill(signal[i], P([[438, 485], [438, 529], [736, 523], [736, 481]]), 5, 7); corner(g, i, -1, [[-L, 532], [-1880, 526], [-1880, 484], [-L, 474]], [[trim, 0, 3], [signal[i], 6, 7]])
@@ -49,7 +49,7 @@ export default {
         if (!low) { strip(g, i, s, trim, [-840, -720, 480, 800], 570, 590, 5); skirt(g, i, s, paint, -820, 800, 168, 252, 18, 26); lid.patch(paint, 8, 10, (u, v) => [s * (700 - 12 * v), lerp(864, 962, v), lerp(lerp(1770, 1850, v), lerp(1960, 2016, v), u)], null, s > 0); lid.patch(paint, 8, 10, (u, v) => [s * (652 - 6 * v), lerp(872, 962, v), lerp(lerp(1770, 1850, v), lerp(1960, 2016, v), u)], null, s < 0) }
         // flying buttress beside the upright rear window
         b.patch(paint, 14, 26, (u, v) => { const z = lerp(470, 1420, v), h = lerp(1206, 906, smooth(v * .92) * .55 + .45 * v), x0 = lerp(546, 640, v), x1 = lerp(588, 742, v); return u < .5 ? [s * lerp(x0 - 6, lerp(x0, x1, .4), u * 2), lerp(Math.max(890, h - 90), h, sin(u * PI)), z] : [s * lerp(lerp(x0, x1, .4), x1, u * 2 - 1), lerp(h, Math.min(h, lerp(1140, 872, v)), (u * 2 - 1) ** 1.6), z] }, null, s > 0) }
-      r.fill(0x16171a, rect(0, 705, 584, 112), 4, 4); if (!low) { for (let k = -3; k < 4; k++) r.line(0x2c2f33, [[-286, 705 + k * 14], [286, 705 + k * 14]], 3, 6); r.mark(enamel, 0, 712, 150, 42, 9); rings(r, metal, 0, 806, 66, 6) } r.line(trim, [[-780, 590], [780, 590]], 4, 3)
+      r.fill(0x16171a, rect(0, 705, 584, 112), 4, 4); if (!low) { for (let k = -3; k < 4; k++) r.line(0x2c2f33, [[-286, 705 + k * 14], [286, 705 + k * 14]], 3, 6); r.mark(enamel, 0, 712, 150, 42, 9); } r.line(trim, [[-780, 590], [780, 590]], 4, 3)
       // louvres over the engine
       if (!low) for (let k = 0; k < 6; k++) lid.patch(trim, 18, 2, (u, v) => { const p = g.top((2 * u - 1) * 380, 1040 + k * 52 + 26 * v, 3 + 9 * v); return p })
       blade(lid, paint, trim, (t, v) => [t * 700, 952 + 10 * sin(PI * v) + 18 * v - 6 * t * t, 1850 + 170 * v - 34 * t * t], (t, v) => 9 + 15 * sin(PI * smooth(v))); lid.pod(stop, 0, 962, 2014, 90, 9, 8, .4)

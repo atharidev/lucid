@@ -2,7 +2,7 @@
 import { lerp, mirror, reflect, rect, round, shrink, sides, bell, smooth } from '@apex/bodies/tooling.js'
 import { inline } from '@apex/bodies/mechanicals.js'
 import { form } from './form.js'
-import { skirt, blade, bowl, corner, rings, plate } from './kit.js'
+import { skirt, blade, bowl, corner, plate } from './kit.js'
 const { sin, PI } = Math
 const shape = form({ L: 4715, base: 2730, over: 880,
   top: [[-2270, 716], [-2180, 748], [-2000, 792], [-1750, 834], [-1480, 868], [-1200, 896], [-980, 914], [-400, 926], [200, 936], [800, 952], [1300, 972], [1600, 980], [1900, 978], [2150, 964], [2260, 944]],
@@ -15,7 +15,7 @@ export default {
   like: 2, eye: [.365, 1.085, -.100],
   data: { make: 'Toyota', name: 'Chaser Tourer V JZX100', year: 1998, drive: 'RWD', cc: 2491, mass: 1480, tank: 70,
     meta: ['JP', 'Sports saloon', 'Four doors that love to slide', '#a9a6b6', '1JZ-GTE', 'I6', 'turbo', 'front', 'RHD', 'double wishbone', 'helical'],
-    dimensions: [4715, 1755, 1400, 2730, 1500, 1500], tires: [[225, 45, 17], [235, 45, 17]], wheels: [38, [34, 30], [8, 9], 18, 225, 255, 18, 18], brakes: [[296, 32], [307, 22]],
+    dimensions: [4715, 1755, 1400, 2730, 1490, 1490], tires: [[225, 45, 17], [235, 45, 17]], wheels: [38, [34, 30], [8, 9], 18, 225, 255, 18, 18], brakes: [[296, 32], [307, 22]],
     geom: [.550, .486, .218, 2.25, .62, .82], rc: [750, 7400, 1.0, 2600, .22], shaft: [[3.251, 1.955, 1.310, 1, .753], 3.909, 3.180, .24],
     dyno: [[750, 170], [1400, 262], [1900, 362], [2400, 404], [3200, 406], [4200, 400], [5200, 382], [6000, 352], [6500, 318], [7000, 272], [7400, 230]],
     setup: [42, 14.6, -2.2, -1.3, 6, 34, 34, 2300, 3300, 15, 11, 48, 21, 64, 97, 5, 42, 1, .93], response: [.11, .30, .064, 3000, .05], tuning: [106, 124, 118], options: { gripX: .99 }, engine: '1JZ-GTE VVT-i · 2.5 I6 Turbo' },
@@ -30,7 +30,7 @@ export default {
     badge: 'TOURER V', emblem: '#d9dce0', keepWing: true, optics: [500, 680, 700, 760, 90, 74],
     detail(g) {
       const { M, front: f, rear: r, hull: b, lid, gate, low, L, sideTools } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
-      f.hole(reflect([[0, 690], [300, 686], [322, 652], [286, 604], [0, 600]]), 14, { depth: 46, lip: 7, base: 0x101113 }); f.line(paint, [[-296, 646], [296, 646]], 12, 0); if (!low) { rings(f, metal, 0, 646, 74, 9); for (let j = 0; j < 4; j++) f.line(0x4a4e54, [[-284, 614 + 20 * j], [284, 614 + 20 * j]], 4, -30) }
+      f.hole(reflect([[0, 690], [300, 686], [322, 652], [286, 604], [0, 600]]), 14, { depth: 46, lip: 7, base: 0x101113 }); f.line(paint, [[-296, 646], [296, 646]], 12, 0); if (!low) { for (let j = 0; j < 4; j++) f.line(0x4a4e54, [[-284, 614 + 20 * j], [284, 614 + 20 * j]], 4, -30) }
       f.hole(reflect([[0, 424], [420, 420], [390, 280], [0, 272]]), 14, { depth: 96, lip: 8, base: 0x3d4144 }); if (!low) for (let j = 0; j < 7; j++) f.line(j % 2 ? 0x8a8f95 : 0x5a5e64, [[-392, 290 + j * 20], [392, 290 + j * 20]], 8, -76)
       f.fill(trim, reflect([[0, 262], [560, 266], [740, 290], [730, 232], [0, 196]]), 12, 18); f.line(trim, [[-800, 520], [800, 520]], 3, 3)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
@@ -42,7 +42,7 @@ export default {
         corner(g, i, 1, [[L, 700], [2100, 716], [2070, 800], [2130, 862], [L, 870]], [[trim, 0, 4], [tail, 9, 7], ...(low ? [] : [[coverGlass, 4, 11]])])
         if (!low) { skirt(g, i, s, paint, -1130, 880, 166, 268, 22, 34); plate(lid, paint, s, v => [690 - 30 * (1 - v), lerp(964, 1120, v), lerp(1890, 2010, v), lerp(2130, 2230, v) + 14 * sin(PI * v)], 34); sideTools(i, b).line(trim, [[-1150, 470], [-800, 470]], 4, 3) } }
       r.line(trim, reflect([[0, 586], [800, 586]]), 4, 3); r.fill(trim, reflect([[0, 330], [420, 326], [470, 286], [460, 252], [0, 246]]), 12, 5)
-      blade(lid, paint, trim, (t, v) => [t * 676, 1092 + 12 * sin(PI * v) + 22 * v, 2028 + 176 * v], (t, v) => 9 + 16 * sin(PI * smooth(v))); lid.pod(stop, 0, 988, 2150, 120, 9, 10, .4); if (!low) { rings(gate, metal, 0, 888, 78, 6); gate.mark(enamel, 270, 880, 170, 34, 8) }
+      blade(lid, paint, trim, (t, v) => [t * 676, 1092 + 12 * sin(PI * v) + 22 * v, 2028 + 176 * v], (t, v) => 9 + 16 * sin(PI * smooth(v))); lid.pod(stop, 0, 988, 2150, 120, 9, 10, .4); if (!low) { gate.mark(enamel, 270, 880, 170, 34, 8) }
     },
     engine(b) {
       // 1JZ-GTE: long straight six, one big turbo low at the left

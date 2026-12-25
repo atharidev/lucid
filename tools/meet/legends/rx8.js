@@ -29,9 +29,8 @@ export default {
     badge: 'RX-8', emblem: '#d9dce0', keepWing: true, optics: [580, 610, 600, 680, 110, 66],
     detail(g) {
       const { M, front: f, rear: r, hull: b, hood, top, lid, low, L } = g, { paint, tail, trim, metal, reverse, head, enamel, bright, signal, coverGlass, stop } = M
-      const badge = (q, x, y, k) => { q.ring(metal, x, y, 46 * k, 36 * k, 6, 6); q.line(metal, [[x - 37 * k, y + 14 * k], [x - 13 * k, y + 6 * k], [x, y - 13 * k], [x + 13 * k, y + 6 * k], [x + 37 * k, y + 14 * k]], 6, 8) }
       // mouth like a rotor side, with fog lamps in pockets
-      f.hole(reflect([[0, 486], [300, 480], [390, 400], [330, 270], [0, 254]]), 26, { depth: 100, lip: 9, base: 0x101113, grill: 16 }); if (!low) badge(f, 0, 580, .95)
+      f.hole(reflect([[0, 486], [300, 480], [390, 400], [330, 270], [0, 254]]), 26, { depth: 100, lip: 9, base: 0x101113, grill: 16 }); if (!low) 
       f.fill(trim, reflect([[0, 244], [560, 252], [760, 286], [750, 224], [0, 190]]), 12, 16)
       for (const [i, s] of sides.entries()) { const P = p => mirror(p, s)
         const lamp = round(P([[430, 590], [470, 634], [620, 664], [740, 668], [748, 620], [660, 574], [520, 556]]), [20, 26, 40, 10, 10, 40, 30]); f.fill(trim, lamp, 0, 3); f.fill(0x3b3f43, shrink(lamp, 6), 0, 6); bowl(f, M, s * 626, 616, 34, true, 8); bowl(f, M, s * 534, 600, 28, false, 8); f.fill(coverGlass, shrink(lamp, 3), 0, 18)
@@ -43,7 +42,7 @@ export default {
         if (!low) { skirt(g, i, s, paint, -960, 900, 162, 262, 20, 30); b.patch(trim, 4, 8, (u, v) => g.flank(s, lerp(-950, -905, u) - 80 * (v - .5), 460 + 220 * v, 3), null, s > 0) } }
       // the small rotor-shaped rise in the bonnet
       hood.patch(paint, 22, 10, (u, v) => { const x = 2 * u - 1; return top(x * lerp(150, 250, v), lerp(-1880, -1050, v), 15 * (1 - x ** 6) * sin(PI * v) ** .6 + 1.5) }, null, true)
-      r.fill(trim, reflect([[0, 366], [330, 362], [400, 320], [640, 330], [640, 266], [0, 252]]), 16, 5); if (!low) { badge(r, 0, 756, .9); r.mark(enamel, 230, 740, 130, 34, 8) } r.line(trim, [[-740, 640], [740, 640]], 4, 3)
+      r.fill(trim, reflect([[0, 366], [330, 362], [400, 320], [640, 330], [640, 266], [0, 252]]), 16, 5); if (!low) { r.mark(enamel, 230, 740, 130, 34, 8) } r.line(trim, [[-740, 640], [740, 640]], 4, 3)
       blade(lid, paint, trim, (t, v) => [t * 640, 976 + 12 * sin(PI * v) + 40 * v - 8 * t * t, 2000 + 140 * v - 46 * t * t], (t, v) => 8 + 13 * sin(PI * smooth(v))); lid.pod(stop, 0, 1000, 2120, 90, 8, 8, .4)
       ledge(b, trim, -930, -600, 912, 826, 700, 680, 180)
     },
