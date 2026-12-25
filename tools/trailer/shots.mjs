@@ -110,6 +110,7 @@ Object.assign(shots, {
   k05f: { ...DR, len: 3.6, pre: 4, set: put(-126, 4.1, -330, 0) + meetUp + free(`TR.look(V(-122.6+t*.4,4.42,-291.5+t*.5),V(-115.4,4.95,-287),34);`) },
   k06: lever(0), k06b: lever(3), k06c: lever(5), k06d: lever(4),
   k07: { time: 'night', sky: 'rain', len: 3, pre: 1.5, set: `TR.car(1);TR.line('a',1,[[-178,-330],[-178,-200]],17,5,{v0:17});TR.play('a',2.05-TR.pre);TR.lens=dt=>{const t=TR.lt,c=TR.at(TR.on,TR.t),p=c.p;TR.look(V(-178+1.9-t*.35,mix(4.75,5.3,ss(0,3,t)),p.z-6.2-t*.3),V(-178,mix(5.6,6.2,ss(0,3,t)),-252),46);};` },
+  k11: { time: 'night', sky: 'rain', len: 3, pre: 1.5, set: `TR.car(3);TR.line('a',3,[[-226,-330],[-226,-200]],17,5,{v0:17});TR.play('a',2.05-TR.pre);TR.lens=dt=>{const t=TR.lt,c=TR.at(TR.on,TR.t),p=c.p;TR.look(V(-226-2.3+t*.4,mix(4.6,5.2,ss(0,3,t)),p.z-5.8-t*.3),V(-226,mix(5.7,6.3,ss(0,3,t)),-252),46);};` },
   k08: { time: 'night', sky: 'rain', len: 3.4, pre: 3, set: put(-202, 4.1, -261, 0, { my: '.62' }) + free(`TR.look(V(-202.9+t*.15,5.15,q.z-3.3),V(-202,6.2,-252),40);`) },
   k09: { time: 'sunset', sky: 'dry', len: 14.5, pre: 4, set: put(-46, 3.4, 26, 1.5708, { my: 't<2.4?.34:0' }) + free(`${swing}TR.look(V(q.x-7.6+t*.16,q.y+1.35+t*.10,q.z+.9-t*.06),V(q.x+12,q.y+sw(1.9,3.3,2,9.5),q.z-.2-sw(4.4,5.4,0,10)),42);`) },
   k10: { time: 'sunset', sky: 'dry', len: 6, pre: 4, set: put(-141.2, 4.1, 1.2, 3.14) + free(`TR.look(V(-137.6-t*.2,5.0+t*.06,8.6),V(-140.6,5.9,-13),40);`) },
