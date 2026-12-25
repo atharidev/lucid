@@ -49,6 +49,10 @@ Mazda, Nissan, Toyota, Honda, Mitsubishi, Subaru, Suzuki, Autozam, Lexus, Porsch
 
 The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.
 
+## The fighter plane
+
+On the beach below the 7-Eleven stands a fighter of 1944, made in code (`src/70-plane-model.js`, flown by `src/70-plane.js`). E gets in, W takes off, and it flies where you look. R rolls (or loops while climbing), Shift is fast, F lands by itself, E gets out or jumps out, V is the cockpit. The guns throw flowers. Thirteen flower hoops and balloons hang over the bay. It cannot be broken: it turns into petals and stands on the beach again.
+
 ## Saved on the device, and phones
 
 - **Save on this device** (title screen, or Settings): keeps all of Lucid and the Wake Up message (about 11 MB), checked file by file, so it opens without downloading again and without a connection. `build.mjs` writes `save.json`, `sw.js` and `manifest.webmanifest`; `src/53-save.js` fetches, `src/sw.txt` hands out. A newer version is fetched by itself and opens the next time. After changing the three.js version run `node tools/save/three.mjs`.

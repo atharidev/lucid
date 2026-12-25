@@ -86,14 +86,14 @@ function flip(p, v, to) {
 // ---------- camera ----------
 const camHit = (o, d, L) => { const n = 14; for (let i = 1; i <= n; i++) { const s = L * i / n, x = o.x + d.x * s, y = o.y + d.y * s, z = o.z + d.z * s; if (World.solid(x, y, z, .16, true)) return Math.max(.35, s - L / n - .02); if (y < 280 && y < terrainY(x, z) + .22) return Math.max(.35, s - L / n); if (y > 300) for (const k of islands) { const q = Math.hypot(x - k.x, z - k.z); if (q < k.r && y < k.f(x, z) + .2 && y > k.f(x, z) - k.r * .6) return Math.max(.35, s - L / n); } } return L; };
 function updateCamera(dt, pp, yaw) {
-  const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
+  const k = 1; I.moved = Math.abs(I.lx) + Math.abs(I.ly) > .012; I.lookNow = Math.abs(I.lx) + Math.abs(I.ly); Cam.yaw -= I.lx * k; Cam.pitch = clamp(Cam.pitch - I.ly * k, -1.45, 1.42); I.lx = I.ly = 0; Cam.yaw = wrapPi(Cam.yaw); Cam.roll = damp(Cam.roll, 0, .95, dt) - Math.sign(Cam.roll) * Math.min(Math.abs(Cam.roll), .10 * dt);
   if (Game.state === 'photo') { Dreamer.own(0); Dreamer.see(1); return Game.photoCam(dt); }
   if (Replay.on) { Dreamer.own(0); Dreamer.see(1); return Replay.view(dt); }
   if ((Game.state === 'title' || Game.state === 'open') && !Arcade.from) { Dreamer.own(0); Dreamer.see(1); return Opening.cam(dt); }
   // breaking the surface: the lens comes up too, and levels out on the horizon
   { const w = P.mode === 'swim' ? waterAt(_b.copy(pp), U.uTime.value) : -1e9, up = w > -1e8 && pp.y + (Cam.up ? 2.1 : 1.38) > w; if (up && !Cam.up && Cam.pitch > .05) { Cam.level = 1.6; Cam.off.copy(camera.position); Cam.offT = 1; } Cam.up = up; if (Cam.level > 0) { Cam.level -= dt; if (I.moved) Cam.level = 0; else Cam.pitch = damp(Cam.pitch, .03, 2.6, dt); } }
   if (Cam.catch) { Cam.catch = false; Cam.off.copy(camera.position); Cam.offT = 1; }
-  if (P.mode === 'drive') { Car.camera(dt); return catchUp(dt); }
+  if (P.mode === 'drive') { Car.camera(dt); return catchUp(dt); } if (P.mode === 'plane') { Plane.view(dt, pp, P.al); return catchUp(dt); }
   const own = !Cam.out; Dreamer.own(own ? 1 : 0); if (own) { Dreamer.see(1); return eyes(dt, pp, yaw); }
   camAxes(); const m = P.mode, sp = P.speed, in1 = P.inKon >= 0;
   let D = m === 'fly' ? 4.6 + sp * .075 : m === 'swim' ? 4.1 : in1 ? 2.35 : 3.5 + sp * .06, H = m === 'walk' ? 1.52 : m === 'fly' ? 1.15 : 1.12, F = m === 'fly' ? 60 + Math.min(sp, 60) * .42 : m === 'swim' ? 62 + sp : 58 + sp * .75, side = m === 'walk' ? (in1 ? .30 : .42) : 0; if (side) for (const e of GATE.D) for (const s of [e.A, e.B]) side *= sstep(4.6, 7, Math.hypot(s.p.x - pp.x, s.p.z - pp.z)); // straight through a lone door, not into its frame

@@ -6,9 +6,9 @@ const took = n => { const i = I.ev.indexOf(n); if (i < 0) return false; I.ev.spl
 const setDev = d => { if (I.dev === d) return; I.dev = d; document.body.dataset.dev = d; if (typeof Game !== 'undefined') Game.onDev?.(d); if (typeof Touch !== 'undefined') Touch.show(d === 'touch'); };
 document.body.dataset.dev = I.dev;
 // where the keys mean what they mean: at the wheel, on foot, in the hourglass
-const ctx = () => typeof Dust !== 'undefined' && Dust.on ? 'dust' : P.mode === 'drive' || Game.state === 'replay' ? 'drive' : 'foot';
+const ctx = () => typeof Dust !== 'undefined' && Dust.on ? 'dust' : P.mode === 'drive' || Game.state === 'replay' ? 'drive' : P.mode === 'plane' ? 'plane' : 'foot';
 const KEYEV = { KeyE: 'use', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyT: 'time', KeyX: 'again', KeyB: 'replay', KeyC: 'call', KeyO: 'open', KeyN: 'yard', KeyQ: 'next', KeyG: 'throw' };
-const KEYCTX = { drive: { KeyR: 'up', KeyF: 'down', KeyH: 'lamps' }, foot: { KeyR: 'reload', KeyF: 'melee', KeyZ: 'crouch' }, dust: { KeyR: 'reload', KeyF: 'melee', KeyV: 'melee', KeyC: 'crouch', KeyZ: 'crouch', KeyT: 'special', KeyE: 'use', KeyQ: 'swap', KeyB: '', KeyX: 'streak', KeyP: '', Tab: 'score' } };
+const KEYCTX = { plane: { KeyR: 'stunt', KeyF: 'land', KeyQ: '', KeyG: '', KeyZ: '', KeyX: '', KeyC: '', KeyN: '', KeyB: '', KeyO: '' }, drive: { KeyR: 'up', KeyF: 'down', KeyH: 'lamps' }, foot: { KeyR: 'reload', KeyF: 'melee', KeyZ: 'crouch' }, dust: { KeyR: 'reload', KeyF: 'melee', KeyV: 'melee', KeyC: 'crouch', KeyZ: 'crouch', KeyT: 'special', KeyE: 'use', KeyQ: 'swap', KeyB: '', KeyX: 'streak', KeyP: '', Tab: 'score' } };
 const keyEvent = c => { const m = KEYCTX[ctx()][c]; if (m !== undefined) return m; if (/^Digit[1-9]$/.test(c)) return 'slot' + c[5]; return KEYEV[c]; };
 let lockWanted = false, lockBlocked = false;
 const playing = () => Game.state === 'play' || Game.state === 'replay' || Game.state === 'photo';
@@ -41,7 +41,7 @@ canvas.addEventListener('contextmenu', e => e.preventDefault());
 const Wh = { t: -1e9, sum: 0, last: -1e9 };
 addEventListener('wheel', e => {
   if (!playing()) return; e.preventDefault(); const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1); if (!d) return; setDev('key');
-  if (Game.state === 'photo') { Game.zoom(Math.exp(d * .001)); return; } if (ctx() === 'drive') { Cam.zoom = clamp(Cam.zoom * Math.exp(d * .001), .55, 1.9); return; }
+  if (Game.state === 'photo') { Game.zoom(Math.exp(d * .001)); return; } if (ctx() === 'drive' || ctx() === 'plane') { Cam.zoom = clamp(Cam.zoom * Math.exp(d * .001), .55, 1.9); return; }
   const n = performance.now(), fresh = n - Wh.t > 130 || d * Wh.sum < 0; Wh.t = n; Wh.sum = fresh ? d : Wh.sum + d; if (fresh ? n - Wh.last > 70 : Math.abs(Wh.sum) > 110 && n - Wh.last > 170) { Wh.last = n; Wh.sum = d > 0 ? 1e-6 : -1e-6; press(d > 0 ? 'next' : 'prev'); }
 }, { passive: false });
 // looking down a sight slows every way of looking alike
@@ -64,7 +64,7 @@ const Pad = (() => {
     for (let i = 0; i < 16; i++) st.b[i] = v(m[i]); if (tr.length > 1) { st.b[6] = (g.axes[tr[0]] + 1) / 2; st.b[7] = (g.axes[tr[1]] + 1) / 2; }
     if (g.axes.length >= 8 && g.buttons.length < 14) { st.b[14] = g.axes[6] < -.5 ? 1 : 0; st.b[15] = g.axes[6] > .5 ? 1 : 0; st.b[12] = g.axes[7] < -.5 ? 1 : 0; st.b[13] = g.axes[7] > .5 ? 1 : 0; } return [g.axes[0], g.axes[1], g.axes[sx[0]] || 0, g.axes[sx[1]] || 0];
   }
-  const EV = { drive: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' }, foot: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'prev', 5: 'next', 7: 'fire', 8: 'photo', 11: 'view', 12: 'throw', 13: 'empty', 14: 'time', 15: 'replay' }, dust: { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'next', 4: 'throw', 5: 'special', 7: 'fire', 8: 'score', 11: 'melee', 12: 'streak', 13: 'use', 14: 'prev', 15: 'next' } };
+  const EV = { plane: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'land', 4: 'stunt', 5: 'stunt', 7: 'fire', 8: 'photo', 11: 'view', 14: 'time' }, drive: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' }, foot: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'prev', 5: 'next', 7: 'fire', 8: 'photo', 11: 'view', 12: 'throw', 13: 'empty', 14: 'time', 15: 'replay' }, dust: { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'next', 4: 'throw', 5: 'special', 7: 'fire', 8: 'score', 11: 'melee', 12: 'streak', 13: 'use', 14: 'prev', 15: 'next' } };
   let yHeld = 0; // the button that calls the car opens the garage when it is held
   function read(dt) {
     const g = find(); if (!g) { if (gp) { gp = null; if (I.pad) { setDev(COARSE ? 'touch' : 'key'); if (Game.state === 'play') { Game.settings(true); } } } return; }
@@ -98,11 +98,11 @@ const Nav = (() => {
   const mid = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; };
   const cur = () => { const a = document.activeElement; return a && root().contains(a) ? a : null; }, take = e => { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); Snd.tick?.(); };
   function move(x, y) {
-    if (Game.state === 'title') { const l = [...document.querySelectorAll('#games a')], k = l.indexOf(document.activeElement); if (y < 0) { document.activeElement?.blur(); return; } l[k < 0 ? 0 : (k + (x || 0) + l.length) % l.length]?.focus(); return; } const a = cur(), L = list(); if (!a) { take(root().querySelector('.main') || L[0]); return; }
+    if (Game.state === 'title') { return; } const a = cur(), L = list(); if (!a) { take(root().querySelector('.main') || L[0]); return; }
     if (x && a.type === 'range') { const st = (a.max - a.min) / 20; a.value = +a.value + x * st; a.dispatchEvent(new Event('input', { bubbles: true })); a.dispatchEvent(new Event('change', { bubbles: true })); return; }
     const m = mid(a); let best = null, bd = 1e9; for (const e of L) { if (e === a) continue; const q = mid(e), dx = q.x - m.x, dy = q.y - m.y; const f = x ? dx * x : dy * y, s = x ? Math.abs(dy) : Math.max(0, Math.abs(dx) - (m.w + q.w) / 2); if (f < 4 || x && s > (m.h + q.h) / 2) continue; const d = f + s * 2.2; if (d < bd) { bd = d; best = e; } } take(best);
   }
-  function button(i) { if (Game.state === 'title') { if (i === 0 && document.activeElement?.dataset?.game) document.activeElement.click(); else if (i === 0 || i === 9) Game.begin(); return; } if (Game.state !== 'panel') return; if (i === 0) { const a = cur(); if (a) a.click(); else move(0, 1); } else if (i === 1 || i === 9) Game.back(); else if (i === 4 || i === 5) { const T = [...root().querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null), k = T.findIndex(e => e.getAttribute('aria-selected') === 'true'); if (T.length) { const e = T[(k + (i === 5 ? 1 : -1) + T.length) % T.length]; e.click(); take(e); } } }
+  function button(i) { if (Game.state === 'title') { if (i === 0 || i === 9) Game.begin(); return; } if (Game.state !== 'panel') return; if (i === 0) { const a = cur(); if (a) a.click(); else move(0, 1); } else if (i === 1 || i === 9) Game.back(); else if (i === 4 || i === 5) { const T = [...root().querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null), k = T.findIndex(e => e.getAttribute('aria-selected') === 'true'); if (T.length) { const e = T[(k + (i === 5 ? 1 : -1) + T.length) % T.length]; e.click(); take(e); } } }
   return { move, button, scroll(d) { const s = root().querySelector('.scroll') || root(); s.scrollTop += d; }, root };
 })();
 

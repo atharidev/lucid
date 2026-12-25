@@ -1,11 +1,11 @@
 // ---------- the rules of the dream: modes, the car's comings and goings, hints, photographs ----------
 const $ = id => document.getElementById(id);
-const Courses_places = { city: '7-Eleven', meet: 'Night meet', games: 'Game gates', coast: 'Coast highway' };
+const Courses_places = { city: '7-Eleven', meet: 'Night meet', games: 'Game gates', coast: 'Coast highway', plane: 'Fighter plane' };
 const Game = (() => {
   const hintEl = $('hint'), a = V3(), b = V3(), rq = mkRQ(), g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
   const G = { state: 'title', t: 0, intro: 0, flown: false, driven: 0, called: 0, walked: 0, flips: 0, frozen: false, modeT: 0, shot: false, stepFx: null };
   // ---- in and out of the car
-  const nearCar = () => P.mode !== 'drive' && Garage.near();
+  const nearCar = () => P.mode !== 'drive' && P.mode !== 'plane' && Garage.near();
   function enter() { Garage.take(Garage.near() || Garage.cur); Cam.catch = true; setMode('drive'); P.vel.set(0, 0, 0); Car.enter(); Snd.carDoor(Car.pos); Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = Math.max(Cam.arm, 3); Cam.view = 1; Cam.seatY = Cam.seatP = 0; }
   function leave() {
     const p = Car.pos, X = a.set(1, 0, 0).applyQuaternion(Car.q); let best = null;
@@ -33,7 +33,7 @@ const Game = (() => {
     Car.place(...s); Car.S.gear = 2; Car.S.fade = 0; Cam.catch = true; Cam.yaw = s[3]; P.pos.copy(Car.pos).setY(Car.pos.y - h); P.prev.copy(P.pos); Snd.arrive(Car.pos); G.freed = (G.freed || 0) + 1;
   }
   function call() {
-    if (P.mode === 'drive') { free(); return; } Garage.solid(Garage.cur, false); const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; Car.S.popK = 1; Car.S.popW = 1; G.called++; Snd.arrive(Car.pos);
+    if (P.mode === 'drive') { free(); return; } if (P.mode === 'plane') return; Garage.solid(Garage.cur, false); const s = spot(); if (!s) { Snd.farHorn?.(); return; } Car.place(...s); Car.S.here = true; Car.S.fade = 0; Car.S.lamps = null; Car.S.lampK = 1; Car.S.popK = 1; Car.S.popW = 1; G.called++; Snd.arrive(Car.pos);
     for (let i = 0; i < 60; i++) { const an = Math.random() * TAU, r = 1.2 + Math.random() * 1.6; Fx.spark(s[0] + Math.cos(an) * r, s[1] - .3 + Math.random() * 1.2, s[2] + Math.sin(an) * r, Math.cos(an) * .4, .3 + Math.random() * .8, Math.sin(an) * .4, .014, 1 + Math.random(), 1, .78, .52, 1.3, .8, -.2); }
   }
   // ---- hints: each is offered only when it means something, then never again
@@ -42,6 +42,10 @@ const Game = (() => {
   const K = (...x) => x.map(([k, pad, d, t]) => I.touch ? t ? `<span><b>${t}</b>${d}</span>` : '' : `<span><b>${I.pad ? padWord(pad) : k}</b>${d}</span>`).join('');
   const hints = [
     { id: 'free', max: 4, when: () => P.mode === 'drive' && Car.S.stuck > 1.6, done: () => false, html: () => K(['C', 'Y', 'set the car free', 'Free it']) },
+    { id: 'pnear', max: 4, when: () => Plane.near(), done: () => P.mode === 'plane', html: () => K(['E', 'X', 'fly the fighter', 'Plane']) },
+    { id: 'ptake', max: 3, when: () => P.mode === 'plane' && Plane.S.ground && Plane.S.eng > .8 && Plane.S.sp < 20, done: () => !Plane.S.ground, html: () => K(['W', 'Left stick', 'hold it, and you take off', 'Go'], ['Mouse', 'Right stick', 'steer', 'Finger']) },
+    { id: 'pair', max: 2, when: () => P.mode === 'plane' && Plane.S.airT > 2, done: () => false, html: () => I.touch ? K(['', '', 'you fly where you look', 'Slide a finger']) : K(['Mouse', 'Right stick', 'fly where you look'], ['Click', 'RT', 'flowers'], ['R', 'RB', 'roll'], ['Shift', 'B', 'fast']) },
+    { id: 'pland', max: 2, when: () => P.mode === 'plane' && Plane.S.airT > 32 && !Plane.S.landed, done: () => Plane.S.auto > 0, html: () => K(['F', 'Y', 'land by itself', 'Land'], ['E', 'X', 'jump out', 'Jump out'], ['V', Pad.name(11), 'cockpit', 'Camera']) },
     { id: 'swim', max: 1, when: () => P.mode === 'swim' && G.t > 3.5, done: () => P.pos.y > -4, html: () => K(['W', 'Left stick', 'swim', 'Stick'], ['Space', 'A', 'rise']) },
     { id: 'walk', max: 1, when: () => P.mode === 'walk' && P.grounded, done: () => G.walked > 12, html: () => K(['WASD', 'Left stick', 'walk', 'Left thumb'], ['Shift', 'B', 'run', 'All the way'], ['Space', 'A', 'jump']) },
     { id: 'car', max: 3, when: () => nearCar() && G.driven < 6, done: () => P.mode === 'drive', html: () => K(['E', 'X', `take the ${Garage.near()?.name || 'wheel'}`, 'Drive']) },
@@ -52,13 +56,13 @@ const Game = (() => {
     { id: 'glide', max: 1, when: () => P.mode === 'drive' && Car.S.wet > .9 && P.pos.y < -2, done: () => false, html: () => K(['Space', 'A', 'rise'], ['Shift', 'B', 'sink']) },
     { id: 'shop', max: 2, when: () => P.inKon >= 0 && P.mode === 'walk' && !Till.look && !Till.bag.length && !Till.n, done: () => Till.n > 0, html: () => '<span>Look closely at anything to take it</span>' },
     { id: 'payup', max: 3, when: () => P.inKon >= 0 && Till.bag.length > 0 && !Till.look && !Till.pay, done: () => !!Till.bought, html: () => '<span>Pay at the screen on the counter</span>' },
-    { id: 'useit', max: 3, when: () => !!Hand.item && !Hand.armed && P.mode !== 'drive' && P.inKon < 0, done: () => Hand.used > 1, html: () => K(['Click', 'RT', Hand.label.toLowerCase(), Hand.label], ['Q', 'D-pad', 'something else', 'Picture below']) },
+    { id: 'useit', max: 3, when: () => !!Hand.item && !Hand.armed && P.mode !== 'drive' && P.mode !== 'plane' && P.inKon < 0, done: () => Hand.used > 1, html: () => K(['Click', 'RT', Hand.label.toLowerCase(), Hand.label], ['Q', 'D-pad', 'something else', 'Picture below']) },
     { id: 'armed', max: 2, when: () => Hand.armed, done: () => Arms.shots > 6, html: () => K(['Click', 'RT', 'fire'], ['Right click', 'LT', 'look down the sights', 'Aim'], ['R', 'X', 'load'], ['1', 'D-pad', 'put it away', 'Picture below']) },
     { id: 'vend', max: 1, when: () => !!Signs.machine(), done: () => !Signs.machine() || Signs.has.has('can'), html: () => K(['E', 'X', 'buy a drink', 'Buy']) },
     { id: 'fly', max: 2, when: () => P.mode === 'walk' && !G.flown && G.walked > 45, done: () => P.mode === 'fly', html: () => K(['Space, twice', 'A, twice', 'to fly', 'Fly']) },
     { id: 'air', max: 1, when: () => P.mode === 'fly', done: () => G.flyT > 7, html: () => K(['W', 'Left stick', 'glide where you look', 'Stick'], ['Shift', 'B', 'faster', 'Fast'], ['Space', 'A', 'climb', 'Up']) },
-    { id: 'call', max: 1, when: () => P.mode !== 'drive' && !G.called && G.driven > 5 && P.pos.distanceTo(Car.pos) > 45, done: () => G.called > 0, html: () => K(['C', 'Y', 'call the car', 'Car']) },
-    { id: 'photo', max: 1, when: () => G.t > 240 && P.mode !== 'drive', done: () => false, html: () => K(['P', 'View button', 'take a photograph', 'Photo']) },
+    { id: 'call', max: 1, when: () => P.mode !== 'drive' && P.mode !== 'plane' && !G.called && G.driven > 5 && P.pos.distanceTo(Car.pos) > 45, done: () => G.called > 0, html: () => K(['C', 'Y', 'call the car', 'Car']) },
+    { id: 'photo', max: 1, when: () => G.t > 240 && P.mode !== 'drive' && P.mode !== 'plane', done: () => false, html: () => K(['P', 'View button', 'take a photograph', 'Photo']) },
   ];
   let cur = null, hT = 0, wait = 0; for (const h of hints) h.n = 0;
   const show = html => { hintEl.innerHTML = html; hintEl.classList.add('on'); }, hide = () => hintEl.classList.remove('on');
@@ -71,7 +75,7 @@ const Game = (() => {
   const ph = { yaw: 0, pitch: 0, roll: 0, fov: 50, v: V3(), t: 0 };
   function photo(on) {
     if (on) { G.state = 'photo'; G.frozen = true; ph.yaw = Cam.yaw; ph.pitch = Cam.pitch; if (P.mode === 'drive' && Cam.view === 1) { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); ph.yaw = e.y - Math.PI; ph.pitch = e.x; }
-      if (P.mode !== 'drive') { // step out of the sleeper, so the picture can have them in it
+      if (P.mode === 'plane') { const e = new THREE.Euler().setFromQuaternion(camera.quaternion, 'YXZ'); ph.yaw = e.y - Math.PI; ph.pitch = e.x; if (Cam.view === 1) { camera.position.addScaledVector(Cam.fwd, -9); camera.position.y += 2.4; } } else if (P.mode !== 'drive') { // step out of the sleeper, so the picture can have them in it
         Dreamer.own(0); Dreamer.repose(); const o = camera.position.clone(), d = Cam.fwd.clone().multiplyScalar(-3.1).addScaledVector(Cam.right, 1.15); d.y += .45; const n = d.length(); d.multiplyScalar(1 / n); camera.position.copy(o).addScaledVector(d, Math.max(.3, Math.min(n, camHit(o, d, n + .25) - .25)));
         const l = a.set(P.pos.x, P.pos.y + 1.15, P.pos.z).addScaledVector(Cam.fwd, .8).sub(camera.position); ph.yaw = Math.atan2(l.x, l.z); ph.pitch = Math.atan2(l.y, Math.hypot(l.x, l.z)); }
       ph.roll = 0; ph.fov = camera.fov; ph.v.set(0, 0, 0); ph.t = 0; ph.res = resScale; setRes(1); show(K(['Enter', 'X', 'save'], ['WASD', 'Left stick', 'float'], ['Wheel', 'LT RT', 'zoom'], ['R F', 'RB LB', 'tilt'], ['P', 'View button', 'leave'])); }
@@ -137,7 +141,7 @@ const Game = (() => {
     } else { slow = 0; msWas = 0; stuck = 0; good += .6; if (tried && good > 4) tried = 0; const full = resScale > .995, up = TIER.indexOf(lvl) < TIER.indexOf(S.q); if (full && !up || good < hold * (full ? 2 : 1)) return; good = 0; settle = 1; if (full) { tried = 2; level(TIER[TIER.indexOf(lvl) + 1]); setRes(.86); settle = 2; } else { tried = 1; setRes(resScale + .06); } }
   }
   // ---- what the one button for everything would do now
-  const can = () => { if (G.state !== 'play') return null; if (typeof Dust !== 'undefined' && Dust.on) return Dust.can(); if (P.mode === 'drive') return { short: 'Get out', go: leave }; const s = typeof Till !== 'undefined' && Till.can(); if (s) return s; const n = nearCar(); if (n) return { short: 'Drive', label: `take the ${n.name || 'wheel'}`, go: enter }; if (Signs.machine()) return { short: 'Buy', label: 'buy a drink', go: () => G.touch?.() }; return null; };
+  const can = () => { if (G.state !== 'play') return null; if (typeof Dust !== 'undefined' && Dust.on) return Dust.can(); if (P.mode === 'drive') return { short: 'Get out', go: leave }; if (P.mode === 'plane') return { short: Plane.S.ground && Plane.S.sp < 14 ? 'Get out' : 'Jump out', go: Plane.leave }; if (Plane.near()) return { short: 'Plane', label: 'fly the fighter', go: Plane.enter }; const s = typeof Till !== 'undefined' && Till.can(); if (s) return s; const n = nearCar(); if (n) return { short: 'Drive', label: `take the ${n.name || 'wheel'}`, go: enter }; if (Signs.machine()) return { short: 'Buy', label: 'buy a drink', go: () => G.touch?.() }; return null; };
   // ---- once a frame, before the physics
   function keys(dt) {
     G.modeT += dt; if (took('time')) { const T = Clock.TIMES; S.time = T[(T.indexOf(S.time) + 1) % T.length]; store.save(); } if (took('menu')) { settings(true); return; } if (took('mute')) { S.mute = !S.mute; store.save(); Snd.volume(); }
@@ -145,10 +149,10 @@ const Game = (() => {
     if (G.state === 'photo') { if (took('shoot') || took('use')) G.shot = true; I.ev.length = 0; ph.yaw -= I.lx; ph.pitch = clamp(ph.pitch - I.ly, -1.5, 1.5); I.lx = I.ly = 0; return; }
     if (G.state === 'replay') { Replay.step(dt); I.ev.length = 0; return; } if (G.state !== 'play') return; G.t += dt; if (took('replay')) { if (!Replay.start()) I.ev.length = 0; return; } if (took('again')) Courses.restart();
     if (took('open')) Open.go(); if (took('use')) { const c = can(); if (c) c.go(); }
-    if (P.mode === 'drive' && Car.S.flip > 2.5) free(); if (took('call')) call(); if (took('yard')) { Yard.menu(); return; } const vw = took('view'); if (vw && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; G.viewed = true; } if (vw && P.mode !== 'drive') { Cam.out = !Cam.out; Cam.catch = true; Cam.arm = .35; Cam.focus.set(0, -9999, 0); store.s.out = Cam.out; store.save(); G.viewed2 = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.popW ?? Car.S.lampK > .5); Till.keys(dt); Hand.keys(dt);
+    if (P.mode === 'drive' && Car.S.flip > 2.5) free(); if (took('call')) call(); if (took('yard')) { Yard.menu(); return; } const vw = took('view'); if (vw && P.mode === 'drive') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; Cam.seatY = Cam.seatP = 0; Cam.yaw = Car.yaw; Cam.pitch = -.12; Cam.arm = 3; G.viewed = true; } if (vw && P.mode === 'plane') { Cam.catch = true; Cam.view = Cam.view ? 0 : 1; store.s.pview = Cam.view; store.save(); } else if (vw && P.mode !== 'drive') { Cam.out = !Cam.out; Cam.catch = true; Cam.arm = .35; Cam.focus.set(0, -9999, 0); store.s.out = Cam.out; store.save(); G.viewed2 = true; } if (took('lamps') && P.mode === 'drive') Car.S.lamps = !(Car.S.popW ?? Car.S.lampK > .5); Till.keys(dt); Hand.keys(dt);
     if (P.mode === 'drive') G.driven += Car.S.speed > 2 ? dt : 0; if (P.mode === 'walk') G.walked += P.speed * dt; if (P.mode === 'fly') { G.flown = true; G.flyT = (G.flyT || 0) + dt; }
     if (P.mode === 'drive' && Cam.view === 1) { Cam.seatY = clamp((Cam.seatY || 0) - I.lx, -2.4, 2.4); Cam.seatP = clamp((Cam.seatP || 0) + I.ly, -.7, .7); if (I.idleLook > 1.4 && Car.S.speed > 2) { Cam.seatY = damp(Cam.seatY, 0, 2.5, dt); Cam.seatP = damp(Cam.seatP, 0, 2.5, dt); } I.lx = I.ly = 0; }
   }
   function begin() { if (G.state !== 'title' || !warm) return; $('title').classList.add('gone'); G.t = 0; if (Arcade.from) { G.state = 'play'; G.frozen = false; Arcade.woke(); } else Opening.begin(); canvas.focus(); Snd.start(); wantLock(); Touch.wide(); setTimeout(() => { $('title').style.display = 'none'; }, 2800); }
-  return Object.assign(G, { soft, settings, back, tab, can, spot, paint: () => { if (G.state === 'panel') paintPanel(); }, onDev() { if (cur) show(cur.html()); if (G.state === 'title' && warm) $('go').textContent = goWord(); }, K, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, get level() { return lvl; }, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m) { G.modeT = 0; void m; }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
+  return Object.assign(G, { soft, settings, back, tab, can, spot, paint: () => { if (G.state === 'panel') paintPanel(); }, onDev() { if (cur) show(cur.html()); if (G.state === 'title' && warm) $('go').textContent = goWord(); }, K, keys, hint, pace, rest, photo, photoCam, savePhoto, call, enter, leave, begin, setRes, quality, get level() { return lvl; }, zoom(k) { ph.fov = clamp(ph.fov * k, 12, 100); }, onMode(m, was) { G.modeT = 0; if (was === 'plane') Plane.off(); }, onStep(x, y, z) { G.stepFx?.(x, y, z); }, onFlip() { G.flips++; Snd.flip(); } });
 })();

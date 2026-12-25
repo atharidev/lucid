@@ -21,7 +21,7 @@ const Dream = (() => {
     const az = Math.atan2(f.z, f.x), half = Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + Math.PI / 8 + .05, steep = Math.abs(f.y) > .72; let n = 0;
     for (let i = 0; i < 8; i++) { const s = (i + .5) / 8 * TAU - Math.PI; if (!steep && Math.abs(wrapPi(s - az)) > half) rain.s[i] = rain.on && ok ? 1 : 0; n += rain.s[i]; } if (!ok && !rain.on) for (let i = 0; i < 8; i++) rain.s[i] = Math.max(0, rain.s[i] - dt * .5);
     if (TOD.wk > .5) { const f = store.s.sky === 'rain' && ok && !tunAt(c.x, c.y, c.z) ? 1 : 0; rain.on = false; rain.t = 40; rain.v = 1; n = 8 * f; for (let i = 0; i < 8; i++) rain.s[i] = f; } else if (rain.v === 1 && Game.state === 'play' && !Opening.on) rain.v = -.62; if (rain.force) { n = 8; for (let i = 0; i < 8; i++) rain.s[i] = 1; } rain.ph += rain.v * dt * Signs.world;
-    rain.amt = n / 8; Motes.un.uRain.value = n > .01 ? 1 : 0; Motes.un.uCab.value = P.mode === 'drive' && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0; Motes.un.uRainV.value = rain.ph;
+    rain.amt = n / 8; Motes.un.uRain.value = n > .01 ? 1 : 0; Motes.un.uCab.value = (P.mode === 'drive' || P.mode === 'plane') && Cam.view === 1 && Game.state !== 'photo' ? 1 : 0; Motes.un.uRainV.value = rain.ph;
   }
   // ---- the moon, come down to rest on the sea
   const MP = V3(300, 41, -455), MR = 62, moon = new THREE.Mesh(new THREE.SphereGeometry(MR, 72, 48), mkMat({ vs: 'varying vec3 vP,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(position);gl_Position=projectionMatrix*viewMatrix*w;}',

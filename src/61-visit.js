@@ -69,7 +69,7 @@ const Visit = (() => {
   function step(dt) {
     const K = Meet.K; for (const c of out) if (c.home && !c.shy) { if (c === Garage.cur) { c.home = false; c.m.cu.uFade.value = 1; continue; } c.here = K > .02; c.m.cu.uFade.value = K; if (Math.abs(c.pos.z - c.bay.root.position.z) > 3) { Garage.solid(c, false); bayOf(c.bay, c); c.m.root.position.copy(c.pos); c.m.root.updateMatrixWorld(true); } const on = K > .5; if (on !== !!c.boxes.length) Garage.solid(c, on); }
     if ((gone -= dt) > 0) return; gone = .3; for (const c of out) if (c.home && K < .02) { back(c); break; }
-    if (K < .8 || P.mode === 'drive' || busy) return; a.copy(P.pos); let best = null, d = LITE ? 20 : 64; for (const o of Meet.L) { if (o.d.id === undefined || o.gone || o.bad) continue; const e = (a.x - o.x) ** 2 + (a.z - o.root.position.z) ** 2; if (e < d && Math.abs(a.y - Y) < 3) { d = e; best = o; } } if (best) call(best);
+    if (K < .8 || P.mode === 'drive' || P.mode === 'plane' || busy) return; a.copy(P.pos); let best = null, d = LITE ? 20 : 64; for (const o of Meet.L) { if (o.d.id === undefined || o.gone || o.bad) continue; const e = (a.x - o.x) ** 2 + (a.z - o.root.position.z) ** 2; if (e < d && Math.abs(a.y - Y) < 3) { d = e; best = o; } } if (best) call(best);
   }
   return { geoOf, step, out, call, back, swap, make, unmake, get busy() { return busy; } };
 })();

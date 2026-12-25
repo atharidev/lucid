@@ -85,7 +85,7 @@ const Traffic = (() => {
   function solids() { // whatever stands in the way: you, your cars, people crossing
     ob.length = 0; const add = (x, z, vx, vz, rad, who) => ob.push({ x, z, vx, vz, rad, who });
     const cy = Math.sin(Car.yaw), cz = Math.cos(Car.yaw); if (Car.S.here && Math.abs(Car.pos.y - CITY_Y) < 3) for (const l of [-1.3, 0, 1.3]) add(Car.pos.x + cy * l, Car.pos.z + cz * l, Car.vel.x, Car.vel.z, .95, 'you');
-    if (P.mode !== 'drive' && Math.abs(P.pos.y - CITY_Y) < 2) add(P.pos.x, P.pos.z, P.vel.x, P.vel.z, .4, 'you');
+    if (P.mode !== 'drive' && P.mode !== 'plane' && Math.abs(P.pos.y - CITY_Y) < 2) add(P.pos.x, P.pos.z, P.vel.x, P.vel.z, .4, 'you');
     for (const c of Garage.L) if (c !== Garage.cur && c.here && Math.abs(c.pos.y - CITY_Y) < 3) { a_.set(0, 0, 1).applyQuaternion(c.q); for (const l of [-1.3, 1.3]) add(c.pos.x + a_.x * l, c.pos.z + a_.z * l, 0, 0, .95, 'car'); }
     for (const v of V) if (v.side || Math.abs(v.sh || 0) > .4 || v.turn && v.v < 1.2) { add(v.x, v.z, v.vx, v.vz, 1.3, 'pass'); ob[ob.length - 1].self = v; }
     if (typeof Crowd !== 'undefined') for (const p of Crowd.crossing) add(p.x, p.z, p.vx || 0, p.vz || 0, .45, 'walker');

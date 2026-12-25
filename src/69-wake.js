@@ -30,7 +30,7 @@ const Wake = (() => {
   const last = V3(1e9, 0, 0), now = V3(), all = [inside, name, way, beam]; let told = false, cool = 0, open_ = null, was = '', byDoor = false, drove = false, own = false;
   function step(dt) {
     const c = camera.position, d = Math.hypot(c.x - X, c.z - Z), on = c.y < 280 && c.y > -4 && d < 1500 && c.x > -900, k = 1 / finalMat.uniforms.uExpo.value; for (const m of all) { m.visible = on; m.material.uniforms.uK.value = k; } inside.visible = on && c.x < X; if (dt <= 0 || open_ || Game.state !== 'play' || Dust.on) return;
-    const b = P.mode === 'drive' ? Car.pos : P.pos; if (!told && Math.abs(b.z - Z) < 16 && b.x > x0 - 14 && b.x < X) { told = true; Courses.say('Wake Up', ABOUT, 6); } else if (told && Math.hypot(b.x - Math.max(x0, Math.min(X, b.x)), b.z - Z) > 70) told = false;
+    if (P.mode === 'plane') { last.set(1e9, 0, 0); return; } const b = P.mode === 'drive' ? Car.pos : P.pos; if (!told && Math.abs(b.z - Z) < 16 && b.x > x0 - 14 && b.x < X) { told = true; Courses.say('Wake Up', ABOUT, 6); } else if (told && Math.hypot(b.x - Math.max(x0, Math.min(X, b.x)), b.z - Z) > 70) told = false;
     cool -= dt; now.copy(b); if (cool <= 0 && last.distanceToSquared(now) < 64 && last.x < X && now.x >= X - .2 && Math.abs(now.z - Z) < W && now.y > TOP - 1 && now.y < H && !Replay.on) { open(true); } last.copy(now);
   }
   // ---- the dream falls quiet and goes out; behind it lies the other page. Nothing of the dream is drawn, heard or worked out until you come back

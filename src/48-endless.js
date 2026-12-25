@@ -67,7 +67,7 @@ const Endless = (() => {
     if (on && p.x < x1 && p.x > -560 && p.y < 330 && p.y > -3) {
       const over = Math.max(p.z - z1, z0 - p.z), low = p.y < 45, slack = low ? 30 : 230; if (over > 0) { const seen = eastSeen(); if (!seen || veil >= 1) { carry(0, p.z > 0 ? -T : T); thick = Math.max(thick, veil); veil = 0; } else if (over > slack) veil = Math.min(1, veil + dt * 1.5); } else veil = Math.max(0, veil - dt);
       // westward too, off the wide street that leads to the hills: into the mist, and out of it three streets back
-      if (p.x < -515 && low && P.mode !== 'fly' && Math.abs(p.z + 10) > 46) { carry(X, 0); thick = 1; }
+      if (p.x < -515 && low && P.mode !== 'fly' && P.mode !== 'plane' && Math.abs(p.z + 10) > 46) { carry(X, 0); thick = 1; }
     } else veil = 0;
   }
   // how far along the ring from the one who walks

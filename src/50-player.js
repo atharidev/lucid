@@ -54,14 +54,14 @@ const Dreamer = (() => {
     mesh, rig, S, stride, fig: F_, gl, gMat: Hands.mat, bones: B_, headAt, get phase() { return ph; }, get inside() { return own > .5; },
     snap() { show = 1; F_.reset(); fresh = true; }, see(k) { uK.value = k; }, own(k) { own = k; }, eye(p, r, u, f) { E.pos.copy(p); E.r.copy(r); E.u.copy(u); E.f.copy(f); }, warp() { F_.reset(); }, shift(fn) { F_.shift(fn); fn(headAt); },
     // who is on screen this frame: the hands or the figure, never both
-    dress() { const d = P.mode === 'drive', out = d ? Cam.view !== 1 || Game.state === 'photo' && camera.position.distanceToSquared(headAt) > .3 : own < .5; mesh.visible = out && uK.value > .02; F_.tails.visible = !d; rig.visible = !out && !d; tread(mesh.visible && P.mode === 'walk' && !(P.wade > 0)); mGl.uniforms.uShow.value = uK.value; },
+    dress() { const d = P.mode === 'drive' || P.mode === 'plane', out = d ? Cam.view !== 1 || Game.state === 'photo' && camera.position.distanceToSquared(headAt) > .3 : own < .5; mesh.visible = out && uK.value > .02; F_.tails.visible = !d; rig.visible = !out && !d; tread(mesh.visible && P.mode === 'walk' && !(P.wade > 0)); mGl.uniforms.uShow.value = uK.value; },
     repose() { if (this.last) { this.update(.002, ...this.last); for (let i = 0; i < 60; i++) F_.ends(1 / 60, wind, 6, U.uTime.value + i / 60); } },
     // sitting in a car: hull is the car's frame, a and b where the hands are
-    sit(M, seat, hL, hR, eye) { // the head goes where the driver's eyes are, under the roof of whatever car this is; the back leans as far as the seat asks
+    sit(M, seat, hL, hR, eye, foot = .30) { // the head goes where the driver's eyes are, under the roof of whatever car this is; the back leans as far as the seat asks
       const L = Math.asin(clamp((seat.z - eye.z) / .615, .17, .50)); seat.set(eye.x, eye.y - .125 - .615 * Math.cos(L), eye.z + .615 * Math.sin(L));
       Bm.copy(M).multiply(Mx.makeTranslation(seat.x, seat.y, seat.z)); const pel = B_.pelvis.copy(Bm); pel.multiply(Mx.makeRotationFromEuler(e.set(-L - .12, 0, 0, 'YXZ'))).multiply(Mx.makeTranslation(0, -.915, 0)); B_.chest.copy(Bm).multiply(Mx.makeRotationFromEuler(e.set(-L, 0, 0, 'YXZ'))).multiply(Mx.makeTranslation(0, -.915, 0)); B_.head.copy(B_.chest); about(B_.head, 0, 1.53, 0, L + .04, 0, 0);
       for (const s of [-1, 1]) { const k = s < 0 ? 'L' : 'R'; v.set(s * D.sx, D.sy, D.sz).applyMatrix4(B_.chest); w.copy(s < 0 ? hL : hR).applyMatrix4(M); limb(B_['arm' + k], B_['fore' + k], v, w, D.arm, D.fore + .07, v2.set(s * .5, -1, -.15).transformDirection(M), true); hand(k, s, -.25, s * .5, 0);
-        v.set(s * .085, .02, .05).applyMatrix4(Bm); w.set(seat.x + s * .12, .30, seat.z + .72).applyMatrix4(M); limb(B_['thigh' + k], B_['shin' + k], v, w, D.thigh, D.shin, v2.set(s * .15, 1, .2).transformDirection(M)); bone('foot' + k, B_['shin' + k], 0, -D.shin, 0, -.15); bone('toe' + k, B_['foot' + k], 0, .012 - D.ank, D.ball, 0); }
+        v.set(s * .085, .02, .05).applyMatrix4(Bm); w.set(seat.x + s * .12, foot, seat.z + .72).applyMatrix4(M); limb(B_['thigh' + k], B_['shin' + k], v, w, D.thigh, D.shin, v2.set(s * .15, 1, .2).transformDirection(M)); bone('foot' + k, B_['shin' + k], 0, -D.shin, 0, -.15); bone('toe' + k, B_['foot' + k], 0, .012 - D.ank, D.ball, 0); }
       flesh(); fresh = true;
     },
     // p: feet, st: {speed, mode, grounded, under, reach, yaw, pitch, roll, turn}
