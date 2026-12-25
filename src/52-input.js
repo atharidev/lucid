@@ -7,7 +7,7 @@ const setDev = d => { if (I.dev === d) return; I.dev = d; document.body.dataset.
 document.body.dataset.dev = I.dev;
 // where the keys mean what they mean: at the wheel, on foot, in the hourglass
 const ctx = () => typeof Dust !== 'undefined' && Dust.on ? 'dust' : P.mode === 'drive' || Game.state === 'replay' ? 'drive' : 'foot';
-const KEYEV = { KeyE: 'use', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyT: 'time', KeyX: 'again', KeyB: 'replay', KeyC: 'call', KeyQ: 'next', KeyG: 'throw' };
+const KEYEV = { KeyE: 'use', KeyV: 'view', KeyP: 'photo', KeyM: 'mute', Space: 'jump', ShiftLeft: 'shift', ShiftRight: 'shift', Enter: 'shoot', KeyT: 'time', KeyX: 'again', KeyB: 'replay', KeyC: 'call', KeyO: 'open', KeyN: 'yard', KeyQ: 'next', KeyG: 'throw' };
 const KEYCTX = { drive: { KeyR: 'up', KeyF: 'down', KeyH: 'lamps' }, foot: { KeyR: 'reload', KeyF: 'melee', KeyZ: 'crouch' }, dust: { KeyR: 'reload', KeyF: 'melee', KeyV: 'melee', KeyC: 'crouch', KeyZ: 'crouch', KeyT: 'special', KeyE: 'use', KeyQ: 'swap', KeyB: '', KeyX: 'streak', KeyP: '', Tab: 'score' } };
 const keyEvent = c => { const m = KEYCTX[ctx()][c]; if (m !== undefined) return m; if (/^Digit[1-9]$/.test(c)) return 'slot' + c[5]; return KEYEV[c]; };
 let lockWanted = false, lockBlocked = false;
@@ -65,6 +65,7 @@ const Pad = (() => {
     if (g.axes.length >= 8 && g.buttons.length < 14) { st.b[14] = g.axes[6] < -.5 ? 1 : 0; st.b[15] = g.axes[6] > .5 ? 1 : 0; st.b[12] = g.axes[7] < -.5 ? 1 : 0; st.b[13] = g.axes[7] > .5 ? 1 : 0; } return [g.axes[0], g.axes[1], g.axes[sx[0]] || 0, g.axes[sx[1]] || 0];
   }
   const EV = { drive: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'down', 5: 'up', 8: 'photo', 11: 'view', 12: 'lamps', 14: 'again', 15: 'replay' }, foot: { 0: 'jump', 1: 'shift', 2: 'use', 3: 'call', 4: 'prev', 5: 'next', 7: 'fire', 8: 'photo', 11: 'view', 12: 'throw', 13: 'empty', 14: 'time', 15: 'replay' }, dust: { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'next', 4: 'throw', 5: 'special', 7: 'fire', 8: 'score', 11: 'melee', 12: 'streak', 13: 'use', 14: 'prev', 15: 'next' } };
+  let yHeld = 0; // the button that calls the car opens the garage when it is held
   function read(dt) {
     const g = find(); if (!g) { if (gp) { gp = null; if (I.pad) { setDev(COARSE ? 'touch' : 'key'); if (Game.state === 'play') { Game.settings(true); } } } return; }
     if (!gp || g.id !== id) meet(g); gp = g; const S = store.s, ax = raw(g), map = S.padMap || []; const src = st.b.slice(); const b = i => src[map[i] ?? i] || 0;
@@ -79,7 +80,7 @@ const Pad = (() => {
       I.jump ||= b(0) > .5; if (b(10) > .5) I.run = true; if (Math.hypot(mx, my) < .5) I.run = false; if (ctx() !== 'dust') I.shift ||= b(1) > .5; I.shift ||= !!I.run && !drive; I.crouchPad = b(1) > .5; I.photoRoll = b(5) - b(4);
     }
     const m = EV[ctx()], ui = !playing();
-    for (let i = 0; i < 17; i++) { const on = b(i) > (i === 6 || i === 7 ? .35 : .5); if (on && !was[i]) { if (ui) Nav.button(i); else if (i === 9) Game.settings(true); else { let n = m[i]; if (n === 'use' && ctx() === 'foot' && typeof Hand !== 'undefined' && Hand.armed && !Game.can()) n = 'reload'; if (Game.state === 'photo') n = { 2: 'shoot', 8: 'photo' }[i]; if (n) press(n); } } was[i] = on; }
+    for (let i = 0; i < 17; i++) { const on = b(i) > (i === 6 || i === 7 ? .35 : .5); if (on && !was[i]) { if (ui) Nav.button(i); else if (i === 9) Game.settings(true); else { let n = m[i]; if (n === 'use' && ctx() === 'foot' && typeof Hand !== 'undefined' && Hand.armed && !Game.can()) n = 'reload'; if (n === 'replay' && ctx() === 'foot' && Open.near()) n = 'open'; if (Game.state === 'photo') n = { 2: 'shoot', 8: 'photo' }[i]; if (n === 'call') yHeld = .001; else if (n) press(n); } } if (yHeld && ((m[i] === 'call') || i === 16)) { if (m[i] === 'call' && !on) { press('call'); yHeld = 0; } } was[i] = on; } if (yHeld && (yHeld += dt) > .45) { yHeld = 0; if (!ui) press('yard'); }
     if (ui) { const x = Math.abs(ax[0]) > .55 ? Math.sign(ax[0]) : (b(15) > .5) - (b(14) > .5), y = Math.abs(ax[1]) > .55 ? Math.sign(ax[1]) : (b(13) > .5) - (b(12) > .5); nav.t -= dt; if (x !== nav.x || y !== nav.y) { nav.t = .38; nav.x = x; nav.y = y; if (x || y) Nav.move(x, y); } else if ((x || y) && nav.t <= 0) { nav.t = .11; Nav.move(x, y); } if (Math.abs(ry) > .2) Nav.scroll(ry * 900 * dt); }
   }
   addEventListener('gamepadconnected', e => { meet(e.gamepad); setTimeout(() => { if (typeof Courses !== 'undefined' && playing()) Courses.say('Controller ready', nice(), 2.2); Game.paint?.(); }, 50); }); addEventListener('gamepaddisconnected', () => Game.paint?.());

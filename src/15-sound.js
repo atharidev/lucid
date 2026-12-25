@@ -184,6 +184,7 @@ const Snd = (() => {
     thud(p, k) { knock(p, 62, .22, .9 * k, .4); burst(p, { f: 700, type: 'lowpass', d: .16, v: .7 * k, echo: .4 }); burst(p, { f: 2600, q: 1.6, d: .06, v: .22 * k, echo: .3 }); },
     // a relay behind the dashboard: once when a chain of slides is counted, twice when a run is over
     tick(n = 1) { for (let i = 0; i < n; i++) knock(camera.position, 1500, .018, .20, 0, i * .13); },
+    latch(p) { burst(p, { f: 2100, q: 2.2, at: .001, d: .030, v: .30, ref: 3 }); knock(p, 210, .05, .30, .3); }, shut(p) { knock(p, 78, .13, .75, .4); burst(p, { f: 520, type: 'lowpass', d: .10, v: .45, ref: 3 }); burst(p, { f: 2300, q: 2, at: .001, d: .028, v: .22, ref: 3 }); },
     arrive(p) { burst(p, { f: 500, f1: 2600, q: .6, at: .7, d: .5, v: .28, ref: 5, echo: .4 }); burst(p, { f: 200, type: 'lowpass', d: .25, v: .35, delay: .68, ref: 4 }); },
     flip() { burst(null, { f: 160, f1: 900, q: .5, at: 1.1, d: 2.2, v: .30, echo: .6, dry: true }); burst(null, { f: 70, type: 'lowpass', buf: brownB, at: .4, d: 2.4, v: .9, dry: true }); },
     moved() { burst(null, { f: 90, type: 'lowpass', buf: brownB, at: .35, d: 1.0, v: .30, dry: true }); },

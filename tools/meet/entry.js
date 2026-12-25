@@ -9,7 +9,7 @@ import { compactSheet } from '@apex/mesh.js'
 import { spec } from '@apex/physics.js'
 import { plaque } from '@apex/emblems.js'
 import * as ap1 from '@apex/ap1.js'
-import { TABLES } from './tables.js'
+import { TABLES, LIKE } from './tables.js'
 
 const { sin, cos, PI, min, max, sqrt, round } = Math
 const mat = (name, map) => ({ name, map: !!map, userData: {}, color: {} })
@@ -20,6 +20,7 @@ const LOOK = {
 }
 const M = {}; for (const k in LOOK) M[k] = mat(k, k === 'plate' || k === 'enamel')
 M.signal = [M.signal, M.signal]; M.guides = null; M.stopTurn = null; M.window = mat('window'); M.coverGlass = mat('coverGlass'); M.carbonHood = false
+globalThis.JAMB = 18 // door edges end before the door cards of the cabins here
 const tyre = mat('tyre'); let packN = 0
 
 function batch(parent) {
@@ -67,12 +68,25 @@ function pool() {
     }
     for (let j = 0; j < ix.length; j++) I[ni++] = ix[j] + o
   }
-  return { put, get n() { return n }, out: () => ({ p: P.slice(0, n * 3), n: N.slice(0, n * 4), c: C.slice(0, n * 4), a: A.slice(0, n * 4), u: V.slice(0, n * 2), i: n < 65536 ? new Uint16Array(I.subarray(0, ni)) : I.slice(0, ni) }) }
+  return { put, get n() { return n }, get ni() { return ni }, out: () => ({ p: P.slice(0, n * 3), n: N.slice(0, n * 4), c: C.slice(0, n * 4), a: A.slice(0, n * 4), u: V.slice(0, n * 2), i: n < 65536 ? new Uint16Array(I.subarray(0, ni)) : I.slice(0, ni) }) }
 }
 
 const models = new Map(), modelOf = id => { if (!models.has(id)) models.set(id, id === 6 ? ap1 : construct(id, TABLES[id])); return models.get(id) }
 const smooth = t => t * t * (3 - 2 * t)
 
+// the open car was drawn with sheets that are seen from both sides; here a sheet has to know which side is out, or it is taken for the inside of the shell
+function outward(g) {
+  const p = g.attributes.position, q = g.attributes.normal;
+  for (let j = 0; j < p.count; j++) { const x = p.getX(j), y = p.getY(j), z = p.getZ(j), a = x / .85, b = (y - .45) / .5, c = z - Math.max(-1.45, Math.min(1.45, z)); if (q.getX(j) * a + q.getY(j) * b + q.getZ(j) * c * 3 < 0) q.setXYZ(j, -q.getX(j), -q.getY(j), -q.getZ(j)); }
+}
+// a panel and its twin on the other side must both face out; where one of the pair looks inwards it is turned round
+function pairs(g) {
+  const p = g.attributes.position, q = g.attributes.normal, ix = g.index.array, n = p.count, up = new Int32Array(n).map((_, i) => i), top = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i }
+  for (let j = 0; j < ix.length; j += 3) { const a = top(ix[j]); up[top(ix[j + 1])] = a; up[top(ix[j + 2])] = a }
+  const parts = new Map(); for (let j = 0; j < n; j++) { const k = top(j); let e = parts.get(k); if (!e) parts.set(k, e = { v: [], x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0, out: 0 }); const x = p.getX(j), y = p.getY(j), z = p.getZ(j); e.v.push(j); e.x += x; e.y += y; e.z += z; e.nx += q.getX(j); e.ny += q.getY(j); e.nz += q.getZ(j) }
+  const twin = new Map(), key = (e, s) => [e.v.length, round(s * e.x / e.v.length * 250), round(e.y / e.v.length * 250), round(e.z / e.v.length * 250)].join(); for (const e of parts.values()) if (e.x < 0) twin.set(key(e, -1), e)
+  for (const a of parts.values()) { if (a.x <= 0 || a.x / a.v.length < .05) continue; const b = twin.get(key(a, 1)); if (!b || -a.nx * b.nx + a.ny * b.ny + a.nz * b.nz >= 0) continue; const w = a.nx + b.nx * -1; void w; const e = a.nx > 0 ? b : a; for (const j of e.v) q.setXYZ(j, -q.getX(j), -q.getY(j), -q.getZ(j)) }
+}
 export function make(o) {
   const { id, low = false, style = 0, tint, build = 0, drop = 0, camber = 0, poke = 0, rim = 0, hood = false, lamps = false, cells, aero = 0, balance = 36 } = o
   const model = modelOf(id), [L, , , wb, over] = model.shape, axles = [over - L / 2, over - L / 2 + wb], seat = (axles[0] + axles[1]) / 2, S = pool(), G = pool()
@@ -81,8 +95,8 @@ export function make(o) {
   const down = new T.Matrix4().makeTranslation(0, -drop, 0), id4 = new T.Matrix4(), turns = new Map(); let retract = null
   const place = m => {
     const { panel, reveal, hinge, motion } = m.userData; if (motion) return motion.strut || motion.tie || motion.link ? null : id4
-    if (reveal) { const key = reveal.panel || reveal, at = typeof reveal === 'string' ? .002 : reveal.at; if (at > 0 && !(hood && key === 'Hood')) return null; return id4 }
-    if (panel) { if (!(hood && panel.action === 'hood')) return id4; if (!turns.has(panel.key)) { const a = new T.Vector3(...panel.anchor), ax = panel.direction ? new T.Vector3(...panel.direction).normalize() : new T.Vector3(+(panel.axis === 'x'), +(panel.axis === 'y'), +(panel.axis === 'z')); turns.set(panel.key, new T.Matrix4().makeTranslation(a.x, a.y, a.z).multiply(new T.Matrix4().makeRotationAxis(ax, panel.angle)).multiply(new T.Matrix4().makeTranslation(-a.x, -a.y, -a.z))) } return turns.get(panel.key) }
+    if (reveal) { const key = reveal.panel || reveal, at = typeof reveal === 'string' ? .002 : reveal.at; if (at > 0 && !o.bay && !(hood && (key === 'Hood' || key === 'Bonnet'))) return null; return id4 }
+    if (panel) { if (panel.deep) return o.bay ? id4 : null; if (!(hood && panel.action === 'hood')) return id4; if (!turns.has(panel.key)) { const a = new T.Vector3(...panel.anchor), ax = panel.direction ? new T.Vector3(...panel.direction).normalize() : new T.Vector3(+(panel.axis === 'x'), +(panel.axis === 'y'), +(panel.axis === 'z')); turns.set(panel.key, new T.Matrix4().makeTranslation(a.x, a.y, a.z).multiply(new T.Matrix4().makeRotationAxis(ax, panel.angle)).multiply(new T.Matrix4().makeTranslation(-a.x, -a.y, -a.z))) } return turns.get(panel.key) }
     if (hinge && lamps) { if (!retract) retract = new T.Matrix4().makeTranslation(...hinge).multiply(new T.Matrix4().makeRotationX(model.body.lampArc ?? .591)).multiply(new T.Matrix4().makeTranslation(-hinge[0], -hinge[1], -hinge[2])); return retract }
     return id4
   }
@@ -92,22 +106,28 @@ export function make(o) {
   const shell = Math.min(...group.children.map(m => m.userData.pack || 1e9)); let wall = 0; for (const m of group.children) if (rough.has(m.userData.pack)) { const p = m.geometry.attributes.position; for (let j = 0; j < p.count; j++) if (p.getY(j) > .5) wall = Math.min(wall, p.getZ(j)); }
   const eyeZ = seat + .1, rest = g => { const p = g.attributes.position, ix = g.index.array, out = []; if (id === 0) for (let k = 0; k < p.count; k++) if (Math.abs(p.getZ(k) + .719) < .004 && p.getY(k) > .8) p.setY(k, .905); for (let j = 0; j < ix.length; j += 3) { const t = [ix[j], ix[j + 1], ix[j + 2]]; if (t.every(k => id === 0 ? Math.abs(p.getZ(k) + .719) < .004 : p.getZ(k) < wall + .1) || t.every(k => p.getZ(k) > eyeZ + .62)) out.push(...t); } g.setIndex(out); return g; };
   // an open car carries dashboard and seats as part of its body: whatever lies wholly inside the cabin goes
-  const inside = g => { const p = g.attributes.position, ix = g.index.array, out = [], up = (() => { for (let k = 0; k < p.count; k++) if (p.getZ(k) < -.44 && p.getZ(k) > -.47 && p.getY(k) > .78 && p.getY(k) < .86) p.setY(k, .915); })(), q = k => (Math.abs(p.getX(k)) < .56 && p.getY(k) < 1.2 && Math.abs(p.getZ(k)) < .7 || Math.abs(p.getX(k)) < .71 && p.getY(k) < .86) && p.getY(k) > .22 && p.getZ(k) > -.47 && p.getZ(k) < .72; for (let j = 0; j < ix.length; j += 3) if (!(q(ix[j]) && q(ix[j + 1]) && q(ix[j + 2])) || Math.max(p.getZ(ix[j]), p.getZ(ix[j + 1]), p.getZ(ix[j + 2])) < -.44) out.push(ix[j], ix[j + 1], ix[j + 2]); g.setIndex(out); return g; };
+  const inside = g => { const p = g.attributes.position, ix = g.index.array, out = [], up = (() => { for (let k = 0; k < p.count; k++) if (p.getZ(k) < -.44 && p.getZ(k) > -.47 && p.getY(k) > .78 && p.getY(k) < .86) { p.setY(k, .872); p.setX(k, p.getX(k) * 1.09); } })(), q = k => (Math.abs(p.getX(k)) < .56 && p.getY(k) < 1.2 && Math.abs(p.getZ(k)) < .7 || Math.abs(p.getX(k)) < .71 && p.getY(k) < .86) && p.getY(k) > .22 && p.getZ(k) > -.47 && p.getZ(k) < .72; for (let j = 0; j < ix.length; j += 3) if (!(q(ix[j]) && q(ix[j + 1]) && q(ix[j + 2])) || Math.max(p.getZ(ix[j]), p.getZ(ix[j + 1]), p.getZ(ix[j + 2])) < -.44) out.push(ix[j], ix[j + 1], ix[j + 2]); g.setIndex(out); return g; };
+  // which of the finished triangles belong to a door, the bonnet or the boot: runs of [first, end, panel]
+  const swing = [], runs = { s: [], g: [] }, panelOf = u => { if (!u) return -1; let i = swing.findIndex(p => p.key === u.key); if (i < 0) { i = swing.length; const d = u.direction ? new T.Vector3(...u.direction).normalize() : new T.Vector3(+(u.axis === 'x'), +(u.axis === 'y'), +(u.axis === 'z')); swing.push({ key: u.key, action: u.action, at: [-u.anchor[0], u.anchor[1] - drop, -u.anchor[2] + seat], dir: [-d.x, d.y, -d.z], angle: u.angle, pitch: u.pitch || 0, bank: u.bank || 0, box: [9, 9, 9, -9, -9, -9] }) } return i }
+  const mark = (P, L, a, who, g) => { if (who < 0 || P.ni === a) return; const e = L[L.length - 1]; if (e && e[1] === a && e[2] === who) e[1] = P.ni; else L.push([a, P.ni, who]); if (!g) return; const p = g.attributes.position, b = swing[who].box; for (let j = 0; j < p.count; j++) { const v = [-p.getX(j), p.getY(j) - drop, -p.getZ(j) + seat]; for (let k = 0; k < 3; k++) { b[k] = Math.min(b[k], v[k]); b[k + 3] = Math.max(b[k + 3], v[k]) } } }
   for (const m of group.children.concat(tips.children)) {
-    const at = place(m); if (!at) continue; if (o.drive && m.userData.hinge) { arm = m.userData.hinge; const g = compactSheet(m.geometry); pods.put(g, down, LOOK[m.material.name] || [.02, .022, .026, .1, 0, 0, 2], seat); g.dispose(); continue } const g = rough.has(m.userData.pack) ? rest(compactSheet(m.geometry)) : o.drive && id === 6 && m.userData.pack === shell && /trim|lining/.test(m.material.name) ? inside(compactSheet(m.geometry)) : compactSheet(m.geometry), name = m.material.name; seen[name] = (seen[name] || 0) + 1; tmp.multiplyMatrices(down, at)
+    const u = m.userData; if (o.bay && !(u.reveal && (typeof u.reveal === 'string' || u.reveal.at > 0) || u.panel && u.panel.deep)) continue;
+    const at = place(m); if (!at) continue; if (o.drive && m.userData.hinge) { arm = m.userData.hinge; const g = compactSheet(m.geometry); pods.put(g, down, LOOK[m.material.name] || [.02, .022, .026, .1, 0, 0, 2], seat); g.dispose(); continue } const g = rough.has(m.userData.pack) ? rest(compactSheet(m.geometry)) : o.drive && id === 6 && m.userData.pack === shell && /trim|lining/.test(m.material.name) ? inside(compactSheet(m.geometry)) : compactSheet(m.geometry), name = m.material.name; if (id === 6 && name === 'paint') outward(g); else if (g.index && name !== 'window' && name !== 'coverGlass') pairs(g); seen[name] = (seen[name] || 0) + 1; tmp.multiplyMatrices(down, at)
+    const who = o.drive || o.bay ? panelOf(u.panel) : -1, s0 = S.ni, g0 = G.ni;
     if (name === 'window') G.put(g, tmp, [.004, .005, .006, .1, 0, 0, 1], seat); else if (name === 'coverGlass') G.put(g, tmp, [.02, .022, .026, .1, 0, 0, 2], seat)
-    else S.put(g, tmp, LOOK[name], seat, name === 'plate' ? cells.plate : name === 'enamel' ? cells.badge : null); g.dispose()
+    else S.put(g, tmp, LOOK[name], seat, name === 'plate' ? cells.plate : name === 'enamel' ? cells.badge : null); mark(S, runs.s, s0, who, name === 'paint' && g); mark(G, runs.g, g0, who); g.dispose()
   }
+  if (o.bay) return { solid: S.out(), glass: null, info: { swing, runs, id } }
   // wheels: a chosen rim, a little lower, a little further out
   const was = road[style] && road[style].tint; if (tint !== undefined && road[style]) road[style].tint = tint
   const box = [], wheels = [], hubs = [], size = []; for (const [axle, z] of axles.entries()) {
-    const w = { ...wheelSpec(id, axle), axle, scale: 1 }; w.rim += rim; w.aspect = round((w.radius - w.rim * .0127) * 1e5 / w.width); w.section ??= w.width / 1000; const a = compactSheet(wheelGeometry(w.radius, w.section, style, low, tyre, id, w).children[0].geometry), b = low || w.drum ? null : caliperGeometry(w.radius, w.section, style, low, tyre, id, w).children[0].geometry
+    const w = { ...wheelSpec(id, axle), axle, scale: 1 }; w.rim += rim; w.aspect = round((w.radius - w.rim * .0127) * 1e5 / w.width); w.section ??= w.width / 1000; const wid = LIKE[id] ?? id, a = compactSheet(wheelGeometry(w.radius, w.section, style, low, tyre, wid, w).children[0].geometry), b = low || w.drum ? null : caliperGeometry(w.radius, w.section, style, low, tyre, wid, w).children[0].geometry
     if (o.drive) { const f = new T.Matrix4().makeRotationY(PI), look = [1, 1, 1, .5, .5, 0, 0], A = pool(), B = pool(); A.put(a, f, look, 0); if (b) B.put(b, f, look, 0); wheels.push(A.out()); hubs.push(B.out()); size.push([w.radius, w.track * .5 + poke]); continue }
     for (const s of [-1, 1]) { const Q = new T.Matrix4().makeTranslation(s * (w.track * .5 + poke), w.radius, z).multiply(new T.Matrix4().makeRotationZ(s * camber)).multiply(new T.Matrix4().makeRotationY(s < 0 ? PI : 0)), look = [1, 1, 1, .5, .5, 0, 0]; S.put(a, new T.Matrix4().multiplyMatrices(Q, new T.Matrix4().makeRotationX(s * axle * .7 + .3 * s)), look, 0 + seat); if (b) S.put(b, Q.clone().multiply(new T.Matrix4().makeRotationX(s < 0 ? PI : 0)), look, seat); box.push([-s * w.track * .5, -z + seat, w.radius]) }
   }
   if (was !== undefined) road[style].tint = was
   const c = spec(id, 3)
-  return { solid: S.out(), glass: G.out(), ...(o.drive ? { wheels, hubs, pods: pods.n ? pods.out() : null } : {}), info: { size, arm: arm && [-arm[0], arm[1] - drop, -arm[2] + seat], arc: model.body.lampArc ?? .591, camber, seat, id, name: c.name, L, wb, W: model.shape[1], H: model.shape[2], zF: L / 2 + seat, zR: -L / 2 + seat, wheels: box, ports: pipes.ports.map(p => [-p.x, p.y, -p.z + seat].map(v => Math.abs(v) > 20 ? v / 1000 : v)), seen } }
+  return { solid: S.out(), glass: G.out(), ...(o.drive ? { wheels, hubs, pods: pods.n ? pods.out() : null } : {}), info: { ...(o.drive ? { swing, runs } : {}), size, arm: arm && [-arm[0], arm[1] - drop, -arm[2] + seat], arc: model.body.lampArc ?? .591, camber, seat, id, name: c.name, L, wb, W: model.shape[1], H: model.shape[2], zF: L / 2 + seat, zR: -L / 2 + seat, wheels: box, ports: pipes.ports.map(p => [-p.x, p.y, -p.z + seat].map(v => Math.abs(v) > 20 ? v / 1000 : v)), seen } }
 }
 // a car's own lettering, for the emblem cells
 export function badge(id) { const c = new OffscreenCanvas(512, 256); const f = modelOf(id).body.plaque; if (f) f(c.getContext('2d')); else { const d = self.document; self.document = { createElement: () => new OffscreenCanvas(512, 256) }; const p = plaque(id === 6 ? 1 : id); self.document = d; return p } return c }

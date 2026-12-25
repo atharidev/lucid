@@ -14,4 +14,7 @@ import c11 from '@apex/bodies/r33.js'
 import c12 from '@apex/bodies/z33.js'
 import c13 from '@apex/bodies/dc2.js'
 import c14 from '@apex/bodies/rz34.js'
-export const TABLES = { 0: c0, 2: c1, 9: c2, 10: c3, 11: c4, 13: c5, 14: c6, 15: c7, 16: c8, 17: c9, 26: c10, 45: c11, 46: c12, 47: c13, 48: c14 }
+import { LEGENDS } from './legends/index.js'
+import { cabinDesign } from '@apex/cabinDesign.js'
+export const TABLES = { 0: c0, 2: c1, 9: c2, 10: c3, 11: c4, 13: c5, 14: c6, 15: c7, 16: c8, 17: c9, 26: c10, 45: c11, 46: c12, 47: c13, 48: c14 }, LIKE = {}
+for (const l of LEGENDS) { TABLES[l.id] = l.body; LIKE[l.id] = l.like; cabinDesign[l.id] = { ...cabinDesign[l.like], ...(l.eye ? { eye: l.eye } : {}) } }

@@ -1,6 +1,6 @@
 // run(fn,{q:'?debug',w,h,mobile,dpr}) : one headless Chrome per run, own server
 import { spawn } from 'node:child_process'; import fs from 'node:fs'; import http from 'node:http'; import path from 'node:path';
-const ROOT='/Users/adam/claude code projects/lucid', wait=ms=>new Promise(r=>setTimeout(r,ms));
+const ROOT=process.cwd(), wait=ms=>new Promise(r=>setTimeout(r,ms));
 export async function run(fn,{q='?debug',w=1280,h=720,mobile=false,dpr=1,init=''}={}){
   const srv=http.createServer((rq,s)=>{const p=path.join(process.env.ROOT||ROOT,decodeURIComponent(rq.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(p,(e,d)=>{if(e){s.statusCode=404;return s.end();}if(process.env.COI){s.setHeader('Cross-Origin-Opener-Policy','same-origin');s.setHeader('Cross-Origin-Embedder-Policy','require-corp');}s.setHeader('content-type',{'.html':'text/html','.js':'text/javascript','.png':'image/png'}[path.extname(p)]||'application/octet-stream');s.end(d);});}).listen(0,'127.0.0.1');await new Promise(r=>srv.once('listening',r));
   const port=srv.address().port,PORT=9500+Math.floor(Math.random()*400),DIR='/private/tmp/claude-501/s/060401846421/scratchpad/n/prof'+PORT;

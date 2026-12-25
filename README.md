@@ -1,6 +1,6 @@
 # Project Lucid
 
-A calm first-person game inside a lucid dream: a coastal city at night, a beach at golden hour, a deep sea and open space, all in one world. Walk, swim and fly through your own eyes, and drive any of six tuned Japanese cars, from the driver's seat or from behind.
+A calm first-person game inside a lucid dream: a coastal city at night, a beach at golden hour, a deep sea and open space, all in one world. Walk, swim and fly through your own eyes, and drive any of 29 tuned cars from the garage, from the driver's seat or from behind.
 
 The dream begins in the rain outside a 7-Eleven, where the cars are waiting: Mazda RX-7 (FD3S), Nissan Skyline GT-R (R34), Toyota Supra RZ, Honda NSX, Nissan Silvia (S15) and Toyota Sprinter Trueno (AE86). Each has its own engine sound, gearing and weight. Get in, and your hands lock the steering wheel onto its hub before the engine starts.
 
@@ -31,6 +31,8 @@ West of town the hills begin: four circuits (Ebisu, Meihan, Nikko, Tsukuba) and 
 | Shift | sprint, dive, clutch kick |
 | E | enter or leave the nearest car |
 | C | on foot: call the last car you drove; driving: set a stuck car free |
+| N | the garage: choose any car and have it brought to you |
+| O | on foot beside a car: open or close the nearest door, bonnet or boot |
 | V | your own eyes or the view from outside, on foot and in the car |
 | H | headlamps |
 | R / F | gear up / down, if you choose manual |

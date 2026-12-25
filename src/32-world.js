@@ -8,6 +8,8 @@ const World = {
     for (let i = Math.floor((x0 - 1) / C); i <= Math.floor((x1 + 1) / C); i++) for (let j = Math.floor((z0 - 1) / C); j <= Math.floor((z1 + 1) / C); j++) { const k = this.key(i, j); let a = this.cells.get(k); if (!a) this.cells.set(k, a = []); a.push(b); }
     return b;
   },
+  // out of the grid again for good: a box that is only switched off would keep whatever it belongs to
+  drop(b) { b.on = false; const C = this.C; for (let i = Math.floor((b.x0 - 1) / C); i <= Math.floor((b.x1 + 1) / C); i++) for (let j = Math.floor((b.z0 - 1) / C); j <= Math.floor((b.z1 + 1) / C); j++) { const k = this.key(i, j), a = this.cells.get(k), n = a ? a.indexOf(b) : -1; if (n >= 0) { a.splice(n, 1); if (!a.length) this.cells.delete(k); } } },
   // a straight piece of wall that may stand at any angle: two feet, how thick, from where to where
   seg(ax, az, bx, bz, r, y0, y1, surf = 'stone') { const b = this.add(Math.min(ax, bx) - r, y0, Math.min(az, bz) - r, Math.max(ax, bx) + r, y1, Math.max(az, bz) + r, surf), dx = bx - ax, dz = bz - az; b.seg = { ax, az, dx, dz, l2: dx * dx + dz * dz || 1e-6, r }; return b; },
   // the nearest point of a box or a wall piece in plan, and how thick it is there

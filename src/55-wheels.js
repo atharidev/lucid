@@ -54,6 +54,6 @@ const Helm = (() => {
   const HO = [[[.0800, .0088], [.1080, .0066]], [[.0760, .0080], [.0985, .0070], [.1190, .0058]], [[.0940, .0098]], [[.0800, .0066], [.1060, .0088]]], EYE = { rx7: [.070, 1, '#e23a2c'], gtr: [.060, 0, '#4a86ff'], s15: [.076, 3, '#f79ac0'], supra: [.064, 2, '#ff9446'], nsx: [.058, 1, '#d8262c'], ae86: [.066, 0, '#6f97ff'] };
   const lin = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, .9) * .86);
   const deep = (key, badge, x = {}) => { const [A0, B0] = Stitch.ART[key] || Stitch.ART.rx7, n = +key || 0, [dish, h] = EYE[key] || [.060 + (n * 7 % 5) * .004, n % 4], thr = lin(n % 3 === 1 ? A0 : B0), rise = .10 + (n % 3) * .03; return make({ dish, r: .0166, suede: [.118, .117, .121], thread: [thr, n % 2 ? 'slant' : 'cross'], metal: [[.115, .115, .122], .66, .36], badge, art: key, bow: t => Math.pow(sstep(0, 1, t), 1.12),
-      spokes: [rise, PI - rise, dn].map(a => ({ a, w: r => lerp(.0245, .0178, sstep(.045, .135, r)), h: holes(HO[h]), T: .0046, boot: .034 })), horn: { plate: .0455, plateM: [[.035, .035, .038], .55, .22], bolt: [.16, .16, .17], r: .0262, ring: [[.10, .10, .105], .85, .2] }, ...x }); };
-  return { make: k => deep(k, Badges.at(k, 'horn')), deep, sheet };
+      spokes: [rise, PI - rise, dn].map(a => ({ a, w: r => lerp(.0245, .0178, sstep(.045, .135, r)), h: holes(HO[h]), T: .0046, boot: .034 })), horn: { plate: .0455, plateM: [[.035, .035, .038], .55, .22], bolt: [.50, .50, .52], r: .0262, ring: [[.10, .10, .105], .85, .2] }, ...x }); };
+  return { turn, make: k => deep(k, Badges.at(k, 'horn')), deep, sheet };
 })();

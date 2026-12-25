@@ -4,7 +4,7 @@ const Garage = (() => {
   const show = (c, live) => { c.live = live; c.m.live.visible = c.m.lv.visible = live; c.m.still.visible = !live; };
   // other people's feet, and other cars, stop at the metal
   function solid(c, on) {
-    for (const k of c.boxes) k.on = false; c.boxes.length = 0; if (!on) return; const C = c.m.C, y = c.pos.y - C.cg; Z.set(0, 0, 1).applyQuaternion(c.q); X.set(1, 0, 0).applyQuaternion(c.q); if (Math.abs(X.y) > .35 || Math.abs(Z.y) > .35) return;
+    for (const k of c.boxes) World.drop(k); c.boxes.length = 0; if (!on) return; const C = c.m.C, y = c.pos.y - C.cg; Z.set(0, 0, 1).applyQuaternion(c.q); X.set(1, 0, 0).applyQuaternion(c.q); if (Math.abs(X.y) > .35 || Math.abs(Z.y) > .35) return;
     for (let i = 0; i < 5; i++) { const l = lerp(C.L0 + .42, C.L1 - .42, i / 4) - (C.cz || 0), hx = Math.abs(X.x) * .84 + Math.abs(Z.x) * .42, hz = Math.abs(X.z) * .84 + Math.abs(Z.z) * .42; a.copy(c.pos).addScaledVector(Z, l); const k = World.add(a.x - hx, y + .1, a.z - hz, a.x + hx, y + (i === 0 || i === 4 ? .86 : i === 3 ? .95 : 1.22), a.z + hz, 'metal'); k.car = c.m; c.boxes.push(k); }
   }
   function settle(c) { c.m.root.position.copy(c.pos); c.m.root.quaternion.copy(c.q); c.m.root.updateMatrixWorld(true); c.m.cu.uAx.value.setFromMatrix4(c.m.root.matrixWorld); }
@@ -13,7 +13,7 @@ const Garage = (() => {
   const near = () => { let best = null, d = 11; a.copy(P.pos).setY(P.pos.y + .6); for (const c of L) { if (!(c === cur ? Car.S.here : c.here)) continue; const p = c === cur ? Car.pos : c.pos, e = a.distanceToSquared(p); if (e < d) { d = e; best = c; } } const m = Garage.more?.(a, d); return m ? m[0] : best; };
   // the one I have been driving stays where it is
   function leave() { const o = cur; o.pos.copy(Car.iPos); o.q.copy(Car.iQ); o.here = Car.S.here; o.m.cu.uAct.value = 0; o.m.cu.uRev.value = 0; o.m.cu.uFade.value = 1; o.m.hands.forEach(h => { h.h.visible = false; }); o.m.lidUp(0); solid(o, o.here); settle(o); show(o, false); }
-  function take(c) { c.shy?.(); if (c.twin) c = Garage.swap(c);
+  function take(c) { Open.shut(c); c.shy?.(); if (c.twin) c = Garage.swap(c);
     if (c !== cur || c.fresh) { if (c !== cur) leave(); c.fresh = 0;
       cur = c; c.m.gls.visible = true; Car.suit(c.m); Car.pos.copy(c.pos); Car.q.copy(c.q); Car.vel.set(0, 0, 0); Car.w.set(0, 0, 0); Car.sync(); Car.S.here = true; Car.S.fade = 1; }
     c.want = 0; c.lit = 0; c.m.cu.uLit.value = 0; solid(c, false); show(c, true);
