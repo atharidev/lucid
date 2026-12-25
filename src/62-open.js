@@ -4,11 +4,12 @@ const Open = (() => {
   const on = new Map(), a = V3(), b = V3(), qi = new Quaternion(), T = new Matrix4(), R = new Matrix4(), U = new Matrix4(), WORD = { hood: 'bonnet', trunk: 'boot', doors: 'door' };
   const share = (g, I) => { const n = new THREE.BufferGeometry(); for (const k in g.attributes) n.setAttribute(k, g.attributes[k]); n.setIndex(new THREE.BufferAttribute(I, 1)); n.boundingSphere = g.boundingSphere; n.boundingBox = g.boundingBox; n.userData.keep = n.userData.lit = 1; return n; };
   // only the list of triangles is its own: the shared lists must survive
-  const free = n => { for (const k in n.attributes) n.deleteAttribute(k); n.dispose(); };
+  const free = n => { if (n.userData.ix) n.index = null; for (const k in n.attributes) n.deleteAttribute(k); n.dispose(); };
   // I: triangles; own(k): whose the triangle at k is, -1 for the car itself
   const split = (I, n, own, parts) => { const L = Array.from({ length: parts + 1 }, () => []); for (let k = 0; k < n; k += 3) L[own(k) + 1].push(I[k], I[k + 1], I[k + 2]); return L.map(l => I.constructor.from(l)); };
   const owner = runs => { let i = 0; return k => { while (i < runs.length && runs[i][1] <= k) i++; return i < runs.length && runs[i][0] <= k ? runs[i][2] : -1; }; };
   function make(c) {
+    if (c.m.parts.own) { const st = Ajar.make(c, { share }); on.set(c, st); Ajar.bay(st, () => on.get(c) === st).then(() => pose(st)); return st; }
     const m = c.m, p = m.parts, still = m.still.children[0], lv = m.lv.children[0], n = p.swing.length, st = { c, m, geo: [], meshes: [], was: [[still, still.geometry], [lv, lv.geometry], [m.gls, m.gls.geometry], [m.inside, m.inside.geometry]], P: [], bay: null, rest: 0 };
     const own = owner(p.runs.s), I = still.geometry.index.array, S = split(I, p.nB, own, n), kit = p.kit.map(([k0, k1, w]) => [k0 + p.nB, k1 + p.nB, w]), of = owner(kit), K = split(I.subarray(p.nB, p.nK), p.nK - p.nB, k => of(k + p.nB), n);
     const G = split(m.gls.geometry.index.array, m.gls.geometry.index.count, owner(p.runs.g), n), body = I.constructor.from([...S[0], ...K[0], ...I.subarray(p.nK)]);
@@ -29,13 +30,13 @@ const Open = (() => {
   }
   function pose(st) { const t = st.m.pit.position; for (const o of st.P) { const k = o.k * o.k * (3 - 2 * o.k), w = o.w; R.makeRotationAxis(a.set(...w.dir), w.angle * k); if (w.pitch) R.multiply(U.makeRotationX(-w.pitch * k)).multiply(U.makeRotationZ(-w.bank * k)); T.makeTranslation(...w.at).multiply(R).multiply(U.makeTranslation(-w.at[0], -w.at[1], -w.at[2])); for (const q of o.L) { q.matrix.copy(T); q.matrixWorldNeedsUpdate = true; } if (o.pit) { o.pit.matrix.makeTranslation(-t.x, -t.y, -t.z).multiply(T).multiply(U.makeTranslation(t.x, t.y, t.z)); o.pit.matrixWorldNeedsUpdate = true; } } }
   function shut(c) {
-    const st = on.get(c); if (!st) return; on.delete(c); for (const [w, g] of st.was) w.geometry = g; for (const w of st.meshes) { w.removeFromParent(); const i = casters.indexOf(w); if (i >= 0) casters.splice(i, 1); } for (const g of st.geo) free(g); st.base?.dispose();
+    const st = on.get(c); if (!st) return; on.delete(c); for (const [w, g] of st.was) w.geometry = g; for (const [w, k] of st.mats || []) w.material = k; for (const w of st.meshes) { w.removeFromParent(); const i = casters.indexOf(w); if (i >= 0) casters.splice(i, 1); } for (const g of st.geo) free(g); st.base?.dispose(); for (const g of st.gone || []) g.dispose(); for (const k of st.own || []) k.dispose();
   }
   const local = (c, p) => { const C = c.m.C; return b.copy(p).sub(c === Garage.cur ? Car.pos : c.pos).applyQuaternion(qi.copy(c === Garage.cur ? Car.q : c.q).invert()).add(a.set(0, C.cg, C.cz || 0)); };
   // the panel beside me: bonnet from the front, boot from behind, the door I stand at
   let at = null, atT = -1;
   function near() {
-    if (P.mode !== 'walk' || Game.state !== 'play' || P.inKon >= 0) return null; const t = performance.now(); if (t - atT < 90 && (!at || Garage.L.includes(at.c))) return at; atT = t; at = null; const c = Garage.near(); if (!c?.m?.parts || c === Garage.cur && Car.S.active) return null;
+    if (P.mode !== 'walk' || Game.state !== 'play' || P.inKon >= 0) return null; const t = performance.now(); if (t - atT < 90 && (!at || Garage.L.includes(at.c))) return at; atT = t; at = null; const c = Garage.near(); if (c?.m && Ajar.isOwn(c)) { Ajar.parts(c); Ajar.ready(c.m); } if (!c?.m?.parts || c === Garage.cur && Car.S.active) return null;
     const p = local(c, P.pos), L = c.m.parts.swing; let best = null, d = 1.35; for (const w of L) { const B = w.box, x0 = w.action === 'doors' ? (w.at[0] > 0 ? B[3] : B[0]) : clamp(p.x, B[0], B[3]), z0 = w.action === 'doors' ? clamp(p.z, B[2] + .25, B[5] - .1) : w.action === 'hood' ? (w.at[2] > 0 ? B[5] : B[2]) : (w.at[2] > 0 ? B[5] : B[2]); let e = Math.hypot(p.x - x0, p.z - z0); if (w.action !== 'doors') e -= Math.abs(p.z) > c.m.C.L1 - .15 || Math.abs(p.z) > -c.m.C.L0 - .15 ? .25 : 0; if (e < d) { d = e; best = w; } }
     return at = best && { c, w: best, open: !!on.get(c)?.P.some(o => o.w === best && o.to > 0), word: WORD[best.action] };
   }
@@ -43,7 +44,7 @@ const Open = (() => {
     atT = -1; const n = near(); if (!n) return false; const st = on.get(n.c) || make(n.c), to = n.open ? 0 : 1; let q = null; for (const o of st.P) if (o.w === n.w || n.w.action === 'trunk' && o.w.action === 'trunk') { o.to = to; q ||= o; } a.set(...q.w.at).sub(b.set(0, n.c.m.C.cg, n.c.m.C.cz || 0)).applyQuaternion(n.c.q).add(n.c.pos); if (to) Snd.latch(a.clone()); atT = -1; O.used++; return true;
   }
   function step(dt) {
-    for (const [c, st] of on) { if (c === Garage.cur && P.mode === 'drive' || !Garage.L.includes(c)) { shut(c); continue; } let move = false, any = false; for (const o of st.P) { if (o.k !== o.to) { const was = o.k; o.k = o.to > o.k ? Math.min(1, o.k + dt / (o.w.action === 'doors' ? .85 : 1.15)) : Math.max(0, o.k - dt / .62); move = true; if (was > 0 && o.k === 0) { a.set(...o.w.at).applyMatrix4(st.m.hull.matrixWorld); Snd.shut(a.clone()); } } if (o.k > 0 || o.to > 0) any = true; } if (move) pose(st); if (st.bay) st.bay.visible = st.P.some(o => o.k > 0 && o.w.action !== 'doors'); st.rest = any ? 0 : st.rest + dt; if (st.rest > 2 || camera.position.distanceTo(c.pos) > 60) shut(c); }
+    for (const [c, st] of on) { if (c === Garage.cur && P.mode === 'drive' || !Garage.L.includes(c)) { shut(c); continue; } let move = false, any = false; for (const o of st.P) { if (o.k !== o.to) { const was = o.k; o.k = o.to > o.k ? Math.min(1, o.k + dt / (o.w.action === 'doors' ? .85 : 1.15)) : Math.max(0, o.k - dt / .62); move = true; if (was > 0 && o.k === 0) { a.set(...o.w.at).applyMatrix4(st.m.hull.matrixWorld); Snd.shut(a.clone()); } } if (o.k > 0 || o.to > 0) any = true; } if (move) pose(st); if (st.bay) { const up = a => st.P.some(o => o.k > 0 && o.w.action === a), h = up('hood'), t = up('trunk'); st.bay.visible = st.tub ? h : h || t; if (st.tub) st.tub.visible = t; } st.rest = any ? 0 : st.rest + dt; if (st.rest > 2 || camera.position.distanceTo(c.pos) > 60) shut(c); }
   }
   const O = { near, go, step, shut, on, used: 0 }; return O;
 })();

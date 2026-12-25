@@ -9,6 +9,9 @@ import { compactSheet } from '@apex/mesh.js'
 import { spec } from '@apex/physics.js'
 import { plaque } from '@apex/emblems.js'
 import * as ap1 from '@apex/ap1.js'
+import { type34, shape34 } from '@apex/bnr34.js'
+import * as a80 from '@apex/supra.js'
+import * as s15 from '@apex/silvia.js'
 import { TABLES, LIKE } from './tables.js'
 
 const { sin, cos, PI, min, max, sqrt, round } = Math
@@ -71,7 +74,7 @@ function pool() {
   return { put, get n() { return n }, get ni() { return ni }, out: () => ({ p: P.slice(0, n * 3), n: N.slice(0, n * 4), c: C.slice(0, n * 4), a: A.slice(0, n * 4), u: V.slice(0, n * 2), i: n < 65536 ? new Uint16Array(I.subarray(0, ni)) : I.slice(0, ni) }) }
 }
 
-const models = new Map(), modelOf = id => { if (!models.has(id)) models.set(id, id === 6 ? ap1 : construct(id, TABLES[id])); return models.get(id) }
+const OWN = { 5: { shape: shape34, body: type34 }, 6: ap1, 7: a80, 8: s15 }, models = new Map(), modelOf = id => { if (!models.has(id)) models.set(id, OWN[id] || construct(id, TABLES[id])); return models.get(id) }
 const smooth = t => t * t * (3 - 2 * t)
 
 // the open car was drawn with sheets that are seen from both sides; here a sheet has to know which side is out, or it is taken for the inside of the shell
@@ -90,7 +93,7 @@ function pairs(g) {
 export function make(o) {
   const { id, low = false, style = 0, tint, build = 0, drop = 0, camber = 0, poke = 0, rim = 0, hood = false, lamps = false, cells, aero = 0, balance = 36 } = o
   const model = modelOf(id), [L, , , wb, over] = model.shape, axles = [over - L / 2, over - L / 2 + wb], seat = (axles[0] + axles[1]) / 2, S = pool(), G = pool()
-  const group = model.body({ T, batch, badges: () => ({ tile() {}, fascia() {}, mount() {}, bake() {} }), low, build, paints: M, cacheWipers() {}, aero, balance, chase: low, exterior: null, interior: null, highLock: false })
+  const group = model.body({ T, batch, badges: (_, __, ___, to) => ({ tile() {}, fascia() {}, mount() { this.bake() }, bake() { if (o.bay && to && OWN[id] && id !== 6) to.add(new T.Mesh(new T.BufferGeometry(), M.trim)) } }), low, build, paints: M, cacheWipers() {}, aero, balance, chase: low, exterior: null, interior: null, highLock: false })
   const pipes = tailpipeLayout(id, build, o.tip || 0, -1, model.body.tailpipeData), tips = new T.Group(); drawTailpipes(batch(tips), M, pipes, low, low)
   const down = new T.Matrix4().makeTranslation(0, -drop, 0), id4 = new T.Matrix4(), turns = new Map(); let retract = null
   const place = m => {

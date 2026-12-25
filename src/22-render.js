@@ -58,7 +58,7 @@ const breathe = (() => {
     await new Promise(r => setTimeout(r, 0));
   };
 })();
-const shedShape = g => { if (!LITE) return; if (!g.boundingBox) g.computeBoundingBox(); for (const k in g.attributes) drop(g.attributes[k]); drop(g.index); };
+const shedShape = g => { if (!LITE) return; if (!g.boundingBox) g.computeBoundingBox(); for (const k in g.attributes) if (k !== g.userData.only) drop(g.attributes[k]); if (!g.userData.keepIx) drop(g.index); };
 
 // ---------- noise textures ----------
 {
