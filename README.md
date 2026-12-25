@@ -48,3 +48,12 @@ Gamepads work too. The picture adjusts itself to the computer it runs on; Esc ha
 Mazda, Nissan, Toyota, Honda, Mitsubishi, Subaru, Suzuki, Autozam, Lexus, Porsche, their model names and 7-Eleven are trademarks of their owners. This is a non-commercial fan project with no connection to them. The cars and the shop are modelled in code; no game or manufacturer files are used.
 
 The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.
+
+## Wake Up
+
+A giant door stands on the open sea across from the 7-Eleven, with a path of light leading to it (walk or drive), and it is in the menu under Places. Behind it is a message from Adam about the purpose of life, about 6 minutes. It lives in `wake/`, a page of its own that is only fetched when somebody opens it; the dream sleeps meanwhile and you come back to where you were. No name, answer or choice is saved or sent.
+
+- `wake/words.json` holds every word with its source; `node tools/wake/page.mjs` writes `wake/words.js`, `docs/wake-up-words.md` (the page to check) and `wake/voice/LINES.md` (the list of spoken lines).
+- To use your own voice, replace a file in `wake/voice/` with a recording of the same name. No code changes.
+- Tests: `node tools/wake/test-door.mjs`, `node tools/wake/test-message.mjs`, pictures with `shots.mjs` and `world.mjs`.
+- Quran meaning: Saheeh International through QuranEnc.com. Recitation: Mishary Rashid Alafasy through EveryAyah.com, unchanged. Font: Amiri Quran (SIL OFL). The English voice is generated (Kokoro, Apache 2.0).
