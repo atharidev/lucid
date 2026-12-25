@@ -181,5 +181,5 @@ const Arcade = (() => {
   addEventListener('pageshow', e => { if (!e.persisted || !gone) return; if (LITE) { try { sessionStorage.setItem('lucid.back', gone.id); } catch { /* the 7-Eleven, then */ } return; } const id = gone.id; gone = null; if (Game.state === 'play') Game.frozen = false; veil.classList.remove('on', 'shut'); try { sessionStorage.removeItem('lucid.gate'); } catch { /* nothing to forget */ } if (Game.state === 'play') { home(id); Snd.hush(false); } });
   // ---- the same two in the menu and under the title
   for (const e of L) for (const x of document.querySelectorAll(`a[data-game="${e.id}"]`)) { x.href = href(e); x.addEventListener('click', v => { if (v.metaKey || v.ctrlKey || v.shiftKey || v.button) return; v.preventDefault(); leave(e); }); }
-  return { wake, woke, L, step, cross, leave, home, from, href, snap, views, bring, homeward, get gone() { return gone; }, get frame() { return frameEl; }, get busy() { return busy; } };
+  return { sleep, wake, woke, L, step, cross, leave, home, from, href, snap, views, bring, homeward, get gone() { return gone; }, get frame() { return frameEl; }, get busy() { return busy; } };
 })();

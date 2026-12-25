@@ -154,6 +154,7 @@ body #lines>div{position:static;transform:none;width:max-content;box-sizing:bord
 <section data-t="games"><p class="note">Each of these is a game of its own. In the dream their gates stand on the parking lot, a short way up the coast road from the 7-Eleven. Your place here is kept while you are away.</p><div class="go2" style="grid-template-columns:1fr 1fr" aria-label="Games"><a href="https://games.athari.dev/apex" data-game="apex"><b>Project Apex</b><i>49 cars, three tracks, online races</i></a><a href="https://games.athari.dev/dustline" data-game="dustline"><b>Dustline</b><i>The original 5v5 and Night Shift</i></a><a href="https://games.athari.dev/sitezero" data-game="sitezero"><b>Site Zero</b><i>Tactical 5v5, three maps, friends or bots</i></a></div><div class="acts"><button type="button" id="bGates">Go to the game gates</button></div></section>
 <section data-t="cars"><div class="yone" id="yOne" hidden></div><div class="ytop"><input type="search" id="yFind" placeholder="Search: civic, turbo, 1999" aria-label="Search cars" autocomplete="off" spellcheck="false"><span id="yN" class="note"></span><button type="button" id="yAll" hidden>Send all away</button></div><div class="ychips"><div class="seg" id="yOnly"></div><div class="seg" id="yMk"></div><div class="seg" id="yAge"></div><div class="seg" id="yKd"></div></div><div class="ycars" id="yCars"></div></section>
 <section data-t="go">
+<div class="go2" style="grid-template-columns:1fr" aria-label="Wake Up"><button type="button" id="bWake"><b>Wake Up</b><i>A message from Adam about the purpose of life. About 6 minutes.</i></button><button type="button" id="bWakeGo"><b>Go to the Wake Up door</b><i>It stands on the sea, across from the 7-Eleven</i></button></div>
 <div class="go2" id="go2" aria-label="Go somewhere"></div>
 <div class="acts"><button type="button" id="bAgain">Start the run again</button><button type="button" id="bReplay">Watch the replay</button></div></section>
 <section data-t="set"><div class="two">
@@ -303,6 +304,7 @@ const spaceAt = y => sstep(SPACE_LO, SPACE_HI, y);
 // the clock and the weather. k: how far the player's own hour replaces the dream's (city at night, beach at sunset); n night, z high sun, wk/w the same for rain on the ground
 const TOD = { k: 0, n: 1, z: 0, h: 23, wk: 0, w: 1 };
 const nightAt = (x, y = 0) => lerp(1 - sstep(-150, -78, x), TOD.n, TOD.k) * (1 - spaceAt(y));
+const WAKE_Z = 2, WAKE_Y = .48; // the way over the sea to the Wake Up door: where it lies (also in laneK, 20-glsl.js and 36-water.js), and how high
 const LOOP = { T: 600, X: 318, z0: -350, z1: 250, x1: -112 }; // the town repeats after this many metres: north to south, and westward as far as one can see
 const TUN = { x: -94.7, z0: 238, z1: 334, w: 7.3 }; // the tunnel out of town
 const tunAt = (x, y, z) => Math.abs(x - TUN.x) < 7.7 && y > 2 && y < 11 ? sstep(TUN.z0 - 1, TUN.z0 + 14, z) * (1 - sstep(TUN.z1 - 14, TUN.z1 + 1, z)) : 0;
@@ -658,13 +660,14 @@ vec3 skyFull(vec3 d){
 float coast(float z){return 14.*sin(z*.0083)+6.*sin(z*.0213+1.3);}
 float swBase(float z,float t){return t*.72-z*.012+1.1*sin(z*.023);}
 float swash(float z,float t){return .08+.25*sin(swBase(z,t))+.07*sin(t*.31+z*.05);}
+float laneK(vec2 p){float k=smoothstep(7.,36.,abs(p.y-2.));return mix(.10,1.,max(k,smoothstep(166.,215.,p.x)));} // the sea lies still along the way to the Wake Up door
 float brAmp(float s,float z,float t){return ss(2.,20.,s)*(1.-ss(45.,150.,s))*(.72+.34*sin(z*.017+t*.05));}
 float waveH(vec2 p,float t){
   float s=p.x-coast(p.y),deep=ss(15.,140.,s);
   float h=.34*sin(dot(p,vec2(.055,.021))+t*.72)+.20*sin(dot(p,vec2(.083,-.061))+t*.95)+.10*sin(dot(p,vec2(.17,.11))+t*1.35);
   h*=.25+.75*deep;
   float th=swBase(p.y,t)+.9+.30*s; float c=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s)));
-  h+=brAmp(s,p.y,t)*.95*(c*c*c-.2);
+  h+=brAmp(s,p.y,t)*.95*(c*c*c-.2); h*=laneK(p);
   return mix(swash(p.y,t),h,ss(0.,24.,s));
 }
 vec3 home(vec3 P);
@@ -1606,7 +1609,7 @@ const swash = (z, t) => .08 + .25 * Math.sin(swBase(z, t)) + .07 * Math.sin(t * 
 function waveY(x, z, t) { // same function as waveH in the shader
   const s = x - coast(z), deep = sstep(15, 140, s); let h = .34 * Math.sin(x * .055 + z * .021 + t * .72) + .20 * Math.sin(x * .083 - z * .061 + t * .95) + .10 * Math.sin(x * .17 + z * .11 + t * 1.35); h *= .25 + .75 * deep;
   const th = swBase(z, t) + .9 + .30 * s, c = .5 + .5 * Math.sin(th - .55 * Math.cos(th) * (1 - sstep(10, 60, s))), A = sstep(2, 20, s) * (1 - sstep(45, 150, s)) * (.72 + .34 * Math.sin(z * .017 + t * .05));
-  h += A * .95 * (c * c * c - .2); return lerp(swash(z, t), h, sstep(0, 24, s));
+  h += A * .95 * (c * c * c - .2); h *= lerp(.10, 1, Math.max(sstep(7, 36, Math.abs(z - WAKE_Z)), sstep(166, 215, x))); return lerp(swash(z, t), h, sstep(0, 24, s));
 }
 const konLocal = (p, i, o) => o.copy(p).sub(SITE.konbini[i]);
 function konInside(p) { for (let i = 0; i < 3; i++) { const k = SITE.konbini[i]; if (Math.abs(p.x - k.x) < 9 && Math.abs(p.z - k.z) < 6 && p.y > k.y - .4 && p.y < k.y + 3.75) return i; } return -1; }
@@ -1659,7 +1662,7 @@ void main(){
   #else
     vec3 T=exp(-vec3(.55,.155,.115)*max(dz,0.)*(.8+.6/(nv+.35))); float sun=mix(1.,.10,ng);
     vec3 body=(vec3(.012,.135,.150)+vec3(.03,.17,.15)*ss(9.,1.,dz)*.55)*sun; 
-    float th=swBase(P.z,uTime)+.9+.30*s; float cr=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s))); float A=brAmp(s,P.z,uTime);
+    float th=swBase(P.z,uTime)+.9+.30*s; float cr=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s))); float A=brAmp(s,P.z,uTime)*laneK(P.xz);
     body+=vec3(.10,.42,.34)*cr*cr*cr*A*(.35+.65*pow(max(dot(-V,uSunDir)*.5+.5,0.),2.))*sun*.55; // light through the crest
     float al=1.-dot(T,vec3(.25,.4,.35));
     // foam: breaking crest, the lace it leaves behind, and the edge of the wash
@@ -1685,11 +1688,12 @@ void main(){
 const waterVS = `varying vec3 vP; uniform vec2 uC; uniform sampler2D uHMap;
 float coast(float z){return 14.*sin(z*.0083)+6.*sin(z*.0213+1.3);}
 float sst(float a,float b,float x){return smoothstep(a,b,x);}
+float laneK(vec2 p){float k=smoothstep(7.,36.,abs(p.y-2.));return mix(.10,1.,max(k,smoothstep(166.,215.,p.x)));}
 float swBase(float z,float t){return t*.72-z*.012+1.1*sin(z*.023);}
 float waveH(vec2 p,float t){float s=p.x-coast(p.y),deep=sst(15.,140.,s);
   float h=.34*sin(dot(p,vec2(.055,.021))+t*.72)+.20*sin(dot(p,vec2(.083,-.061))+t*.95)+.10*sin(dot(p,vec2(.17,.11))+t*1.35);h*=.25+.75*deep;
   float th=swBase(p.y,t)+.9+.30*s;float c=.5+.5*sin(th-.55*cos(th)*(1.-sst(10.,60.,s)));float A=sst(2.,20.,s)*(1.-sst(45.,150.,s))*(.72+.34*sin(p.y*.017+t*.05));
-  h+=A*.95*(c*c*c-.2);float sw=.08+.25*sin(swBase(p.y,t))+.07*sin(t*.31+p.y*.05);return mix(sw,h,sst(0.,24.,s));}
+  h+=A*.95*(c*c*c-.2);h*=laneK(p);float sw=.08+.25*sin(swBase(p.y,t))+.07*sin(t*.31+p.y*.05);return mix(sw,h,sst(0.,24.,s));}
 void main(){vec3 p=position;
   #ifndef POOLW
   p.xz+=uC; float far=length(position.xz); p.y=waveH(p.xz,uTime)*(1.-smoothstep(700.,1400.,far)); float in1=1.-smoothstep(640.,790.,abs(p.z)); float lim=coast(p.z)-22.-(1.-in1)*2600.; if(p.x<lim)p.x=lim;
@@ -6286,7 +6290,7 @@ const Arcade = (() => {
   addEventListener('pageshow', e => { if (!e.persisted || !gone) return; if (LITE) { try { sessionStorage.setItem('lucid.back', gone.id); } catch { /* the 7-Eleven, then */ } return; } const id = gone.id; gone = null; if (Game.state === 'play') Game.frozen = false; veil.classList.remove('on', 'shut'); try { sessionStorage.removeItem('lucid.gate'); } catch { /* nothing to forget */ } if (Game.state === 'play') { home(id); Snd.hush(false); } });
   // ---- the same two in the menu and under the title
   for (const e of L) for (const x of document.querySelectorAll(`a[data-game="${e.id}"]`)) { x.href = href(e); x.addEventListener('click', v => { if (v.metaKey || v.ctrlKey || v.shiftKey || v.button) return; v.preventDefault(); leave(e); }); }
-  return { wake, woke, L, step, cross, leave, home, from, href, snap, views, bring, homeward, get gone() { return gone; }, get frame() { return frameEl; }, get busy() { return busy; } };
+  return { sleep, wake, woke, L, step, cross, leave, home, from, href, snap, views, bring, homeward, get gone() { return gone; }, get frame() { return frameEl; }, get busy() { return busy; } };
 })();
 await breathe();
 
@@ -6344,7 +6348,7 @@ const Courses = (() => {
   }
   let tP = 0; function paint(dt) { tP -= dt; const on = C.on && C.pts > 40 && Game.state === 'play' && !Replay.on; if (on !== !!C.show) { C.show = on; chain.classList.toggle('on', on); } if (tP > 0) return; tP = .07; if (on) { cPts.textContent = num(C.pts); cMul.textContent = '×' + (C.mult % 1 ? C.mult.toFixed(C.mult * 2 % 1 ? 2 : 1) : C.mult); cWhat.textContent = `${Math.round(C.ang * 57.3)}°` + (C.wall > .15 ? '   wall' : '') + (C.line > .3 ? '   line' : '') + (C.links ? `   ${C.links} linked` : ''); } if (run) { hTime.textContent = fmt(run.time); hPts.textContent = num(run.score); } }
   // ---- being somewhere else: the car goes with you
-  const PLACES = { city: ['7-Eleven', -150, CITY_Y + .1, 4.1, -Math.PI / 2], meet: ['Night meet and gates', -126, CITY_Y + .1, -262, Math.PI], games: ['The game gates', -190, CITY_Y + .1, -279, 0], coast: ['Coast highway', -92.4, CITY_Y + .1, 150, 0] };
+  const PLACES = { city: ['7-Eleven', -150, CITY_Y + .1, 4.1, -Math.PI / 2], meet: ['Night meet and gates', -126, CITY_Y + .1, -262, Math.PI], games: ['The game gates', -190, CITY_Y + .1, -279, 0], wake: ['The Wake Up door', coast(WAKE_Z) - 7, .75, WAKE_Z, Math.PI / 2], coast: ['Coast highway', -92.4, CITY_Y + .1, 150, 0] };
   function travel(id) { let s; Replay.stop(); Clock.set(PLACES[id] ? null : GATE.L.find(e => e.id === id)?.hour ?? null, true); if (PLACES[id]) { const [, x, y, z, yaw] = PLACES[id]; s = [x, y, z, yaw]; } else { const t = Tracks.by[id], i = t.at(t.closed ? -9 : 5), p = t.P[i], T = t.T[i]; s = [p.x, p.y, p.z, Math.atan2(T.x, T.z)]; }
     if (P.mode !== 'drive') { if (P.mode === 'swim') Snd.arrive(P.pos); Cam.catch = false; Garage.solid(Garage.cur, false); setMode('drive'); Car.S.here = true; Car.enter(); Cam.view = 1; Cam.seatY = Cam.seatP = 0; } Car.S.seq = 9; Car.S.fit = 1; if (!Car.S.run) { Car.S.run = 1; Car.S.we = 120; Snd.engineOn(true); }
     Car.place(s[0], s[1] + Car.C.cg + .03, s[2], s[3]); Car.S.gear = 2; Car.S.fade = 1; Car.good.length = 0; P.pos.copy(Car.pos).setY(Car.pos.y - Car.C.cg); P.prev.copy(P.pos); P.vel.set(0, 0, 0); Cam.yaw = s[3]; Cam.pitch = -.12; Cam.focus.set(0, -9999, 0); Cam.offT = 0; Cam.arm = 5; Cam.catch = false; Snd.arrive(Car.pos); reset(); drop(); prevI = -1; run = null; where = id; Game.rest(); return s; }
@@ -7648,6 +7652,61 @@ const Range = (() => {
   const t = shed(new THREE.CanvasTexture(cv)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.2), mkMat({ uniforms: { tW: u(t) }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vs: 'varying vec2 vu;varying vec3 vP;void main(){vu=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fs: 'uniform sampler2D tW;varying vec2 vu;varying vec3 vP;void main(){vec3 c=texture(tW,vu).rgb;c=c*c*2.8;vec3 z=vec3(0.);gl_FragColor=vec4(max(atmos(c,vP)-atmos(z,vP),0.),1.);}' })); m.renderOrder = 66; m.matrixAutoUpdate = false; m.userData.tile = true; scene.add(m); const A = GATE.X[0].A, st = Range.step; Range.step = dt => { st(dt); m.visible = Math.abs(camera.position.x - A.p.x) < 200 && camera.position.y < 90; if (m.visible) { m.matrix.makeRotationY(A.yaw).setPosition(A.p.x + .10, CITY_Y + 8.57, A.p.z + Gates.off); m.matrixWorld.copy(m.matrix); } }; }
 Places.here('dust');
 
+// ======== wake ========
+// ---------- Wake Up: a door on the open sea, a way of light to it, and the message behind it (wake/), which is only fetched when somebody opens it ----------
+const Wake = (() => {
+  const X = 150, Z = WAKE_Z, W = 9.5, H = 38, TOP = WAKE_Y, ABOUT = 'A message from Adam about the purpose of life. About 6 minutes.', HUE = V3(1, .80, .54);
+  // ---- the door: a frame of pale stone, and two leaves standing open
+  const g = new Geo(), stone = () => g.m(.95, .91, .84, { t: T_.concrete, ro: .7, em: .10 }), wood = d => g.m(.20 * d, .135 * d, .085 * d, { ro: .5 });
+  stone(); for (const s of [-1, 1]) { g.box(X - 1.5, -14, Z + s * W, X + 1.5, H, Z + s * (W + 2.6)); g.box(X - 1.9, TOP - .7, Z + s * (W - .02), X + 1.9, TOP + 1.7, Z + s * (W + 3)); g.box(X - 1.75, H - 1.2, Z + s * (W - .02), X + 1.75, H, Z + s * (W + 2.85)); }
+  g.box(X - 1.5, H, Z - W - 2.6, X + 1.5, H + 3.2, Z + W + 2.6); g.box(X - 2.1, H + 3.2, Z - W - 3.3, X + 2.1, H + 4.1, Z + W + 3.3); g.box(X - 1.9, -14, Z - W, X + 1.9, TOP - .02, Z + W); g.m(.045, .048, .062, { ro: .6 }); g.box(X - 1.2, H + 4.1, Z - 18, X + 1.2, H + 13, Z + 18); stone(); g.box(X - 1.6, H + 13, Z - 18.5, X + 1.6, H + 13.9, Z + 18.5);
+  const TURN = 1.18, block = (h, s, u0, u1, y0, y1, t0, t1) => { // a block on a leaf: u along the leaf from its hinge, t through it
+    const c = Math.cos(TURN), n = Math.sin(TURN), at = (u, y, t) => [h[0] - u * n + t * c * -1, y, h[1] - s * u * c + s * t * n * -1], P8 = [[u0, t0], [u1, t0], [u1, t1], [u0, t1]], face = (a, b, q, d) => s > 0 ? g.quad(d, q, b, a) : g.quad(a, b, q, d);
+    for (let i = 0; i < 4; i++) { const [a, b] = [P8[i], P8[(i + 1) % 4]]; face(at(a[0], y0, a[1]), at(b[0], y0, b[1]), at(b[0], y1, b[1]), at(a[0], y1, a[1])); } face(...[...P8].map(q => at(q[0], y1, q[1]))); face(...[...P8].reverse().map(q => at(q[0], y0, q[1]))); };
+  for (const s of [-1, 1]) { const h = [X - 1.2, Z + s * (W - .1)]; wood(1); block(h, s, 0, W - .25, TOP + .12, H - .15, -.22, .22); wood(1.7); for (const t of [[-.36, -.22], [.22, .36]]) { for (const [a, b] of [[.1, .75], [W - 1, W - .35]]) block(h, s, a, b, TOP + .2, H - .3, ...t); for (const y of [TOP + .2, 9.4, 18.6, 27.8, H - 1.1]) block(h, s, .75, W - 1, y, y + .8, ...t); } g.m(.62, .47, .24, { me: .9, ro: .3 }); for (const t of [[-.75, -.36], [.36, .75]]) block(h, s, W - .8, W - .55, 9.8, 13, ...t);
+    const n = Math.sin(TURN), c = Math.cos(TURN); World.seg(h[0], h[1], h[0] - (W - .25) * n, h[1] - s * (W - .25) * c, .3, TOP - .5, H); World.add(X - 1.7, -14, Z + s * W, X + 1.7, H, Z + s * (W + 2.7)); }
+  addStatic(g, { pad: 3 }); World.add(X - 1.9, -14, Z - W, X + 5, TOP, Z + W); // the sill
+  { const x0 = coast(Z) - 5; World.add(x0, TOP - .5, Z - 5, X, TOP, Z + 5, 'glass'); }
+  // ---- what is seen through it: the first light of a morning
+  const mesh = (geo, o, m4) => { const m = new THREE.Mesh(geo, mkMat(o)); m.matrixAutoUpdate = false; if (m4) { m.matrix.copy(m4); m.matrixWorld.copy(m4); } m.userData.tile = true; scene.add(m); return m; }, facing = (x, y, z) => new Matrix4().makeRotationY(-Math.PI / 2).setPosition(x, y, z), WP = 'varying vec2 vu;varying vec3 vP;void main(){vu=uv;vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', ADD = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+  const inside = mesh(new THREE.PlaneGeometry(W * 2, H - TOP), { uniforms: { uK: u(1) }, vs: WP, fs: `uniform float uK;varying vec2 vu;varying vec3 vP;void main(){vec3 d=normalize(vP-cameraPosition);float y=d.y+.012,r=exp(-pow((d.z+.02)*2.4,2.));vec3 c=mix(vec3(.16,.23,.40),vec3(.020,.050,.15),ss(0.,.55,y));c+=vec3(1.,.47,.17)*exp(-max(y,0.)*9.)*(.35+.65*r)+vec3(.45,.20,.16)*exp(-max(y,0.)*3.6)*.6;
+    float cl=ss(.52,.80,texture(uNoise,vec2(d.z*.22+uTime*.0008,y*1.5)).r)*ss(.02,.16,y);c+=vec3(.55,.27,.17)*cl*.35;if(y<0.){float w=texture(uNoise,vec2(d.z*1.2,-.02/min(y,-.0008)*.6+uTime*.02)).r;c=mix(vec3(1.,.55,.26),vec3(.05,.10,.19),ss(0.,.16,-y))*(.55+.6*w);}
+    vec2 e=min(vu,1.-vu);c+=vec3(1.,.78,.5)*exp(-min(e.x*14.,e.y*27.)*2.2)*.5;gl_FragColor=vec4(atmos(c*uK,vP),1.);}` }, facing(X + .6, (H + TOP) / 2, Z));
+  // ---- its name, in plain letters over it
+  const tex = (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 224; const q = c.getContext('2d'); q.fillStyle = '#000'; q.fillRect(0, 0, 1024, 224); q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillStyle = '#fff'; q.font = '500 168px "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif'; try { q.letterSpacing = '26px'; } catch { /* a little closer together */ } q.fillText('WAKE UP', 525, 116, 990); const t = shed(new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; })();
+  const name = mesh(new THREE.PlaneGeometry(35, 7.66), { ...ADD, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { tW: u(tex), uK: u(1) }, vs: WP, fs: 'uniform sampler2D tW;uniform float uK;varying vec2 vu;varying vec3 vP;void main(){float a=texture(tW,vu).r,b=texture(tW,vu,4.5).r;vec3 z=vec3(0.),c=vec3(1.,.90,.74)*(a*3.2+b*.35)*uK;gl_FragColor=vec4(max(atmos(c,vP)-atmos(z,vP),0.),1.);}' }, facing(X - 1.24, H + 8.5, Z)); name.renderOrder = 66;
+  // ---- the way over the water
+  const x0 = coast(Z) - 4, len = X - x0, way = mesh(new THREE.PlaneGeometry(len, 26, 60, 1).rotateX(-Math.PI / 2), { ...ADD, uniforms: { uK: u(1) }, vs: WP, fs: `uniform float uK;varying vec2 vu;varying vec3 vP;void main(){float z=vP.z-${Z.toFixed(1)},s=vu.x*${len.toFixed(1)},n=texture(uNoise,vec2(vP.x*.045+uTime*.018,z*.16)).r,m=texture(uNoise,vec2(vP.x*.21-uTime*.03,z*.055+uTime*.004)).r,rip=ss(.34,.72,m*.6+n*.5);
+    float core=ss(5.2,3.6,abs(z)),edge=exp(-pow((abs(z)-4.7)*2.6,2.)),wide=exp(-z*z*.022)*(.35+.65*ss(.2,1.,vu.x));float a=(core*(.16+.50*rip)+edge*.55+wide*(.05+.22*rip))*ss(0.,7.,s)*(.62+.38*vu.x);
+    float run=pow(fract(s*.021-uTime*.055),10.);a+=core*run*.5;float l=distance(cameraPosition,vP);a*=mix(1.,.45,ss(7.,1.5,l));vec3 o=vec3(0.),c=vec3(1.,.76,.47)*a*uK*mix(.75,.62,nightAt(vP));gl_FragColor=vec4(max(atmos(c,vP)-atmos(o,vP),0.),1.);}`, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, new Matrix4().makeTranslation(x0 + len / 2, TOP - .02, Z)); way.renderOrder = 72;
+  // a soft pillar of light over it, for whoever looks out from the streets
+  const beam = mesh(new THREE.PlaneGeometry(1, 1), { ...ADD, side: THREE.DoubleSide, uniforms: { uK: u(1) }, vs: `varying vec2 vu;varying vec3 vP;void main(){vu=uv;vec4 w=vec4(${X}.,${(H + 13).toFixed(1)}+uv.y*170.,${Z.toFixed(1)},1.);vec2 d=normalize(cameraPosition.xz-w.xz);w.xz+=vec2(-d.y,d.x)*(uv.x-.5)*34.*(1.+uv.y*.6);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`, fs: 'uniform float uK;varying vec2 vu;varying vec3 vP;void main(){float x=(vu.x-.5)*2.,l=distance(cameraPosition.xz,vP.xz),a=exp(-x*x*5.)*pow(1.-vu.y,2.)*ss(0.,.05,vu.y)*ss(60.,190.,l)*ss(1500.,900.,l)*uK*(.15+.85*nightAt(cameraPosition));gl_FragColor=vec4(vec3(1.,.80,.54)*a*.62,1.);}' }); beam.renderOrder = 64; beam.frustumCulled = false;
+  // ---- near it, through it
+  const last = V3(1e9, 0, 0), now = V3(), all = [inside, name, way, beam]; let told = false, cool = 0, open_ = null, was = '', byDoor = false, drove = false, own = false;
+  function step(dt) {
+    const c = camera.position, d = Math.hypot(c.x - X, c.z - Z), on = c.y < 280 && c.y > -4 && d < 1500 && c.x > -900, k = 1 / finalMat.uniforms.uExpo.value; for (const m of all) { m.visible = on; m.material.uniforms.uK.value = k; } inside.visible = on && c.x < X; if (dt <= 0 || open_ || Game.state !== 'play' || Dust.on) return;
+    const b = P.mode === 'drive' ? Car.pos : P.pos; if (!told && Math.abs(b.z - Z) < 16 && b.x > x0 - 14 && b.x < X) { told = true; Courses.say('Wake Up', ABOUT, 6); } else if (told && Math.hypot(b.x - Math.max(x0, Math.min(X, b.x)), b.z - Z) > 70) told = false;
+    cool -= dt; now.copy(b); if (cool <= 0 && last.distanceToSquared(now) < 64 && last.x < X && now.x >= X - .2 && Math.abs(now.z - Z) < W && now.y > TOP - 1 && now.y < H && !Replay.on) { open(true); } last.copy(now);
+  }
+  // ---- the dream falls quiet and goes out; behind it lies the other page. Nothing of the dream is drawn, heard or worked out until you come back
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, fit = () => { if (!open_) return; const v = window.visualViewport; if (v && I.touch) { open_.f.style.height = v.height + 'px'; open_.f.style.top = v.offsetTop + 'px'; } };
+  function open(door) {
+    if (open_ || Arcade.gone || Arcade.busy) return; byDoor = !!door; drove = P.mode === 'drive'; was = Game.state; store.save(); document.exitPointerLock?.(); lockWanted = false; I.keys.clear(); I.mouse = 0; I.ev.length = 0; Game.frozen = true; Snd.hush(true); document.body.classList.add('away');
+    const f = document.createElement('iframe'), v = document.createElement('div'); f.id = 'game'; f.title = 'Wake Up'; f.allow = 'autoplay; gamepad; fullscreen'; f.src = 'wake/door.html'; f.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;border:0;z-index:51;background:#050914;opacity:0;transition:opacity 1.6s ease'; v.id = 'twist'; v.style.cssText = `position:fixed;inset:0;z-index:50;background:#050914;opacity:0;transition:opacity ${calm ? .3 : 1.5}s ease`; document.body.append(v); void v.offsetWidth; v.style.opacity = 1; canvas.style.transition = 'filter 1.5s ease'; if (!LITE && !calm) canvas.style.filter = 'blur(14px) saturate(.2)';
+    open_ = { f, v, ok: false }; own = false; try { history.pushState({ wake: 1 }, ''); own = true; } catch { /* the button leads back too */ }
+    setTimeout(() => { if (!open_) return; Arcade.sleep(true); Snd.sleep(true); document.body.append(f); fit(); }, calm ? 350 : 1550); open_.t = setTimeout(() => { if (open_ && !open_.ok) leave(); }, 25000);
+  }
+  function shown() { if (!open_ || open_.ok) return; open_.ok = true; clearTimeout(open_.t); requestAnimationFrame(() => { if (open_) { open_.f.style.opacity = 1; open_.f.focus(); open_.f.contentWindow?.focus(); } }); }
+  function leave(popped) {
+    if (!open_) return; const { f, v } = open_; clearTimeout(open_.t); open_ = null; if (own && !popped && history.state?.wake) history.back(); f.remove(); canvas.style.filter = '';
+    if (byDoor) { const x = X - (drove ? 19 : 13); if (drove && P.mode === 'drive') { Car.place(x, TOP + Garage.cur.m.C.cg + .02, Z, -Math.PI / 2); Cam.yaw = -Math.PI / 2; Cam.pitch = -.1; } else { P.pos.set(x, TOP + .02, Z); P.prev.copy(P.pos); P.vel.set(0, 0, 0); P.yaw = P.pyaw = Cam.yaw = -Math.PI / 2; Cam.pitch = -.02; Cam.catch = false; Dreamer.snap(); } }
+    last.set(1e9, 0, 0); cool = 1; told = true; Game.state = was === 'panel' ? 'play' : was; Game.frozen = true; Arcade.sleep(false); Snd.sleep(true); const t0 = performance.now(), iv = setInterval(() => { if (Loop.n < 8 && performance.now() - t0 < 4000) return; clearInterval(iv); document.body.classList.remove('away'); Game.frozen = false; Snd.sleep(false); Snd.start(); Snd.hush(false); canvas.focus(); I.lx = I.ly = 0; wantLock(); v.style.opacity = 0; setTimeout(() => { v.remove(); canvas.style.transition = ''; }, 1600); }, 30);
+  }
+  addEventListener('message', e => { if (!open_ || e.source !== open_.f.contentWindow) return; if (e.data?.wake === 'ready') shown(); if (e.data?.wake === 'leave') leave(); }); addEventListener('popstate', () => { if (open_) leave(true); }); window.visualViewport?.addEventListener('resize', fit); window.visualViewport?.addEventListener('scroll', fit);
+  $('bWake').addEventListener('click', () => { Game.settings(false); open(false); }); $('bWakeGo').addEventListener('click', () => { Game.settings(false); Courses.travel('wake'); });
+  return { step, open, leave, get on() { return !!open_; }, get ready() { return !!open_?.ok; }, get frame() { return open_?.f; }, X, Z, TOP };
+})();
+
 // ======== main ========
 // ---------- the loop ----------
 Whole.yes = true;
@@ -7687,10 +7746,10 @@ function frame(raw) {
   const under = P.mode === 'swim'; wind.set(under ? 0 : -1.1 + noise2(simT * .3, 3) * 1.6, 0, under ? 0 : .5 + noise2(simT * .27, 8) * 1.3); if (P.inKon >= 0) wind.set(0, 0, 0);
   if (P.mode !== 'drive' && dt > 0) Dreamer.update(dt, rp, { speed: P.speed, mode: P.mode, grounded: P.grounded, under, yaw, pitch: P.pitch, roll: P.roll, turn: P.turn, wind, groundY: P.gy, reach: clamp(P.speed / 2.2) });
   Dreamer.dress(); Opening.update(dt); Dream.update(dt); Signs.update(dt); Konbini.update(dt, rp); Fx.step(dt * Signs.world, camera.position); trail.flush(rp); Snd.update(raw, U.uTime.value); Game.hint(raw);
-  Range.step(dt); Gates.draw(dt); Arcade.step(dt);
+  Range.step(dt); Gates.draw(dt); Arcade.step(dt); Wake.step(dt);
   renderFrame(rp, keyDir, U.uSpace.value > .5 ? (Math.hypot(rp.x - POOL.x, rp.z - POOL.z) < 90 && camera.position.y > POOL.y ? POOL.y : null)  : U.uUnder.value || camera.position.x < -520 || wetAt(camera.position.x, camera.position.y, camera.position.z) < .02 && P.inKon < 0 ? null : CITY_Y, seatOf()); if (Hand.snap) { Hand.snap = false; const c = document.createElement('canvas'), w = 420, h = 280, r = canvas.width / canvas.height, e = document.getElementById('print'); c.width = w; c.height = h; const sw = r > 1.5 ? canvas.height * 1.5 : canvas.width, sh = sw / 1.5; c.getContext('2d').drawImage(canvas, (canvas.width - sw) / 2, (canvas.height - sh) / 2, sw, sh, 0, 0, w, h); e.replaceChildren(c); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); } if (Game.shot) Game.savePhoto(); Arcade.snap(); if (DEBUG) { L.calls = renderer.info.render.calls; L.fps = L.fps * .95 + .05 / Math.max(dt, .001); L.ready = true; } if (!warm && ++warmN > 6) { warm = true; $('go').textContent = goWord(); $('title').classList.add('live'); }
 }
-if (DEBUG) window.L = { Badges, BADGE_CARS, Ajar, Open, Yard, Ink, Stitch, Visit, Meet, Guests, PHYS, Dust, Prizes, Sands, Range, Glass, Runner, Hand, Arms, Guns, Shots, Till, Dreamt, Konbini, Goods, Geo, builtMat, builtMat2, Hands, Touch, Pad, Nav, Signs, GATE, ARCADE, Arcade, Scenic, Endless, Gates, Clock, LOOP, Distant, Trackside, Atlas, Woods, Courses, Replay, Shop, terrainN, Tracks, Roads, West, terrainY, groundAt, World, Meet, Traffic, Crowd, Mirrors, Badges, fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
+if (DEBUG) window.L = { Wake, Loop, Badges, BADGE_CARS, Ajar, Open, Yard, Ink, Stitch, Visit, Meet, Guests, PHYS, Dust, Prizes, Sands, Range, Glass, Runner, Hand, Arms, Guns, Shots, Till, Dreamt, Konbini, Goods, Geo, builtMat, builtMat2, Hands, Touch, Pad, Nav, Signs, GATE, ARCADE, Arcade, Scenic, Endless, Gates, Clock, LOOP, Distant, Trackside, Atlas, Woods, Courses, Replay, Shop, terrainN, Tracks, Roads, West, terrainY, groundAt, World, Meet, Traffic, Crowd, Mirrors, Badges, fps: 60, get rt() { return { main: rtMain, vol: rtVolB, bloom: rtBloom, cubeA, cubeB, planar: rtPlanar, cubeCam, plCam, CF, lastFace: ((cubeFace - 1) % 6 + 6) % 6, final: finalMat }; }, Snd, Dream, Car, CarModel, Garage, Fleet, Opening, FD, press, Motes, store, Dreamer, THREE, P, Cam, I, U, Q, Road, World, camera, scene, renderer, frame, Fx, Game, SITE, terrainY, groundAt, waterAt, trenchX, get t() { return simT; } };
 // build every shader now, so nothing stutters the first time it comes into view
 renderer.setRenderTarget(rtMain); const compiled = LITE ? 0 : renderer.compileAsync(scene, camera).catch(() => {}); renderer.setRenderTarget(null);
 $('title').addEventListener('click', Game.begin);

@@ -1,0 +1,6 @@
+// pictures of every screen: node tools/wake/shots.mjs <folder> [w h] [ids]
+import { open, wait } from '../../../site-zero/tools/chrome.mjs'; import { serve } from './serve.mjs';
+const [dir, w = 1280, h = 720, ids] = process.argv.slice(2), port = 8200 + Math.floor(Math.random() * 700), s = await serve(port), c = await open(), p = await c.page(`http://127.0.0.1:${port}/wake/door.html?test`, { w: +w, h: +h, dpr: +w < 600 ? 2 : 1, mobile: +w < 600 });
+await p.until('!!window.T', 8000); await wait(1200); const all = ids ? ids.split(',') : ['sign', ...await p.ev('T.ORDER'), 'no', 'back', 'learn'];
+for (const id of all) { await p.ev(`T.name='Adam';T.go('${id}');Sky.to(Sky.want,true);1`); await wait(ids ? 3500 : 1700); await p.ev(`document.querySelectorAll('.w').forEach(e=>e.classList.add('on'));1`); await wait(250); const o = await p.ev(`(()=>{const m=document.getElementById('main');return [m.scrollHeight-m.clientHeight,document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('#page *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).length].join(' ')})()`); console.log(id, o); await p.shot(`${dir}/${id}.jpg`); }
+console.log('errors', p.errs, await p.ev('Sky.k')); await c.close(); s.close();

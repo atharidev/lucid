@@ -81,6 +81,7 @@ const spaceAt = y => sstep(SPACE_LO, SPACE_HI, y);
 // the clock and the weather. k: how far the player's own hour replaces the dream's (city at night, beach at sunset); n night, z high sun, wk/w the same for rain on the ground
 const TOD = { k: 0, n: 1, z: 0, h: 23, wk: 0, w: 1 };
 const nightAt = (x, y = 0) => lerp(1 - sstep(-150, -78, x), TOD.n, TOD.k) * (1 - spaceAt(y));
+const WAKE_Z = 2, WAKE_Y = .48; // the way over the sea to the Wake Up door: where it lies (also in laneK, 20-glsl.js and 36-water.js), and how high
 const LOOP = { T: 600, X: 318, z0: -350, z1: 250, x1: -112 }; // the town repeats after this many metres: north to south, and westward as far as one can see
 const TUN = { x: -94.7, z0: 238, z1: 334, w: 7.3 }; // the tunnel out of town
 const tunAt = (x, y, z) => Math.abs(x - TUN.x) < 7.7 && y > 2 && y < 11 ? sstep(TUN.z0 - 1, TUN.z0 + 14, z) * (1 - sstep(TUN.z1 - 14, TUN.z1 + 1, z)) : 0;

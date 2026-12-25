@@ -4,7 +4,7 @@ const swash = (z, t) => .08 + .25 * Math.sin(swBase(z, t)) + .07 * Math.sin(t * 
 function waveY(x, z, t) { // same function as waveH in the shader
   const s = x - coast(z), deep = sstep(15, 140, s); let h = .34 * Math.sin(x * .055 + z * .021 + t * .72) + .20 * Math.sin(x * .083 - z * .061 + t * .95) + .10 * Math.sin(x * .17 + z * .11 + t * 1.35); h *= .25 + .75 * deep;
   const th = swBase(z, t) + .9 + .30 * s, c = .5 + .5 * Math.sin(th - .55 * Math.cos(th) * (1 - sstep(10, 60, s))), A = sstep(2, 20, s) * (1 - sstep(45, 150, s)) * (.72 + .34 * Math.sin(z * .017 + t * .05));
-  h += A * .95 * (c * c * c - .2); return lerp(swash(z, t), h, sstep(0, 24, s));
+  h += A * .95 * (c * c * c - .2); h *= lerp(.10, 1, Math.max(sstep(7, 36, Math.abs(z - WAKE_Z)), sstep(166, 215, x))); return lerp(swash(z, t), h, sstep(0, 24, s));
 }
 const konLocal = (p, i, o) => o.copy(p).sub(SITE.konbini[i]);
 function konInside(p) { for (let i = 0; i < 3; i++) { const k = SITE.konbini[i]; if (Math.abs(p.x - k.x) < 9 && Math.abs(p.z - k.z) < 6 && p.y > k.y - .4 && p.y < k.y + 3.75) return i; } return -1; }
@@ -57,7 +57,7 @@ void main(){
   #else
     vec3 T=exp(-vec3(.55,.155,.115)*max(dz,0.)*(.8+.6/(nv+.35))); float sun=mix(1.,.10,ng);
     vec3 body=(vec3(.012,.135,.150)+vec3(.03,.17,.15)*ss(9.,1.,dz)*.55)*sun; 
-    float th=swBase(P.z,uTime)+.9+.30*s; float cr=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s))); float A=brAmp(s,P.z,uTime);
+    float th=swBase(P.z,uTime)+.9+.30*s; float cr=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s))); float A=brAmp(s,P.z,uTime)*laneK(P.xz);
     body+=vec3(.10,.42,.34)*cr*cr*cr*A*(.35+.65*pow(max(dot(-V,uSunDir)*.5+.5,0.),2.))*sun*.55; // light through the crest
     float al=1.-dot(T,vec3(.25,.4,.35));
     // foam: breaking crest, the lace it leaves behind, and the edge of the wash
@@ -83,11 +83,12 @@ void main(){
 const waterVS = `varying vec3 vP; uniform vec2 uC; uniform sampler2D uHMap;
 float coast(float z){return 14.*sin(z*.0083)+6.*sin(z*.0213+1.3);}
 float sst(float a,float b,float x){return smoothstep(a,b,x);}
+float laneK(vec2 p){float k=smoothstep(7.,36.,abs(p.y-2.));return mix(.10,1.,max(k,smoothstep(166.,215.,p.x)));}
 float swBase(float z,float t){return t*.72-z*.012+1.1*sin(z*.023);}
 float waveH(vec2 p,float t){float s=p.x-coast(p.y),deep=sst(15.,140.,s);
   float h=.34*sin(dot(p,vec2(.055,.021))+t*.72)+.20*sin(dot(p,vec2(.083,-.061))+t*.95)+.10*sin(dot(p,vec2(.17,.11))+t*1.35);h*=.25+.75*deep;
   float th=swBase(p.y,t)+.9+.30*s;float c=.5+.5*sin(th-.55*cos(th)*(1.-sst(10.,60.,s)));float A=sst(2.,20.,s)*(1.-sst(45.,150.,s))*(.72+.34*sin(p.y*.017+t*.05));
-  h+=A*.95*(c*c*c-.2);float sw=.08+.25*sin(swBase(p.y,t))+.07*sin(t*.31+p.y*.05);return mix(sw,h,sst(0.,24.,s));}
+  h+=A*.95*(c*c*c-.2);h*=laneK(p);float sw=.08+.25*sin(swBase(p.y,t))+.07*sin(t*.31+p.y*.05);return mix(sw,h,sst(0.,24.,s));}
 void main(){vec3 p=position;
   #ifndef POOLW
   p.xz+=uC; float far=length(position.xz); p.y=waveH(p.xz,uTime)*(1.-smoothstep(700.,1400.,far)); float in1=1.-smoothstep(640.,790.,abs(p.z)); float lim=coast(p.z)-22.-(1.-in1)*2600.; if(p.x<lim)p.x=lim;

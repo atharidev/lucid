@@ -136,13 +136,14 @@ vec3 skyFull(vec3 d){
 float coast(float z){return 14.*sin(z*.0083)+6.*sin(z*.0213+1.3);}
 float swBase(float z,float t){return t*.72-z*.012+1.1*sin(z*.023);}
 float swash(float z,float t){return .08+.25*sin(swBase(z,t))+.07*sin(t*.31+z*.05);}
+float laneK(vec2 p){float k=smoothstep(7.,36.,abs(p.y-2.));return mix(.10,1.,max(k,smoothstep(166.,215.,p.x)));} // the sea lies still along the way to the Wake Up door
 float brAmp(float s,float z,float t){return ss(2.,20.,s)*(1.-ss(45.,150.,s))*(.72+.34*sin(z*.017+t*.05));}
 float waveH(vec2 p,float t){
   float s=p.x-coast(p.y),deep=ss(15.,140.,s);
   float h=.34*sin(dot(p,vec2(.055,.021))+t*.72)+.20*sin(dot(p,vec2(.083,-.061))+t*.95)+.10*sin(dot(p,vec2(.17,.11))+t*1.35);
   h*=.25+.75*deep;
   float th=swBase(p.y,t)+.9+.30*s; float c=.5+.5*sin(th-.55*cos(th)*(1.-ss(10.,60.,s)));
-  h+=brAmp(s,p.y,t)*.95*(c*c*c-.2);
+  h+=brAmp(s,p.y,t)*.95*(c*c*c-.2); h*=laneK(p);
   return mix(swash(p.y,t),h,ss(0.,24.,s));
 }
 vec3 home(vec3 P);
