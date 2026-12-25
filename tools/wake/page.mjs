@@ -12,7 +12,7 @@ for (const s of W.screens) { if (s.part !== part) out.push(`\n## ${part = s.part
   (s.after || []).forEach(t => out.push(`- Text after it: ${t}`)); if (s.buttons) out.push(`- Buttons: ${s.buttons.join(' / ')}`);
   out.push(`- Source: ${s.src}`); for (const k of s.cite || []) out.push('\n' + verse(k)); }
 fs.mkdirSync(root + '/docs', { recursive: true }); fs.mkdirSync(root + '/wake/voice', { recursive: true });
-fs.writeFileSync(root + '/docs/wake-up-words.md', `# Wake Up: every word and its source\n\nDraft for Adam to read and approve. Nothing of this is live.\n\n- English meaning of the Quran: ${W.translation}\n- Arabic: ${W.arabic}\n- {name} is the name the player typed, or "my friend". The voice never says it.\n${out.join('\n')}\n`);
+fs.writeFileSync(root + '/docs/wake-up-words.md', `# Wake Up: every word and its source\n\nFor Adam to read and approve. This is what is live.\n\n- English meaning of the Quran: ${W.translation}\n- ${W.other}\n- Arabic: ${W.arabic}\n- {name} is the name the player typed, or "my friend". The voice never says it.\n${out.join('\n')}\n`);
 fs.writeFileSync(root + '/wake/voice/LINES.md', `# The spoken lines\n\nTo use your own recording, replace the file and keep its name.\n\n| File | Line |\n|---|---|\n${say.map(r => `| \`${r[0]}\` | ${r[1]} |`).join('\n')}\n`);
 fs.writeFileSync(root + '/wake/voice/lines.json', JSON.stringify(say, null, 1) + '\n'); fs.writeFileSync(root + '/wake/words.js', '// written by tools/wake/page.mjs from words.json\nwindow.WAKE = ' + JSON.stringify(W) + ';\n');
 const n = say.reduce((a, r) => a + r[1].split(/\s+/).length, 0); console.log(W.screens.length, 'screens,', say.length, 'spoken lines,', n, 'words, about', (n / 125).toFixed(1), 'min of speech');
