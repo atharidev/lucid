@@ -2,7 +2,7 @@
 const Keep = (() => {
   const d = document, can = location.protocol.startsWith('http') && 'serviceWorker' in navigator && 'caches' in window && !!window.crypto?.subtle, BOX = 'lucid-keep', key = h => 'keep/' + h, K = { state: can ? 'none' : 'cannot', done: 0, size: 0, note: '', show: 0 }, IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1, app = matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches && !d.fullscreenElement || navigator.standalone === true;
   const mb = n => (n / 1048576).toFixed(n < 1e7 ? 1 : 0) + '\u00a0MB', $ = id => d.getElementById(id);
-  // The note in the corner only tells; everything is done in Settings. A thin line along the top edge shows a download to whoever plays on meanwhile
+  // The note in the corner opens Settings, where everything is done. A thin line along the top edge shows a download to whoever plays on meanwhile
   function paint() {
     const s = K.state, pc = K.size ? Math.min(100, Math.floor(K.done / K.size * 100)) : 0, t = $('kTitle'), R = d.documentElement, set = (e, v) => { if (e.textContent !== v) e.textContent = v; }, now = s !== 'kept' ? s : K.newer ? 'new' : K.fresh === 'go' ? 'go' : K.fresh ? 'done' : s, of = `${(Math.min(K.done, K.size) / 1048576).toFixed(1)} of ${mb(K.size)}`, go = $('kGo');
     R.classList.toggle('cankeep', can); R.classList.toggle('hasnew', now === 'new'); R.classList.toggle('keeping', s === 'busy' && !K.hush); R.style.setProperty('--k', s === 'kept' ? 1 : K.size ? Math.min(1, K.done / K.size) : 0); $('kBar').setAttribute('aria-valuenow', pc);
@@ -69,6 +69,6 @@ const Keep = (() => {
   }
   // whoever does not press gets it anyway, quietly, once the game is being played
   function later() { if (navigator.connection?.saveData) return; const iv = setInterval(() => { if (K.state === 'none' || K.state === 'kept' && !K.newer) return clearInterval(iv); if (!K.asked || K.show > 0 || Game.state !== 'play' || K.state !== 'kept' || navigator.onLine === false) return; clearInterval(iv); update(true); }, own.quiet); }
-  $('kGo').addEventListener('click', go); begin();
+  $('kGo').addEventListener('click', go); $('kTitle').addEventListener('click', e => { e.stopPropagation(); e.currentTarget.blur(); if (here()) { Game.settings(true); Game.tab('set'); K.show = 0; K.over = 1; } }); begin(); // with the mouse held by the game it is Escape that opens the menu, on the same page
   return Object.assign(K, { own, paint, step, save, drop, held, check, update, refresh: async () => { if (!await check()) return false; await update(true); return !K.newer; } });
 })();
