@@ -14,15 +14,16 @@ const Plane = (() => {
 
   // ---- in and out
   const near = () => { if (S.on || P.mode === 'drive' || P.mode === 'plane') return false; a.copy(P.pos).sub(S.pos); return Math.abs(a.y) < 4 && Math.hypot(a.x, a.z) < 9.5; };
+  const onStrip = p => Math.abs(p.x - ISLE.X - 12) < 14 && p.z > ISLE.Z - 142 && p.z < ISLE.Z - 58;
   function enter() {
-    drop(); S.on = true; S.t = 0; S.airT = 0; S.view = Cam.view; Cam.view = store.s.pview ? 1 : 0; Cam.catch = true; S.pq.copy(S.q); P.pos.copy(S.pos); P.prev.copy(S.pos); P.vel.set(0, 0, 0); setMode('plane'); P.grounded = true; P.inKon = -1; P.wade = 0; Cam.yaw = S.yaw; Cam.pitch = -.05; Snd.carDoor(S.pos); Snd.cough(S.pos); Touch.unaim(); Rings.reset();
+    drop(); if (S.ground && onStrip(S.pos)) { S.pos.set(ISLE.X + 12, S.pos.y, ISLE.Z - 69); S.yaw = Math.PI; S.q.setFromEuler(new THREE.Euler(-S.pitch, S.yaw, 0, 'YXZ')); } S.on = true; S.t = 0; S.airT = 0; S.view = Cam.view; Cam.view = store.s.pview ? 1 : 0; Cam.catch = true; S.pq.copy(S.q); P.pos.copy(S.pos); P.prev.copy(S.pos); P.vel.set(0, 0, 0); setMode('plane'); P.grounded = true; P.inKon = -1; P.wade = 0; Cam.yaw = S.yaw; Cam.pitch = -.05; Snd.carDoor(S.pos); Snd.cough(S.pos); Touch.unaim(); Rings.reset();
   }
   // out through the hood: on the ground beside the wing, in the air straight into the wind
   function leave() {
     const slow = S.ground && S.sp < 14; Cam.catch = true; axis(left, 1, 0, 0); left.y = 0; left.normalize(); dir(f, S.yaw, 0);
     if (slow) { let ok = false; for (const s of [1, -1]) { b.copy(S.pos).addScaledVector(left, s * 1.75).addScaledVector(f, -2.6); if (!World.solid(b.x, S.pos.y, b.z, .3)) { ok = true; break; } } void ok; P.pos.set(b.x, floorAt(b.x, S.pos.y + .5, b.z) + .02, b.z); P.vel.set(0, 0, 0); }
     else { P.pos.copy(S.pos); P.pos.y += 1.6; P.vel.copy(f).multiplyScalar(S.sp * .4); P.vel.y = 7; }
-    P.prev.copy(P.pos); P.yaw = P.pyaw = S.yaw; P.pitch = P.roll = 0; Dreamer.snap(); Snd.carDoor(P.pos); P.mode = 'none'; const w = waterAt(P.pos, U.uTime.value); P.lastWay = 'plane'; off(!slow); setMode(slow ? (w - P.pos.y > 1.2 ? 'swim' : 'walk') : 'fly'); if (!slow) Snd.whoosh(P.pos, 1);
+    P.prev.copy(P.pos); P.yaw = P.pyaw = S.yaw; P.pitch = P.roll = 0; Dreamer.snap(); Snd.carDoor(P.pos); P.mode = 'none'; const w = waterAt(P.pos, U.uTime.value); P.lastWay = 'plane'; off(!slow); setMode(slow ? (w - P.pos.y > 1.2 ? 'swim' : 'walk') : 'fly'); if (!slow) { Snd.whoosh(P.pos, 1); if (Isle.over(P.pos, 90) && P.pos.y > 34) Isle.open(); }
   }
   // whoever takes the player somewhere else also lets go of the plane
   function off(petals) { if (!S.on) return; S.on = false; Cam.view = S.view; Snd.fighter(null); Rings.reset(); if (petals || !S.ground) { flowers(P.lastWay ? S.pos : P.pos, 60); home(); } else { S.sp = 0; S.eng = 0; S.latch = 0; park(); } P.lastWay = null; }
@@ -32,7 +33,7 @@ const Plane = (() => {
 
   // ---- 120 times a second
   function fly(dt, t) {
-    const p = S.pos; p.copy(P.pos); P.prev.copy(p); P.pyaw = P.yaw; S.pq.copy(S.q); S.t += dt; S.eng = Math.min(1, S.eng + dt / 1.7);
+    const p = S.pos; p.copy(P.pos); P.prev.copy(p); P.pyaw = P.yaw; S.pq.copy(S.q); S.t += dt; S.eng = Math.min(1, S.eng + dt / 1.7); if (S.ground && S.brk) { if (I.my > 0 || I.jump || !onStrip(p)) S.brk = 0; else S.sp = Math.max(0, S.sp - 11 * dt); }
     const stunt = took('stunt'), land = took('land'), run = S.eng >= 1, w = waterAt(p, t), gy = floorAt(p.x, p.y, p.z), low = Math.max(gy, w), h = S.h = p.y - low, wet = w > gy + .3;
     // all the ways of saying "that way" move the same thing: the point you are looking at
     if (I.mx) Cam.yaw = wrapPi(Cam.yaw - I.mx * (S.ground ? 1.0 : 1.25) * dt); if (I.mx || I.jump || I.sink) S.look = 0; S.look = I.idleLook > .1 ? S.look + dt : 0;
@@ -56,7 +57,7 @@ const Plane = (() => {
       { const x = p.x, out = x > 700 ? 1 : x < -470 ? -1 : 0; if (out && Math.sin(Cam.yaw) * out > -.3) Cam.yaw = wrapPi(Cam.yaw + Math.sign(wrapPi(-out * Math.PI / 2 - Cam.yaw)) * 1.3 * dt); }
       if (S.auto) guide(dt, p); ay = Cam.yaw; ap = clamp(Cam.pitch, -1.05, 1.05);
       // help: up before a wall or a hill, gently down from too high, never into the ground
-      S.scan = (S.scan || 0) - dt; if (S.scan <= 0) { S.scan = .07; dir(f, S.yaw, clamp(S.pitch, -.25, .5)); const L = 30 + S.sp * 1.25; let k = 0; if (!calm || S.auto && h > 9) for (const s of [0, 3.6, -3.6]) { axis(a, s, -.4, 2).add(p); const H_ = Guns.cast(a, f, L); if (H_ && H_.box) k = Math.max(k, 1 - H_.t / L * .8); } S.climb = k ? Math.min(1, k + .35) : S.climb > .05 ? S.climb * .82 : 0; }
+      S.scan = (S.scan || 0) - dt; if (S.scan <= 0) { S.scan = .07; dir(f, S.yaw, clamp(S.pitch, -.25, .5)); const L = 30 + S.sp * 1.25; let k = 0; if ((!calm || S.auto && h > 9) && !(S.isl && S.auto === 3)) for (const s of [0, 3.6, -3.6]) { axis(a, s, -.4, 2).add(p); const H_ = Guns.cast(a, f, L); if (H_ && H_.box) k = Math.max(k, 1 - H_.t / L * .8); } S.climb = k ? Math.min(1, k + .35) : S.climb > .05 ? S.climb * .82 : 0; }
       if (S.climb > .05) ap = Math.max(ap, lerp(.3, 1.1, S.climb)); if (p.y > 135) ap = Math.min(ap, (188 - p.y) / 55); if (!calm) ap = Math.max(ap, clamp((5.5 - h) / 11, -1.1, .4)); else ap = Math.max(ap, -clamp((h - 1.2) / 42, .035, .34));
       const top = S.auto ? (S.auto === 2 ? 50 : S.h > 20 ? 36 : 29) : calm ? 27 : slow > .3 ? 28 : I.shift ? 92 : go > .2 ? 64 : 47; S.thr = damp(S.thr, top > 80 ? 1 : top > 60 ? .85 : top > 40 ? .6 : .25, 3, dt); S.sp += clamp((top - S.sp) * .8, -13, 17) * dt - Math.sin(S.pitch) * 5 * dt; S.sp = Math.max(22, S.sp);
       S.wy = damp(S.wy, clamp(wrapPi(ay - S.yaw) * 2.1, -1.2, 1.2), 4.5, dt); S.wp = damp(S.wp, clamp((ap - S.pitch) * 2.3, -1.0, S.climb > .05 ? 1.7 : 1.15), 5.5, dt); if (S.st?.k !== 'loop') { S.yaw = wrapPi(S.yaw + S.wy * dt); S.pitch += S.wp * dt; } S.roll = damp(S.roll, clamp(-S.wy * 1.12, -1.3, 1.3), 5, dt);
@@ -66,7 +67,7 @@ const Plane = (() => {
       S.loopA = loop; S.spinA = spin; dir(f, S.yaw, S.pitch + loop); p.addScaledVector(f, S.sp * dt);
       // the ground: wheels down and slow it is a landing, otherwise it brushes by
       if (wet || w > gy) { if (p.y < w + 1.05) { p.y = w + 1.05; S.pitch = Math.max(S.pitch, .05); S.wp = Math.max(S.wp, .25); Cam.pitch = Math.max(Cam.pitch, .04); S.sp = Math.max(30, S.sp - 9 * dt); if (S.skim <= 0) { splashAt(a.set(p.x, w, p.z), .5); rumble(.35, 90); } S.skim = .3; } }
-      else { const y = gy + stand(clamp(S.pitch, 0, REST)); if (p.y < y + .02) { p.y = y; const flat = Math.abs(floorAt(p.x + f.x * 6, p.y + 1, p.z + f.z * 6) - gy) < 1.6; if (S.lift > 0) { S.pitch = Math.max(S.pitch, .05); S.wp = Math.max(S.wp, .12); } else if (S.gearK > .8 && flat && S.sp < 44) { S.ground = true; S.auto = 0; S.st = null; S.gear = 1; S.landed = (S.landed || 0) + 1; Cam.shake = .25; Snd.touch(p); rumble(.5, 120); Cam.pitch = Math.max(Cam.pitch, -.08); } else { S.pitch = Math.max(S.pitch, .16); S.wp = .4; Cam.pitch = Math.max(Cam.pitch, .10); Cam.shake = .3; if ((S.puff || 0) < t) { S.puff = t + .4; Snd.touch(p); flowers(a.set(p.x, gy + .3, p.z), 12); } } } }
+      else { const y = gy + stand(clamp(S.pitch, 0, REST)); if (p.y < y + .02) { p.y = y; const flat = Math.abs(floorAt(p.x + f.x * 6, p.y + 1, p.z + f.z * 6) - gy) < 1.6; if (S.lift > 0) { S.pitch = Math.max(S.pitch, .05); S.wp = Math.max(S.wp, .12); } else if (S.gearK > .8 && flat && S.sp < 44) { S.ground = true; S.brk = onStrip(p) ? 1 : 0; S.auto = 0; S.st = null; S.gear = 1; S.landed = (S.landed || 0) + 1; Cam.shake = .25; Snd.touch(p); rumble(.5, 120); Cam.pitch = Math.max(Cam.pitch, -.08); } else { S.pitch = Math.max(S.pitch, .16); S.wp = .4; Cam.pitch = Math.max(Cam.pitch, .10); Cam.shake = .3; if ((S.puff || 0) < t) { S.puff = t + .4; Snd.touch(p); flowers(a.set(p.x, gy + .3, p.z), 12); } } } }
       const wantGear = S.airT < 1.5 || calm && h < 34 || S.auto === 3; S.gear = wantGear ? 1 : 0; S.skim -= dt;
       if (h < 4.5 && w > gy && S.sp > 20) { S.wake = (S.wake || 0) + S.sp * dt; if (S.wake > 1.5) { S.wake = 0; const k = 1 - (h - 1) / 4, n = S.yaw; trail.add(p.x - f.x * 3, p.z - f.z * 3, n, .7 + k, 1.2, 0, 0, .5 + .4 * k, 1); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) Fx.spray(p.x + Math.cos(n) * s * .6 - f.x * 2, w + .1, p.z - Math.sin(n) * s * .6 - f.z * 2, f.x * 8 + Math.cos(n) * s * (3 + R() * 3), 2 + R() * 4 * k, f.z * 8 - Math.sin(n) * s * (3 + R() * 3), .14); } }
       quat(S.q, S.yaw, S.pitch + loop, S.roll + spin);
@@ -79,28 +80,36 @@ const Plane = (() => {
   }
   // it can bring itself down on the sand: out over the sea, a turn, then in along the beach
   function guide(dt, p) {
-    const T = LOOP.T, wz = z => p.z + ((z - p.z) % T + T * 1.5) % T - T / 2; let tx, ty, tz; const X = HOME.x + 2;
+    const isl = Math.hypot(p.x - ISLE.X, p.z - ISLE.Z) < 300 && p.x > 60; if (S.auto === 1) S.isl = isl; if (S.isl) return strip(dt, p); const T = LOOP.T, wz = z => p.z + ((z - p.z) % T + T * 1.5) % T - T / 2; let tx, ty, tz; const X = HOME.x + 2;
     if (S.auto === 1) { S.auto = 2; S.leg = 0; }
     if (S.auto === 2) { tx = 62; ty = 38; tz = wz(165); if (Math.hypot(tx - p.x, tz - p.z) < 50) S.auto = 3; }
     else { const g0 = clamp((p.z + 30) / 150); tx = X; tz = p.z - 55; ty = lerp(1, 33, g0); if (p.z < -60 && S.h > 12) { S.auto = 2; } if (Math.abs(p.x - X) > 22) ty = Math.max(ty, 27); }
     const ay = Math.atan2(tx - p.x, tz - p.z), ap = Math.atan2(ty - p.y, Math.max(30, Math.hypot(tx - p.x, tz - p.z))), m = v => clamp(v, -1.15, 1.15); Cam.yaw = wrapPi(Cam.yaw + m(wrapPi(ay - Cam.yaw) * 2.2) * dt); Cam.pitch += m((ap - Cam.pitch) * 2) * dt;
   }
 
+  // on the island there is a short runway: out over the open sea, round, and in towards the prison
+  function strip(dt, p) {
+    const X = ISLE.X + 12, Z0 = ISLE.Z - 139; let tx, ty, tz; if (S.auto === 1) S.auto = 2;
+    if (S.auto === 2) { const side = p.z > Z0 - 150 && Math.abs(p.x - X) < 110 && p.z > Z0 - 60; tx = side ? X + (p.x > X ? 135 : -135) : X; tz = side ? p.z - 90 : Z0 - 205; ty = 46; if (!side && Math.hypot(tx - p.x, tz - p.z) < 60) S.auto = 3; }
+    else { const e = Z0 - p.z; tx = X; tz = p.z + 45; ty = e > 0 ? lerp(9.8, 40, clamp((e - 6) / 190)) : 6; if (p.z > Z0 + 26 && S.h > 5) S.auto = 2; if (Math.abs(p.x - X) > 9 && e < 60 && e > 0) S.auto = 2; }
+    const ay = Math.atan2(tx - p.x, tz - p.z), ap = Math.atan2(ty - p.y, Math.max(24, S.auto === 3 ? 38 : Math.hypot(tx - p.x, tz - p.z))), m = v => clamp(v, -1.15, 1.15); Cam.yaw = wrapPi(Cam.yaw + m(wrapPi(ay - Cam.yaw) * 2.2) * dt); Cam.pitch += m((ap - Cam.pitch) * 2.6) * dt;
+  }
+
   // ---- the guns: flowers from both wings, meeting where you look
   const LATE = []; function shoot() {
     S.cd = .075; S.side = -S.side; S.shots++; const [gx, gy, gz] = SP.guns[S.shots % 4 < 2 ? 0 : 1]; axis(a, S.side * gx, gy, gz + .4).add(S.pos); if (S.ground) dir(d, S.yaw, 0); else { dir(d, Cam.yaw, Cam.pitch); c.copy(d); dir(b, S.yaw, S.pitch); if (d.dot(b) < .86) d.copy(b); } c.copy(S.pos).addScaledVector(d, 210); d.copy(c).sub(a).normalize();
-    let far = 330; const hit = Party.aim(a, d, far); if (hit) far = hit.t; const w = Guns.cast(a, d, Math.min(far, 260)); let end = null, V = 190; if (w && w.t < far) { far = w.t; end = { p: b.copy(a).addScaledVector(d, far).clone(), n: w.n.clone(), t: far / V }; } else if (hit) end = { o: hit.o, t: far / V }; if (d.y < 0 && waterAt(a, U.uTime.value) > -50) { const k = (waterAt(a, U.uTime.value) - a.y) / d.y; if (k > 0 && k < far) { end = { w: b.copy(a).addScaledVector(d, k).clone(), t: k / V }; far = k; } } if (end) LATE.push(end);
+    let far = 330; const hit = Party.aim(a, d, far) || Isle.aim(a, d, far); if (hit) far = hit.t; const w = Guns.cast(a, d, Math.min(far, 260)); let end = null, V = 190; if (w && w.t < far) { far = w.t; end = { p: b.copy(a).addScaledVector(d, far).clone(), n: w.n.clone(), t: far / V }; } else if (hit) end = { o: hit.o, u: hit.u, t: far / V }; if (d.y < 0 && waterAt(a, U.uTime.value) > -50) { const k = (waterAt(a, U.uTime.value) - a.y) / d.y; if (k > 0 && k < far) { end = { w: b.copy(a).addScaledVector(d, k).clone(), t: k / V }; far = k; } } if (end) LATE.push(end);
     const col = Fx.HUES[Math.floor(R() * 7)], life = Math.min(1.5, far / V); Fx.flower(a.x, a.y, a.z, d.x * V + P.vel.x * .2, d.y * V + P.vel.y * .2, d.z * V + P.vel.z * .2, .34, 1.5, life, col, 0, 0); for (let i = 0; i < 2; i++) { const k = 40 + R() * 90; Fx.petal(a.x, a.y, a.z, d.x * k + (R() - .5) * 6, d.y * k + (R() - .5) * 6, d.z * k + (R() - .5) * 6, .08, .6 + R() * .7, col, 1.6, .4); }
     Fx.spark(a.x, a.y, a.z, P.vel.x, P.vel.y, P.vel.z, .5, .05, 1, .72, .78, .8, 0, 0); Snd.flowerGun(); rumble(.16, 40); if (Cam.view === 1) Cam.shake = Math.max(Cam.shake, .06);
   }
-  function lands(dt) { for (let i = LATE.length; i--;) { const o = LATE[i]; if ((o.t -= dt) > 0) continue; LATE.splice(i, 1); if (o.o) Party.pop(o.o); else if (o.w) { Fx.flower(o.w.x, waterAt(o.w, U.uTime.value) + .08, o.w.z, 0, .3, 0, .2, .5, 2.6, null, 2, 0); for (let k = 0; k < 5; k++) Fx.spray(o.w.x, o.w.y + .1, o.w.z, (R() - .5) * 2, 3 + R() * 4, (R() - .5) * 2, .12); } else for (let k = 0; k < 9; k++) { const u = R() * TAU; (k < 3 ? Fx.flower : Fx.petal).call(Fx, o.p.x + o.n.x * .15, o.p.y + o.n.y * .15, o.p.z + o.n.z * .15, o.n.x * 3 + Math.cos(u) * 3, o.n.y * 3 + R() * 3, o.n.z * 3 + Math.sin(u) * 3, k < 3 ? .12 : .07, k < 3 ? .3 : 1.6 + R(), ...(k < 3 ? [1.4 + R(), null, 1.6, .5] : [null, 1.5, .6])); } } }
+  function lands(dt) { for (let i = LATE.length; i--;) { const o = LATE[i]; if ((o.t -= dt) > 0) continue; LATE.splice(i, 1); if (o.u) Isle.fell(o.u); else if (o.o) Party.pop(o.o); else if (o.w) { Fx.flower(o.w.x, waterAt(o.w, U.uTime.value) + .08, o.w.z, 0, .3, 0, .2, .5, 2.6, null, 2, 0); for (let k = 0; k < 5; k++) Fx.spray(o.w.x, o.w.y + .1, o.w.z, (R() - .5) * 2, 3 + R() * 4, (R() - .5) * 2, .12); } else for (let k = 0; k < 9; k++) { const u = R() * TAU; (k < 3 ? Fx.flower : Fx.petal).call(Fx, o.p.x + o.n.x * .15, o.p.y + o.n.y * .15, o.p.z + o.n.z * .15, o.n.x * 3 + Math.cos(u) * 3, o.n.y * 3 + R() * 3, o.n.z * 3 + Math.sin(u) * 3, k < 3 ? .12 : .07, k < 3 ? .3 : 1.6 + R(), ...(k < 3 ? [1.4 + R(), null, 1.6, .5] : [null, 1.5, .6])); } } }
 
   // ---- balloons over the bay: shoot them or fly through them
   const Party = (() => {
     const N = LITE ? 12 : 20, L = [], geo = new THREE.SphereGeometry(1, 20, 14), pos = geo.attributes.position; for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), k = y < 0 ? 1 - .22 * y * y : 1; pos.setXYZ(i, pos.getX(i) * k, y * 1.18, pos.getZ(i) * k); } geo.computeVertexNormals(); const cA = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); geo.setAttribute('aC', cA);
     const mat = mkMat({ vs: 'attribute vec3 aC;varying vec3 vP,vN,vC;varying float vY;void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vP=w.xyz;vN=normalize(mat3(instanceMatrix)*normal);vC=aC;vY=position.y;gl_Position=projectionMatrix*viewMatrix*w;}', fs: 'varying vec3 vP,vN,vC;varying float vY;void main(){vec3 N=normalize(vN),V=normalize(cameraPosition-vP);vec3 alb=vC*vC*.62*(.86+.14*ss(-1.1,.6,vY));float n=nightAt(vP);vec3 e=envAt(vP,N,V,.22);vec3 c=shadeP(vP,N,V,alb,.24,0.,1.,e,1.)+alb*(.10+.35*pow(1.-abs(dot(N,V)),2.))*mix(1.,.9,n)+alb*.16*n;gl_FragColor=vec4(atmos(c,vP),1.);}' });
     const m = new THREE.InstancedMesh(geo, mat, N); m.frustumCulled = false; m.userData.tile = true; m.visible = false; scene.add(m); const rnd = i => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
-    for (let i = 0; i < N; i++) { const o = { x: lerp(20, 330, rnd(i)), z: lerp(-250, 190, rnd(i + 50)), y: 22 + rnd(i + 99) * 70, s: 1.5 + rnd(i + 7) * .9, off: 0, k: 1, i }; if (Math.hypot(o.x - 150, o.z - 2) < 55) o.x += 110; L.push(o); cA.setXYZ(i, ...Fx.HUES[i % 7]); }
+    for (let i = 0; i < N; i++) { const o = { x: lerp(20, 330, rnd(i)), z: lerp(-250, 190, rnd(i + 50)), y: 22 + rnd(i + 99) * 70, s: 1.5 + rnd(i + 7) * .9, off: 0, k: 1, i }; if (Math.hypot(o.x - 150, o.z - 2) < 55) o.x += 110; if (ISLE.on(o.x, o.z, 12)) o.y = Math.max(o.y, 66); L.push(o); cA.setXYZ(i, ...Fx.HUES[i % 7]); }
     const at = (o, v) => v.set(o.x + Math.sin(U.uTime.value * .17 + o.i) * 5, o.y + Math.sin(U.uTime.value * .4 + o.i * 2) * 1.6, o.z);
     return { L, aim(p, d_, far) { let best = null, bt = far; for (const o of L) { if (o.off > 0) continue; at(o, b).sub(p); const t = b.dot(d_); if (t < 3 || t > bt) continue; if (b.lengthSq() - t * t < (o.s * 1.18 + .5 + t * .008) ** 2) { bt = t; best = o; } } return best && { t: bt, o: best }; },
       pop(o) { if (o.off > 0) return; o.off = 14; o.k = 0; S.pops = (S.pops || 0) + 1; at(o, a); flowers(a, 46); Snd.pop(a); rumble(.3, 60); },
@@ -109,7 +118,7 @@ const Plane = (() => {
 
   // ---- a way through the air: hoops of flowers, one after the other
   const Rings = (() => {
-    const AT = [[-28, 24, -165], [8, 36, -238], [88, 50, -282], [190, 62, -276], [286, 72, -214], [342, 60, -120], [356, 42, -20], [326, 26, 78], [256, 17, 156], [166, 26, 204], [82, 38, 190], [14, 28, 138], [-26, 17, 66]].map(v => V3(...v)), N = AT.length, RAD = 9.2;
+    const AT = [[-28, 24, -165], [8, 36, -238], [88, 58, -282], [190, 80, -276], [286, 78, -214], [342, 60, -120], [356, 42, -20], [326, 26, 78], [256, 17, 156], [166, 26, 204], [82, 38, 190], [14, 28, 138], [-26, 17, 66]].map(v => V3(...v)), N = AT.length, RAD = 9.2;
     const T = AT.map((p, i) => V3().subVectors(AT[Math.min(i + 1, N - 1)], AT[Math.max(i - 1, 0)]).normalize());
     const P_ = [], N_ = [], C_ = [], I_ = [], nF = LITE ? 26 : 44, v = (x, y, z, n, col) => { P_.push(x, y, z); N_.push(...n); C_.push(...col); return P_.length / 3 - 1; }; const vine = 72; for (let i = 0; i <= vine; i++) for (let j = 0; j <= 5; j++) { const u = i / vine * TAU, w = j / 5 * TAU, r = RAD + .16 * Math.cos(w) + .10 * Math.sin(u * 17); v(Math.cos(u) * r, Math.sin(u) * r, .16 * Math.sin(w) + .10 * Math.cos(u * 13), [Math.cos(u) * Math.cos(w), Math.sin(u) * Math.cos(w), Math.sin(w)], [.16, .30, .10]); if (i < vine && j < 5) { const k = i * 6 + j; I_.push(k, k + 6, k + 1, k + 1, k + 6, k + 7); } }
     for (let i = 0; i < nF; i++) { const u = (i + .3 * Math.sin(i * 7)) / nF * TAU, col = Fx.HUES[(i * 3) % 7].map(x => x * x), s = .85 + .35 * Math.abs(Math.sin(i * 3.1)), cx = Math.cos(u) * RAD, cy = Math.sin(u) * RAD; for (const z of [.22, -.22]) { const face = Math.sign(z), o = v(cx, cy, z * 1.2, [0, 0, face], [.95, .62, .12]); for (let k = 0; k < 5; k++) { const w = k / 5 * TAU + i, L = (q, r, h) => v(cx + Math.cos(w + q) * r * s, cy + Math.sin(w + q) * r * s, z + face * h, [Math.cos(w + q) * .4, Math.sin(w + q) * .4, face], col.map(x => x * (.75 + .25 * r))); const A = L(-.50, .50, .10), B = L(-.30, .92, .26), D = L(.30, .92, .26), E = L(.50, .50, .10); face > 0 ? I_.push(o, A, E, A, B, E, B, D, E) : I_.push(o, E, A, A, E, B, B, E, D); } } }

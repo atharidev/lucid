@@ -71,6 +71,9 @@ const terrainMat = mkMat({
       alb=mix(alb,dg*(.7+.5*n3.b),dune*ss(.44,.60,n1.b*.5+n2.r*.5)*.85); alb=mix(alb,grass,max(hill,ss(74.,79.,d)*(1.-ss(-103.,-101.,P.x))));
       if(P.x<-440.){vec4 wm=texture(uWMap,(vec2(P.x+2440.,P.z+800.)/2.5+.5)/vec2(817.,641.));vec3 duff=mix(vec3(.050,.040,.024),mix(vec3(.10,.075,.040),vec3(.26,.085,.022),wm.a),n3.r*.6+n2.g*.4);alb=mix(alb,duff,wm.b*.85);ao*=1.-.38*wm.b;float ed=ss(3.,.6,wm.g+n2.r*2.-1.);alb=mix(alb,mix(vec3(.13,.105,.075),vec3(.20,.17,.13),n3.r),ed*.7);}
       float steep=ss(.80,.62,N.y); vec3 rock=mix(vec3(.10,.095,.10),vec3(.21,.18,.165),n2.r)*(.7+.6*n3.a); alb=mix(alb,rock,steep*ss(3.,6.,P.y)); ro=mix(ro,.85,hill);
+      if(P.x>147.&&P.x<299.&&P.z<-93.&&P.z>-435.){ // the prison island: thin grass, ice plant in flower, broken sandstone
+        float up2=ss(1.3,2.9,P.y+n2.r*1.2-.4),st2=ss(.90,.68,N.y); vec3 g2=mix(vec3(.105,.125,.045),vec3(.27,.225,.105),ss(.36,.64,n1.b*.55+n2.g*.45))*(.55+.9*n3.r); float ice=ss(.60,.70,n1.a*.5+n2.r*.5); g2=mix(g2,mix(vec3(.10,.17,.05),vec3(.62,.13,.33),ss(.46,.60,n3.b)),ice*.75); g2=mix(g2,vec3(.30,.25,.17)*(.7+.6*n3.g),ss(.60,.72,n2.b*.6+n1.g*.4)*.7);
+        float ly=texture(uNoise,vec2(P.y*.11+n2.r*.12,(P.x+P.z)*.012)).r; vec3 rk=mix(vec3(.17,.135,.105),vec3(.40,.33,.245),ly)*(.55+.75*n3.a); rk=mix(rk,vec3(.62,.60,.55),ss(.66,.80,n2.a*.6+n3.r*.4)*ss(4.,9.,P.y)*.5); alb=mix(alb,g2,up2*(1.-st2)); alb=mix(alb,rk,max(st2*ss(.3,1.2,P.y),ss(1.1,.2,abs(P.y-.6))*ss(.94,.86,N.y))); ro=mix(ro,.93,up2); Nb=bump(Nb,P.xz*.21,.5*st2); }
       if(uMem[11]>.01&&dune>.1){vec2 q=P.xz*1.4,c=floor(q);vec2 h=h22(c);float r=length(fract(q)-.25-.5*h);float f=ss(.16,.03,r)*step(.72,h.x);emi+=mix(vec3(.9,.30,.55),vec3(.35,.65,1.),h.y)*f*uMem[11]*dune*.9*ss(70.,20.,dist);}
       vec3 c=shade(P,Nb,V,alb,ro,0.,ao)+emi;
       if(wet>.5&&uMem[7]>.01){float sp=step(.93,h21(floor(P.xz*7.)))*ss(.6,1.,wet); c+=vec3(.05,.65,.95)*sp*uMem[7]*(.3+.7*tr.r)*.5;}

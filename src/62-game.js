@@ -1,6 +1,6 @@
 // ---------- the rules of the dream: modes, the car's comings and goings, hints, photographs ----------
 const $ = id => document.getElementById(id);
-const Courses_places = { city: '7-Eleven', meet: 'Night meet', games: 'Game gates', coast: 'Coast highway', plane: 'Fighter plane' };
+const Courses_places = { city: '7-Eleven', meet: 'Night meet', games: 'Game gates', coast: 'Coast highway', plane: 'Fighter plane', isle: 'Alcatraz' };
 const Game = (() => {
   const hintEl = $('hint'), a = V3(), b = V3(), rq = mkRQ(), g = { y: 0, n: V3(), surf: '', glass: 0, road: false };
   const G = { state: 'title', t: 0, intro: 0, flown: false, driven: 0, called: 0, walked: 0, flips: 0, frozen: false, modeT: 0, shot: false, stepFx: null };
@@ -43,6 +43,10 @@ const Game = (() => {
   const hints = [
     { id: 'free', max: 4, when: () => P.mode === 'drive' && Car.S.stuck > 1.6, done: () => false, html: () => K(['C', 'Y', 'set the car free', 'Free it']) },
     { id: 'pnear', max: 4, when: () => Plane.near(), done: () => P.mode === 'plane', html: () => K(['E', 'X', 'fly the fighter', 'Plane']) },
+    { id: 'ibell', max: 3, when: () => Isle.S.here && P.mode === 'walk' && Isle.nearBell(), done: () => Isle.S.bell > 0, html: () => K(['E', 'X', Isle.dark() ? 'ring in the morning' : 'ring in the night', 'Ring']) },
+    { id: 'ibox', max: 3, when: () => Isle.S.here && !!Isle.nearChest(), done: () => !Isle.nearChest(), html: () => K(['E', 'X', 'open the chest', 'Open']) },
+    { id: 'ichute', max: 2, when: () => Isle.chute, done: () => false, html: () => I.touch ? K(['', '', 'you glide where you look', 'Slide a finger']) : K(['Mouse', 'Right stick', 'glide where you look'], ['Shift', 'B', 'fall faster'], ['1 to 9', 'D-pad', 'take a flower gun']) },
+    { id: 'iarm', max: 2, when: () => Isle.S.here && P.mode === 'walk' && !Hand.armed, done: () => Hand.armed, html: () => I.touch ? '' : K(['Wheel, 1 to 9', 'D-pad', 'take a flower gun']) },
     { id: 'ptake', max: 3, when: () => P.mode === 'plane' && Plane.S.ground && Plane.S.eng > .8 && Plane.S.sp < 20, done: () => !Plane.S.ground, html: () => K(['W', 'Left stick', 'hold it, and you take off', 'Go'], ['Mouse', 'Right stick', 'steer', 'Finger']) },
     { id: 'pair', max: 2, when: () => P.mode === 'plane' && Plane.S.airT > 2, done: () => false, html: () => I.touch ? K(['', '', 'you fly where you look', 'Slide a finger']) : K(['Mouse', 'Right stick', 'fly where you look'], ['Click', 'RT', 'flowers'], ['R', 'RB', 'roll'], ['Shift', 'B', 'fast']) },
     { id: 'pland', max: 2, when: () => P.mode === 'plane' && Plane.S.airT > 32 && !Plane.S.landed, done: () => Plane.S.auto > 0, html: () => K(['F', 'Y', 'land by itself', 'Land'], ['E', 'X', 'jump out', 'Jump out'], ['V', Pad.name(11), 'cockpit', 'Camera']) },
@@ -141,7 +145,7 @@ const Game = (() => {
     } else { slow = 0; msWas = 0; stuck = 0; good += .6; if (tried && good > 4) tried = 0; const full = resScale > .995, up = TIER.indexOf(lvl) < TIER.indexOf(S.q); if (full && !up || good < hold * (full ? 2 : 1)) return; good = 0; settle = 1; if (full) { tried = 2; level(TIER[TIER.indexOf(lvl) + 1]); setRes(.86); settle = 2; } else { tried = 1; setRes(resScale + .06); } }
   }
   // ---- what the one button for everything would do now
-  const can = () => { if (G.state !== 'play') return null; if (typeof Dust !== 'undefined' && Dust.on) return Dust.can(); if (P.mode === 'drive') return { short: 'Get out', go: leave }; if (P.mode === 'plane') return { short: Plane.S.ground && Plane.S.sp < 14 ? 'Get out' : 'Jump out', go: Plane.leave }; if (Plane.near()) return { short: 'Plane', label: 'fly the fighter', go: Plane.enter }; const s = typeof Till !== 'undefined' && Till.can(); if (s) return s; const n = nearCar(); if (n) return { short: 'Drive', label: `take the ${n.name || 'wheel'}`, go: enter }; if (Signs.machine()) return { short: 'Buy', label: 'buy a drink', go: () => G.touch?.() }; return null; };
+  const can = () => { if (G.state !== 'play') return null; if (typeof Dust !== 'undefined' && Dust.on) return Dust.can(); if (P.mode === 'drive') return { short: 'Get out', go: leave }; if (P.mode === 'plane') return { short: Plane.S.ground && Plane.S.sp < 14 ? 'Get out' : 'Jump out', go: Plane.leave }; const isl = Isle.can(); if (isl) return isl; if (Plane.near()) return { short: 'Plane', label: 'fly the fighter', go: Plane.enter }; const s = typeof Till !== 'undefined' && Till.can(); if (s) return s; const n = nearCar(); if (n) return { short: 'Drive', label: `take the ${n.name || 'wheel'}`, go: enter }; if (Signs.machine()) return { short: 'Buy', label: 'buy a drink', go: () => G.touch?.() }; return null; };
   // ---- once a frame, before the physics
   function keys(dt) {
     G.modeT += dt; if (took('time')) { const T = Clock.TIMES; S.time = T[(T.indexOf(S.time) + 1) % T.length]; store.save(); } if (took('menu')) { settings(true); return; } if (took('mute')) { S.mute = !S.mute; store.save(); Snd.volume(); }

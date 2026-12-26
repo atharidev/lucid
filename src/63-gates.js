@@ -73,7 +73,7 @@ const Gates = (() => {
   const here = () => ({ k: TOD.k, n: TOD.n, z: TOD.z }), gainNow = () => expo(here());
   // ---- each frame, before the picture is made
   function draw(dt) {
-    const cam = camera.position, z = cam.x > -560 && cam.x < 60 && U.uUnder.value < .5 && cam.y < 400 ? Endless.nz(-335) + 335 : 0; if (z !== off) { off = z; put(); } eyeOff.copy(cam).sub(P.mode === 'drive' ? Car.iPos : P.pos); if (Clock.over !== null && P.pos.x > -600 && cool <= 0) Clock.set(null); live = null;
+    const cam = camera.position, z = cam.x > -560 && cam.x < 60 && U.uUnder.value < .5 && cam.y < 400 ? Endless.nz(-335) + 335 : 0; if (z !== off) { off = z; put(); } eyeOff.copy(cam).sub(P.mode === 'drive' ? Car.iPos : P.pos); if (Clock.over !== null && P.pos.x > -600 && cool <= 0 && !Isle.S.rung) Clock.set(null); live = null;
     const inTown = cam.x > -560 && cam.y < 200 && cam.y > -3, list = []; camera.getWorldDirection(n);
     for (const e of L) { const d = Math.hypot(e.A.p.x - cam.x, e.A.p.z + at(e.A) - cam.z), near = inTown && d < 330; if (e.map) e.map.visible = near; for (const s of [e.A, e.B]) { if (s.un.uRing.value < 9) s.un.uRing.value += dt; const D = s.home && !e.door ? d : Math.hypot(s.p.x - cam.x, s.p.y - cam.y, s.p.z + at(s) - cam.z); s.m.visible = e.door ? D < 90 && (s.place !== 'town' || inTown) : s.home ? near : !inTown && D < 260; if (!s.m.visible) { s.fresh = false; continue; } local(s, cam, a); s.behind = a.z <= 0; s.d = D; if (s.behind) continue; b.set(s.p.x, s.p.y + 2, s.p.z + at(s)).sub(cam); if (b.dot(n) < -e.w * 1.2) continue; list.push(s); } }
     way.visible = word.visible = inTown && Math.hypot(cam.x + 191, cam.z + 335 - off) < 340; if (!list.length || Game.frozen && !list.some(s => !s.fresh)) return;

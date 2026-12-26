@@ -49,6 +49,15 @@ Mazda, Nissan, Toyota, Honda, Mitsubishi, Subaru, Suzuki, Autozam, Lexus, Porsch
 
 The tracks follow the course of the real roads: map data © OpenStreetMap contributors; heights of the mountain passes from the elevation tiles of the Geospatial Information Authority of Japan.
 
+## Alcatraz
+
+![The island by day](docs/shots/alcatraz-day.jpg)
+![The cellhouse at night](docs/shots/alcatraz-night.jpg)
+
+A prison island in the bay, left of the Wake Up door, made in code (`ISLE` in `src/30-heights.js` for the land, `src/71-isle-build.js` for the buildings, `src/71-isle.js` for everything that happens there). Menu, Places, Alcatraz drops you in by parachute; you can also fly, swim, jump out of the fighter over it, or land the fighter on its short runway (F).
+
+By day about 34 guards hold the docks, the cellhouse, the yard, the workshops and the towers. When the last one is petals the flag goes up and the sun goes down. By night they are zombies in torn prison stripes, wave after wave, with a big one every fourth wave; after six waves it is morning. The bell in front of the cellhouse changes the hour at any time. Chests hold a shield and one of three gifts. Health comes back when you take cover, and nobody dies: you blow away like petals and drop in again. As everywhere, guns shoot flowers.
+
 ## The fighter plane
 
 On the beach below the 7-Eleven stands a fighter of 1944, made in code (`src/70-plane-model.js`, flown by `src/70-plane.js`). E gets in, W takes off, and it flies where you look. R rolls (or loops while climbing), Shift is fast, F lands by itself, E gets out or jumps out, V is the cockpit. The guns throw flowers. Thirteen flower hoops and balloons hang over the bay. It cannot be broken: it turns into petals and stands on the beach again.

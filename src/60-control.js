@@ -16,7 +16,7 @@ function stepPlayer(dt, t) {
   const jp = took('jump'); let dbl = took('fly'); if (jp) { dbl ||= t - P.tapT < .34; P.tapT = dbl ? -9 : t; }
   if (P.mode === 'walk') {
     const fl = Math.hypot(f.x, f.z) || 1, wx = f.x / fl * I.my + r.x * I.mx, wz = f.z / fl * I.my + r.z * I.mx, m = Math.min(1, Math.hypot(wx, wz));
-    const wd = clamp(1 - P.wade * .42, .35, 1), top = (I.shift && !P.crouch ? 7.2 : P.crouch ? 1.7 : 3.1) * Hand.swift * (Arms.S ? lerp(1, .55, Arms.aim) * Arms.S.mob : 1) * wd * (P.inKon >= 0 ? .72 : 1); const acc = P.grounded ? (m > .05 ? 9 : 11) : 1.7;
+    const wd = clamp(1 - P.wade * .42, .35, 1), top = (I.shift && !P.crouch ? 7.2 : P.crouch ? 1.7 : 3.1) * Hand.swift * Isle.swift * (Arms.S ? lerp(1, .55, Arms.aim) * Arms.S.mob : 1) * wd * (P.inKon >= 0 ? .72 : 1); const acc = P.grounded ? (m > .05 ? 9 : 11) : 1.7;
     const kx = 1 - Math.exp(-acc * dt * (m > .05 ? .75 : 1)); v.x += (wx * top - v.x) * kx * (P.grounded || m > .05 ? 1 : .12); v.z += (wz * top - v.z) * kx * (P.grounded || m > .05 ? 1 : .12);
     { const back = I.my < -.05 ? -1 : 1, ty = Cam.yaw + (m > .05 ? clamp(wrapPi(Math.atan2(wx * back, wz * back) - Cam.yaw), -.6, .6) : 0), d = wrapPi(ty - P.yaw), lim = m > .05 ? 0 : .5; if (Math.abs(d) > lim) P.yaw = wrapPi(P.yaw + (d - Math.sign(d) * lim) * (1 - Math.exp(-14 * dt))); P.turn = damp(P.turn, clamp(d * .6, -.7, .7), 6, dt); }
     P.coyote = P.grounded ? .12 : P.coyote - dt;
@@ -37,13 +37,13 @@ function stepPlayer(dt, t) {
     v.addScaledVector(f, w * a * (1 + boost * 1.25) * dt); v.addScaledVector(r, I.mx * a * .72 * dt); if (I.jump) v.y += 15 * dt; if (I.sink || I.shift && w <= .05 && !I.touch) v.y -= 17 * dt; if (P.landing) v.y = damp(v.y, -clamp((p.y - P.gy) * .9, 2.4, 22), 3, dt); if (I.touch && !w && !I.mx) { const k = Math.exp(-1.6 * dt); v.x *= k; v.z *= k; if (!I.jump && !I.sink && !P.landing) v.y *= k; } /* thumbs off: it stops and hangs there */
     if (w > 0) { v.addScaledVector(f, Math.max(0, -f.y) * 9 * dt * w); const k = 1 - Math.exp(-1.9 * dt * w); const n = v.length(); if (n > .5) { _a.copy(f).multiplyScalar(n); v.lerp(_a, k); } }
     const cd = lerp(lerp(.026, .0135, boost), .016, sp), lin = lerp(.32, .10, sp) * (w || I.mx || I.jump ? 1 : 1.9); v.multiplyScalar(Math.exp(-(lin + cd * sv) * dt)); v.y += Math.sin(t * 1.4) * .10 * dt * (1 - Math.min(1, sv / 6));
-    p.addScaledVector(v, dt); World.push(p, .34, 1.6, .12, v); const c = World.ceiling(p, .3, 1.7); if (p.y + 1.75 > c) { p.y = c - 1.75; if (v.y > 0) v.y = 0; }
+    if (Isle.chute) Isle.hang(v, dt); p.addScaledVector(v, dt); World.push(p, .34, 1.6, .12, v); const c = World.ceiling(p, .3, 1.7); if (p.y + 1.75 > c) { p.y = c - 1.75; if (v.y > 0) v.y = 0; }
     const h = groundAt(p.x, p.y, p.z, .3, _g); P.gy = h.y; const wyn = waterAt(p, t);
     if (p.y < h.y + .06) { p.y = h.y + .06; if (v.y < 0) v.y = 0; if (!I.jump && !(wyn > h.y + 1.2)) { P.grounded = false; setMode('walk'); } }
     if (p.y + .7 < wyn && f.y * w < .25) { const k = clamp(sv / 24, .25, 1.6); setMode('swim'); splashAt(_a.set(p.x, wyn, p.z), k); P.lens = .7; Cam.shake = k * .25; v.multiplyScalar(.72); for (let i = 0; i < 40; i++) Fx.bubble(p.x + (Math.random() - .5) * 1.4, p.y + Math.random() * 1.4, p.z + (Math.random() - .5) * 1.4, .05, v.x * .35, v.y * .35, v.z * .35); }
     else if (p.y - wyn < 1.9 && sv > 9 && wyn > -50) { P.wake += sv * dt; if (P.wake > .55) { P.wake = 0; const k = 1 - clamp((p.y - wyn) / 2.2), n = Math.atan2(v.x, v.z); trail.add(p.x, p.z, n, .30 + k * .28, .55, 0, 0, .55 + .4 * k, 1); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) Fx.spray(p.x + Math.cos(n) * s * .3, wyn + .05, p.z - Math.sin(n) * s * .3, v.x * .35 + Math.cos(n) * s * (1.5 + Math.random() * 2), 1.4 + Math.random() * 2.4 * k, v.z * .35 - Math.sin(n) * s * (1.5 + Math.random() * 2), .06); Snd.skim = 1; } }
     P.speed = sv; const hs = Math.hypot(v.x, v.z); const d = wrapPi(Cam.yaw - P.yaw); P.yaw += d * (1 - Math.exp(-7 * dt)); P.turn = damp(P.turn, clamp(d, -1, 1), 4, dt);
-    const lean = clamp(sv / 15), pit = hs > .5 || sv > 1 ? Math.atan2(-v.y, Math.max(hs, .01)) : 0; P.pitch = damp(P.pitch, lerp(.12, 1.32 + clamp(pit, -1.1, 1.5), lean), 3.4, dt); P.roll = damp(P.roll, clamp(-wrapPi(Cam.yaw - P.yaw) * 1.5 - I.mx * .0, -1, 1) * lean + I.mx * .35 * lean, 4, dt);
+    const lean = Isle.chute ? 0 : clamp(sv / 15), pit = hs > .5 || sv > 1 ? Math.atan2(-v.y, Math.max(hs, .01)) : 0; P.pitch = damp(P.pitch, lerp(.12, 1.32 + clamp(pit, -1.1, 1.5), lean), 3.4, dt); P.roll = damp(P.roll, clamp(-wrapPi(Cam.yaw - P.yaw) * 1.5 - I.mx * .0, -1, 1) * lean + I.mx * .35 * lean, 4, dt);
   } else if (P.mode === 'swim') {
     const w = I.my, a = I.sink || I.shift && w <= .05 ? 0 : 1, sv = v.length(), fast = I.shift && w > .05 ? 1.75 : 1;
     v.addScaledVector(f, w * 7.6 * fast * dt); v.addScaledVector(r, I.mx * 5.2 * dt); if (I.jump) v.y += 7 * dt; if (!a) v.y -= 7 * dt;
